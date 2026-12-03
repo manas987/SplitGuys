@@ -1,0 +1,17 @@
+node_modules
+.next
+.env*
+!.env.example
+.data
+apps/mobile/android
+apps/mobile/ios
+apps/mobile/e2e/artifacts
+.turbo
+# tool output
+.expo
+expo-env.d.ts
+*.tsbuildinfo
+next-env.d.ts
+apps/web/test-results
+apps/web/playwright-report
+.DS_Store
