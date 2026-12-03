@@ -1,0 +1,41 @@
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useReducer } from "react";
+import { authReducer, type AuthState, initialAuth } from "./authReducer";
+import { queryClient } from "./queryClient";
+import { tokenStore } from "./tokenStore";
+
+type Auth = AuthState & { signIn: (token: string) => Promise<void>; signOut: () => Promise<void> };
+
+const AuthContext = createContext<Auth | null>(null);
+
+// Routing follows `status` via Stack.Protected in app/_layout.tsx, so signOut (also the api
+// client's onUnauthorized) lands on (auth)/login without an explicit router call.
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [state, dispatch] = useReducer(authReducer, initialAuth);
+
+  useEffect(() => {
+    tokenStore.get().then(
+      (token) => dispatch({ type: "loaded", token }),
+      () => dispatch({ type: "loaded", token: null }),
+    );
+  }, []);
+
+  const signIn = useCallback(async (token: string) => {
+    await tokenStore.set(token);
+    dispatch({ type: "signIn", token });
+  }, []);
+
+  const signOut = useCallback(async () => {
+    await tokenStore.clear();
+    queryClient.clear();
+    dispatch({ type: "signOut" });
+  }, []);
+
+  const value = useMemo(() => ({ ...state, signIn, signOut }), [state, signIn, signOut]);
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth(): Auth {
+  const auth = useContext(AuthContext);
+  if (!auth) throw new Error("useAuth must be used inside AuthProvider");
+  return auth;
+}

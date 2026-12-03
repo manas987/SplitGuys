@@ -1,0 +1,137 @@
+import { beforeEach, describe, expect, test } from "bun:test";
+import { resetDb } from "../test/fixtures";
+import { type Db, pool, withTx } from "./client";
+import { migrate } from "./migrate";
+
+const insertUser = async (email: string) =>
+  (
+    await pool().query<{ id: string }>(
+      "INSERT INTO users (email, name, password_hash) VALUES ($1, 'U', 'x') RETURNING id",
+      [email],
+    )
+  ).rows[0]!.id;
+
+const insertExpense = (c: Db, by: string, amount: string) =>
+  c.query<{ id: string }>(
+    `INSERT INTO expenses (description, amount_minor, currency_code, date, split_type, split_input, created_by, updated_by)
+     VALUES ('t', $2, 'USD', '2026-12-11', 'equal', '{}', $1, $1) RETURNING id`,
+    [by, amount],
+  );
+
+beforeEach(resetDb);
+
+test("migrate is idempotent and records applied files", async () => {
+  await migrate(pool());
+  const { rows } = await pool().query(
+    "SELECT name FROM schema_migrations ORDER BY name",
+  );
+  expect(rows.map((r) => r.name)).toEqual(["0001_init.sql"]);
+});
+
+test("pg returns bigint columns as strings (no int8 type parser)", async () => {
+  const { rows } = await pool().query("SELECT 100000000000::bigint AS v");
+  expect(rows[0].v).toBe("100000000000");
+});
+
+describe("expense balance trigger (checked at COMMIT)", () => {
+  test("balanced expense + shares commits", async () => {
+    const a = await insertUser("a@x.io");
+    const b = await insertUser("b@x.io");
+    await withTx(async (c) => {
+      const id = (await insertExpense(c, a, "1000")).rows[0]!.id;
+      await c.query(
+        "INSERT INTO expense_shares (expense_id, user_id, paid_minor, owed_minor) VALUES ($1,$2,1000,500),($1,$3,0,500)",
+        [id, a, b],
+      );
+    });
+    expect(
+      (await pool().query("SELECT count(*) FROM expense_shares")).rows[0].count,
+    ).toBe("2");
+  });
+
+  test("owed sum mismatch is rejected", async () => {
+    const a = await insertUser("a@x.io");
+    const b = await insertUser("b@x.io");
+    const run = withTx(async (c) => {
+      const id = (await insertExpense(c, a, "1000")).rows[0]!.id;
+      await c.query(
+        "INSERT INTO expense_shares (expense_id, user_id, paid_minor, owed_minor) VALUES ($1,$2,1000,500),($1,$3,0,499)",
+        [id, a, b],
+      );
+    });
+    await expect(run).rejects.toThrow(/do not sum to amount/);
+    expect(
+      (await pool().query("SELECT count(*) FROM expenses")).rows[0].count,
+    ).toBe("0");
+  });
+
+  test("expense with no shares is rejected", async () => {
+    const a = await insertUser("a@x.io");
+    await expect(withTx((c) => insertExpense(c, a, "1000"))).rejects.toThrow(
+      /do not sum/,
+    );
+  });
+
+  test("changing amount without shares is rejected", async () => {
+    const a = await insertUser("a@x.io");
+    const id = await withTx(async (c) => {
+      const id = (await insertExpense(c, a, "1000")).rows[0]!.id;
+      await c.query("INSERT INTO expense_shares VALUES ($1,$2,1000,1000)", [
+        id,
+        a,
+      ]);
+      return id;
+    });
+    await expect(
+      pool().query("UPDATE expenses SET amount_minor = 999 WHERE id = $1", [
+        id,
+      ]),
+    ).rejects.toThrow(/do not sum/);
+  });
+});
+
+describe("row constraints", () => {
+  test("email must be lowercase; unique", async () => {
+    await expect(insertUser("A@x.io")).rejects.toThrow(/check constraint/);
+    await insertUser("a@x.io");
+    await expect(insertUser("a@x.io")).rejects.toThrow(/users_email_key/);
+  });
+  test("invited users have no password; active users must", async () => {
+    await expect(
+      pool().query(
+        "INSERT INTO users (email, name, status) VALUES ('i@x.io','I','active')",
+      ),
+    ).rejects.toThrow();
+    await pool().query(
+      "INSERT INTO users (email, name, status) VALUES ('i@x.io','I','invited')",
+    );
+  });
+  test("friendships are stored ordered", async () => {
+    const [x, y] = [
+      await insertUser("a@x.io"),
+      await insertUser("b@x.io"),
+    ].sort();
+    await expect(
+      pool().query(
+        "INSERT INTO friendships (user_low, user_high) VALUES ($1,$2)",
+        [y, x],
+      ),
+    ).rejects.toThrow();
+  });
+  test("amount must be > 0 and <= 1e11; is_payment matches split_type", async () => {
+    const a = await insertUser("a@x.io");
+    await expect(withTx((c) => insertExpense(c, a, "0"))).rejects.toThrow(
+      /check constraint/,
+    );
+    await expect(
+      withTx((c) => insertExpense(c, a, "100000000001")),
+    ).rejects.toThrow(/check constraint/);
+    await expect(
+      pool().query(
+        `INSERT INTO expenses (description, amount_minor, currency_code, date, split_type, split_input, created_by, updated_by, is_payment)
+         VALUES ('t', 1, 'USD', '2026-12-11', 'equal', '{}', $1, $1, true)`,
+        [a],
+      ),
+    ).rejects.toThrow(/check constraint/);
+  });
+});

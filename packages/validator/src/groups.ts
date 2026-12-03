@@ -1,0 +1,21 @@
+import { z } from "zod";
+import { CurrencyCode, Email, Name, Uuid } from "./common";
+
+export const GroupType = z.enum(["home", "trip", "couple", "other"]);
+export type GroupType = z.output<typeof GroupType>;
+export const CreateGroup = z.object({
+  name: Name,
+  type: GroupType.default("other"),
+  defaultCurrency: CurrencyCode.optional(),
+  memberIds: z.array(Uuid).max(50).default([]),
+});
+export const UpdateGroup = z.object({
+  name: Name.optional(),
+  type: GroupType.optional(),
+  simplifyDebts: z.boolean().optional(),
+  defaultCurrency: CurrencyCode.optional(),
+});
+export const AddMember = z.union([
+  z.object({ userId: Uuid }),
+  z.object({ email: Email, name: Name.optional() }),
+]);

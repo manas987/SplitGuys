@@ -1,0 +1,49 @@
+import { Tabs } from "expo-router";
+import { Activity, House, Plus, User, Users } from "lucide-react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { fonts, radius, useColors } from "@/ui/theme";
+
+// Floating pill tab bar per design-system §3: Home, Groups, [+ FAB], Activity, Account.
+export default function TabsLayout() {
+  const c = useColors();
+  return (
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: c.text,
+        tabBarInactiveTintColor: c.textMuted,
+        tabBarLabelStyle: { fontFamily: fonts.sansSemi, fontSize: 11 },
+        tabBarStyle: [styles.bar, { backgroundColor: c.surface, borderColor: c.border }],
+        sceneStyle: { backgroundColor: c.bg },
+      }}
+    >
+      <Tabs.Screen name="index" options={{ title: "Home", tabBarButtonTestID: "tab-home", tabBarIcon: ({ color }) => <House color={color} size={20} /> }} />
+      <Tabs.Screen name="groups" options={{ title: "Groups", tabBarButtonTestID: "tab-groups", tabBarIcon: ({ color }) => <Users color={color} size={20} /> }} />
+      <Tabs.Screen
+        name="add"
+        options={{
+          title: "Add expense",
+          tabBarButton: (props) => (
+            <Pressable testID="fab-add" accessibilityRole="button" accessibilityLabel="Add expense" onPress={props.onPress} style={styles.fabSlot}>
+              <View style={[styles.fab, { backgroundColor: c.ink }]}>
+                <Plus color={c.onInk} size={26} />
+              </View>
+            </Pressable>
+          ),
+        }}
+      />
+      <Tabs.Screen name="activity" options={{ title: "Activity", tabBarButtonTestID: "tab-activity", tabBarIcon: ({ color }) => <Activity color={color} size={20} /> }} />
+      <Tabs.Screen name="account" options={{ title: "Account", tabBarButtonTestID: "tab-account", tabBarIcon: ({ color }) => <User color={color} size={20} /> }} />
+    </Tabs>
+  );
+}
+
+const styles = StyleSheet.create({
+  bar: {
+    position: "absolute", left: 16, right: 16, bottom: 12, height: 64, borderRadius: radius.full,
+    borderWidth: 1, borderTopWidth: 1, paddingBottom: 0, marginHorizontal: 16, elevation: 4,
+    shadowColor: "#141413", shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: 4 },
+  },
+  fabSlot: { flex: 1, alignItems: "center", justifyContent: "center" },
+  fab: { width: 56, height: 56, borderRadius: radius.full, alignItems: "center", justifyContent: "center" },
+});

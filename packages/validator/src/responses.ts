@@ -1,0 +1,155 @@
+// Response shapes (plain TS). Every *Minor field is a decimal-integer string on the wire.
+import type { SplitType } from "@repo/core";
+import type { z } from "zod";
+import type { Payer, Split } from "./expenses";
+import type { GroupType } from "./groups";
+
+export type UserStatus = "active" | "invited";
+export type User = {
+  id: string;
+  email: string;
+  name: string;
+  status: UserStatus;
+  defaultCurrency: string;
+};
+export type PublicUser = {
+  id: string;
+  name: string;
+  email: string;
+  status: UserStatus;
+};
+export type AuthResponse = { user: User; token?: string }; // token only when client = 'mobile'
+
+/** Signed: + = owed to me. */
+export type Money = { currencyCode: string; amountMinor: string };
+export type Debt = {
+  fromUserId: string;
+  toUserId: string;
+  currencyCode: string;
+  amountMinor: string;
+};
+
+export type Friend = { user: PublicUser; balances: Money[] };
+export type FriendDetail = Friend & {
+  groups: {
+    groupId: string | null;
+    groupName: string | null;
+    balances: Money[];
+  }[];
+};
+
+export type Group = {
+  id: string;
+  name: string;
+  type: GroupType;
+  simplifyDebts: boolean;
+  defaultCurrency: string;
+  members: PublicUser[];
+  myBalances: Money[];
+  deletedAt: string | null;
+};
+export type GroupDetail = Group & {
+  memberBalances: { userId: string; balances: Money[] }[];
+  originalDebts: Debt[];
+  simplifiedDebts: Debt[];
+};
+
+/** Stored exactly as submitted, i.e. the request (wire) form with money as strings. */
+export type SplitInputJson = {
+  payers: z.input<typeof Payer>[];
+  split: z.input<typeof Split>;
+};
+export type Receipt = { id: string; url: string };
+export type Expense = {
+  id: string;
+  groupId: string | null;
+  description: string;
+  details: string | null;
+  category: string;
+  amountMinor: string;
+  currencyCode: string;
+  date: string; // YYYY-MM-DD
+  isPayment: boolean;
+  splitType: SplitType | "payment";
+  splitInput: SplitInputJson | null;
+  shares: { userId: string; paidMinor: string; owedMinor: string }[];
+  users: PublicUser[];
+  receipt: Receipt | null;
+  commentsCount: number;
+  myNetMinor: string;
+  createdBy: string;
+  updatedBy: string;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt: string | null;
+  deletedBy: string | null;
+};
+
+export type Comment = {
+  id: string;
+  expenseId: string;
+  kind: "user" | "system";
+  content: string;
+  user: PublicUser | null;
+  createdAt: string;
+};
+
+export type ActivityType =
+  | "expense_created"
+  | "expense_updated"
+  | "expense_deleted"
+  | "expense_restored"
+  | "payment_created"
+  | "comment_created"
+  | "group_created"
+  | "group_updated"
+  | "group_deleted"
+  | "group_restored"
+  | "member_added"
+  | "member_removed"
+  | "friend_added"
+  | "friend_removed";
+export type Activity = {
+  id: string;
+  type: ActivityType;
+  actor: PublicUser;
+  groupId: string | null;
+  expenseId: string | null;
+  payload: Record<string, unknown>;
+  myEffect: Money | null;
+  createdAt: string;
+};
+
+export type Balances = {
+  totals: {
+    currencyCode: string;
+    owedToMeMinor: string;
+    iOweMinor: string;
+    netMinor: string;
+  }[];
+  friends: Friend[];
+  groups: { groupId: string; name: string; balances: Money[] }[];
+};
+
+export type Page<T> = { items: T[]; nextCursor: string | null };
+export type Health = { ok: true };
+
+export type ErrorCode =
+  | "VALIDATION_ERROR"
+  | "UNAUTHENTICATED"
+  | "INVALID_CREDENTIALS"
+  | "CSRF_REJECTED"
+  | "NOT_FOUND"
+  | "EMAIL_TAKEN"
+  | "BALANCE_NOT_ZERO"
+  | "ALREADY_MEMBER"
+  | "ALREADY_FRIENDS"
+  | "PAYLOAD_TOO_LARGE"
+  | "UNSUPPORTED_MEDIA_TYPE"
+  | "SPLIT_INVALID"
+  | "NOT_PARTICIPANT_ELIGIBLE"
+  | "RATE_LIMITED"
+  | "INTERNAL";
+export type ErrorBody = {
+  error: { code: ErrorCode; message: string; details?: unknown };
+};
