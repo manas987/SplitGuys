@@ -1,7 +1,7 @@
 // Android smoke (spec §8). Assumes: emulator booted, dev build installed (`bun run android`),
 // Metro on :8190, API on :3000 with the seeded dev DB. Run: `bun run e2e:android`.
 import { mkdirSync, writeFileSync } from "node:fs";
-import { adb, back, tap, type, waitFor, waitForAny } from "./adb";
+import { adb, back, dumpUi, tap, type, waitFor, waitForAny } from "./adb";
 
 const PKG = "dev.splitwise.app";
 const METRO = process.env.METRO_URL ?? "http://10.0.2.2:8190";
@@ -66,8 +66,22 @@ await step("add-expense", async () => {
 
 await step("expense-in-list", () => waitFor(`expense-row-${description}`));
 
-await step("sign-out", async () => {
+await step("settle-up", async () => {
+  await tap("group-settle");
+  await tap("settle-debt-0"); // alice is owed in Goa Trip: first suggested payment to her
+  await tap("settle-save");
+  await waitFor("group-add-expense"); // modal closed, back on the group
+  if (dumpUi().some((x) => x.id === "settle-screen")) throw new Error("settle modal still open");
+});
+
+await step("activity-tab", async () => {
   back(); // group → Groups tab
+  await tap("tab-activity");
+  await waitFor("activity-screen");
+  await waitFor("activity-item");
+});
+
+await step("sign-out", async () => {
   await tap("tab-account");
   await tap("account-signout");
   await waitFor("login-email");

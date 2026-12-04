@@ -60,7 +60,13 @@ const money = (s: string, code: string) => {
   }
 };
 const signedMoney = (s: string, code: string) => (s.trim().startsWith("-") ? -money(s.trim().slice(1), code) : money(s, code));
-const filled = (f: ExpenseForm) => f.people.filter((id) => (f.values[id] ?? "").trim() !== "");
+const EMPTY: Partial<Record<SplitType, string>> = {
+  exact: "Amounts must add up to the total", percent: "Percentages must add up to 100%", shares: "Give someone at least one share",
+};
+const filled = (f: ExpenseForm) => {
+  const ids = f.people.filter((id) => (f.values[id] ?? "").trim() !== "");
+  return ids.length ? ids : fail(EMPTY[f.splitType] ?? "Pick at least one person");
+};
 
 function splitOf(f: ExpenseForm): SplitInput {
   const code = f.currencyCode;
@@ -79,7 +85,7 @@ function splitOf(f: ExpenseForm): SplitInput {
         const s = f.values[userId]!.trim();
         return { userId, shares: /^\d{1,4}$/.test(s) && Number(s) <= 1000 ? Number(s) : fail("Check the amounts") };
       });
-      return { type: "shares", entries: entries.length ? entries : fail(MESSAGES.ZERO_SHARES) };
+      return { type: "shares", entries };
     }
     case "adjustment":
       return {

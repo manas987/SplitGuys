@@ -70,6 +70,11 @@ describe("buildExpenseInput", () => {
     expect(error({ ...f, values: { [A]: "50" } })).toBe("Percentages must add up to 100%");
   });
 
+  test("empty exact/percent entries explain the real problem", () => {
+    expect(error(base({ splitType: "percent", values: {} }))).toBe("Percentages must add up to 100%");
+    expect(error(base({ splitType: "exact", values: {} }))).toBe("Amounts must add up to the total");
+  });
+
   test("shares split", () => {
     const f = base({ splitType: "shares", values: { [A]: "2", [B]: "1", [C]: "" } });
     expect(body(f).split).toEqual({ type: "shares", entries: [{ userId: A, shares: 2 }, { userId: B, shares: 1 }] });

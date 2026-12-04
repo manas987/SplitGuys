@@ -9,7 +9,7 @@ const webDir = fileURLToPath(new URL("..", import.meta.url));
 export default async function globalSetup() {
   const url = process.env.E2E_DATABASE_URL;
   if (!url) throw new Error("E2E_DATABASE_URL missing (apps/web/.env)");
-  const env = { ...process.env, DATABASE_URL: url, NODE_ENV: "test" as const };
+  const env = { ...process.env, DATABASE_URL: url, NODE_ENV: "test" as const, RECEIPTS_DIR: "./.data/receipts-e2e" };
   for (const script of ["src/server/db/migrate.ts", "src/server/db/seed.ts"]) {
     execFileSync("bun", [script], { cwd: webDir, env, stdio: "inherit" });
   }
