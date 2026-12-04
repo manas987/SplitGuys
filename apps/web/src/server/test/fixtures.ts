@@ -1,12 +1,20 @@
 // Test helpers for real-DB server tests. Call resetDb() in beforeEach.
 import { computeShares } from "@repo/core";
+import { ExpenseInput } from "@repo/validator";
 import type { User } from "@repo/validator/responses";
 import { pool, withTx } from "../db/client";
 import { migrate } from "../db/migrate";
 import { hashPassword } from "../security/password";
 import { newSessionToken } from "../security/session";
 
-export { resetRateLimits } from "../security/rateLimit";
+import { resetLoginFailures } from "../features/Auth/handlers";
+import { resetRateLimits as resetBuckets } from "../security/rateLimit";
+
+/** Clears rate-limit buckets and the per-email login-failure counter. */
+export function resetRateLimits(): void {
+  resetBuckets();
+  resetLoginFailures();
+}
 
 let migrated: Promise<unknown> | undefined;
 
@@ -136,3 +144,14 @@ export async function authed(user: {
   );
   return { token, cookie: `sw_session=${token}`, bearer: `Bearer ${token}` };
 }
+
+/** Parsed ExpenseInput (server shape) from wire-format overrides; defaults to a non-group USD 10.00 "Dinner". */
+export const expenseInput = (o: Record<string, unknown>) =>
+  ExpenseInput.parse({
+    groupId: null,
+    description: "Dinner",
+    currencyCode: "USD",
+    amountMinor: "1000",
+    date: "2026-12-01",
+    ...o,
+  });

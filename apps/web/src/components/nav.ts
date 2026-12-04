@@ -1,0 +1,11 @@
+import { Activity, LayoutDashboard, List, User, Users, type LucideIcon } from "lucide-react";
+
+export type NavItem = { href: string; label: string; icon: LucideIcon };
+export const NAV: NavItem[] = [
+  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/groups", label: "Groups", icon: Users },
+  { href: "/friends", label: "Friends", icon: User },
+  { href: "/activity", label: "Activity", icon: Activity },
+  { href: "/expenses", label: "All expenses", icon: List },
+];
+export const isActive = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);

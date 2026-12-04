@@ -1,0 +1,44 @@
+import { router } from "expo-router";
+import { ArrowLeft, X } from "lucide-react-native";
+import type { ReactNode } from "react";
+import { Pressable, StyleSheet, View } from "react-native";
+import { Text } from "./Text";
+import { radius, useColors } from "./theme";
+
+// Stack screen header: round back (or close) button, centered title, optional right slot.
+export function Header({ title, right, close, testID = "header-back" }: { title?: string; right?: ReactNode; close?: boolean; testID?: string }) {
+  const c = useColors();
+  const Icon = close ? X : ArrowLeft;
+  return (
+    <View style={styles.row}>
+      <Pressable
+        testID={testID}
+        accessibilityRole="button"
+        accessibilityLabel={close ? "Close" : "Back"}
+        onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
+        style={[styles.icon, { backgroundColor: c.surface, borderColor: c.border }]}
+      >
+        <Icon color={c.text} size={20} />
+      </Pressable>
+      <Text variant="title3" numberOfLines={1} style={styles.title}>{title ?? ""}</Text>
+      <View style={styles.right}>{right}</View>
+    </View>
+  );
+}
+
+export function IconButton({ onPress, testID, label, children }: { onPress: () => void; testID: string; label: string; children: ReactNode }) {
+  const c = useColors();
+  return (
+    <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
+      style={[styles.icon, { backgroundColor: c.surface, borderColor: c.border }]}>
+      {children}
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48 },
+  icon: { width: 44, height: 44, borderRadius: radius.full, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  title: { flex: 1, textAlign: "center" },
+  right: { minWidth: 44, alignItems: "flex-end" },
+});

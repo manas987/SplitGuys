@@ -1,0 +1,114 @@
+// Small display helpers. Money stays bigint/string; dates use Intl only.
+import type { Activity } from "@repo/validator/responses";
+
+export type Tone = "owed" | "owe" | "settled";
+
+export function balanceTone(amountMinor: string | bigint): { tone: Tone; word: string } {
+  const v = BigInt(amountMinor);
+  if (v > 0n) return { tone: "owed", word: "you are owed" };
+  if (v < 0n) return { tone: "owe", word: "you owe" };
+  return { tone: "settled", word: "settled up" };
+}
+
+const abs = (v: bigint) => (v < 0n ? -v : v);
+export function sortBalances<T>(rows: T[], amount: (r: T) => string | bigint): T[] {
+  return [...rows].sort((a, b) => {
+    const d = abs(BigInt(amount(b))) - abs(BigInt(amount(a)));
+    return d > 0n ? 1 : d < 0n ? -1 : 0;
+  });
+}
+
+export function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  return parts.slice(0, 2).map((p) => p[0]!.toUpperCase()).join("");
+}
+
+const TINTS = ["#E8EEDB", "#F6E3D3", "#E1E7F5", "#F1E1EC", "#EFE8D2", "#DDEFEA"];
+export function avatarTint(id: string): string {
+  let h = 0;
+  for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return TINTS[h % TINTS.length]!;
+}
+
+const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+
+export function dayLabel(iso: string, now = new Date()): string {
+  const d = new Date(iso);
+  if (dayKey(d) === dayKey(now)) return "Today";
+  const y = new Date(now);
+  y.setDate(now.getDate() - 1);
+  if (dayKey(d) === dayKey(y)) return "Yesterday";
+  const opts: Intl.DateTimeFormatOptions = { day: "numeric", month: "short" };
+  if (d.getFullYear() !== now.getFullYear()) opts.year = "numeric";
+  return new Intl.DateTimeFormat("en-GB", opts).format(d);
+}
+
+/** "2026-12-01" → "December 2026" (parsed as a local date, no TZ shift). */
+export function monthLabel(date: string): string {
+  const [y, m] = date.split("-").map(Number);
+  return new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric" }).format(new Date(y!, m! - 1, 1));
+}
+
+/** "2026-12-01" → { month: "DEC", day: "1" } for expense date blocks. */
+export function dateBlock(date: string) {
+  const [y, m, d] = date.split("-").map(Number);
+  const month = new Intl.DateTimeFormat("en-US", { month: "short" }).format(new Date(y!, m! - 1, d!));
+  return { month: month.toUpperCase(), day: String(d) };
+}
+
+export function longDate(date: string): string {
+  const [y, m, d] = date.slice(0, 10).split("-").map(Number);
+  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" }).format(new Date(y!, m! - 1, d!));
+}
+
+export function relativeTime(iso: string, now = new Date()): string {
+  const s = Math.round((now.getTime() - new Date(iso).getTime()) / 1000);
+  if (s < 60) return "now";
+  if (s < 3600) return `${Math.floor(s / 60)}m`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h`;
+  if (s < 86400 * 7) return `${Math.floor(s / 86400)}d`;
+  return dayLabel(iso, now);
+}
+
+/** Local YYYY-MM-DD for <input type="date"> defaults. */
+export function todayIso(now = new Date()): string {
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`;
+}
+
+/** Post-login redirect target: same-site absolute paths only (no `//host` or `/\host`). */
+export function safeNext(next: string | null | undefined): string {
+  if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return "/dashboard";
+  return next;
+}
+
+type ActivityLike = Pick<Activity, "type" | "actor" | "payload">;
+
+/** `groupName` comes from the caller's groups list; most payloads carry only ids. */
+export function activityText(a: ActivityLike, meId: string, groupName?: string): string {
+  const who = a.actor.id === meId ? "You" : a.actor.name;
+  const p = a.payload as Record<string, unknown>;
+  const str = (k: string) => (typeof p[k] === "string" ? (p[k] as string) : "");
+  const desc = str("description") ? `“${str("description")}”` : "an expense";
+  const gName = str("groupName") || groupName || "";
+  const inGroup = gName ? ` in ${gName}` : "";
+  const theGroup = str("name") || gName || "a group";
+  const member = str("memberName") || str("userName") || "someone";
+  switch (a.type) {
+    case "expense_created": return `${who} added ${desc}${inGroup}`;
+    case "expense_updated": return `${who} updated ${desc}${inGroup}`;
+    case "expense_deleted": return `${who} deleted ${desc}${inGroup}`;
+    case "expense_restored": return `${who} restored ${desc}${inGroup}`;
+    case "payment_created": return `${who} recorded a payment${inGroup}`;
+    case "comment_created": return `${who} commented on ${desc}`;
+    case "group_created": return `${who} created the group ${theGroup}`;
+    case "group_updated": return `${who} updated the group ${theGroup}`;
+    case "group_deleted": return `${who} deleted the group ${theGroup}`;
+    case "group_restored": return `${who} restored the group ${theGroup}`;
+    case "member_added": return `${who} added ${member} to ${theGroup}`;
+    case "member_removed": return `${who} removed ${member} from ${theGroup}`;
+    case "friend_added": return str("name") ? `${who} added ${str("name")} as a friend` : `${who} added a friend`;
+    case "friend_removed": return `${who} removed a friend`;
+  }
+}

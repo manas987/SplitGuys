@@ -13,7 +13,7 @@ import {
 } from "./errors";
 import { json, noContent } from "./json";
 
-type Schema = z.ZodType | undefined;
+export type Schema = z.ZodType | undefined;
 type Out<S extends Schema> = S extends z.ZodType ? z.output<S> : undefined;
 type RateLimitOpt = {
   name: string;
@@ -30,6 +30,8 @@ export type Ctx<A extends boolean, B extends Schema, Q extends Schema> = {
   params: Record<string, string>;
   requestId: string;
 };
+/** Ctx of an authenticated route: `AuthCtx<typeof Body, typeof Query>`. */
+export type AuthCtx<B extends Schema = undefined, Q extends Schema = undefined> = Ctx<true, B, Q>;
 type NextCtx = { params: Promise<Record<string, string>> };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

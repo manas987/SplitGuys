@@ -1,0 +1,22 @@
+import { expect, test } from "bun:test";
+import { friendDebts, myDebts, paymentBody } from "./settle";
+
+const d = (fromUserId: string, toUserId: string, amountMinor = "500", currencyCode = "USD") => ({ fromUserId, toUserId, currencyCode, amountMinor });
+
+test("myDebts keeps only debts involving me, mine-to-pay first", () => {
+  expect(myDebts([d("b", "c"), d("b", "me"), d("me", "c")], "me")).toEqual([d("me", "c"), d("b", "me")]);
+});
+
+test("friendDebts turns signed balances into directed debts (+ = they owe me)", () => {
+  expect(friendDebts("f", "me", [{ currencyCode: "USD", amountMinor: "700" }, { currencyCode: "EUR", amountMinor: "-300" }, { currencyCode: "INR", amountMinor: "0" }]))
+    .toEqual([d("f", "me", "700"), d("me", "f", "300", "EUR")]);
+});
+
+test("paymentBody parses the edited amount and keeps direction", () => {
+  expect(paymentBody(d("me", "c"), "4.5", "g1", "2026-12-01")).toEqual({
+    ok: true,
+    body: { groupId: "g1", fromUserId: "me", toUserId: "c", amountMinor: "450", currencyCode: "USD", date: "2026-12-01" },
+  });
+  expect(paymentBody(d("me", "c"), "0", null, "2026-12-01")).toEqual({ ok: false, error: "Enter a valid amount" });
+  expect(paymentBody(d("me", "c"), "x", null, "2026-12-01")).toEqual({ ok: false, error: "Enter a valid amount" });
+});

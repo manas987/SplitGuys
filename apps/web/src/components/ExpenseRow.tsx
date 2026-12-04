@@ -1,0 +1,65 @@
+// The workhorse row: [date block] [category tile] [title / meta] [you lent / you borrowed].
+import { formatMoney } from "@repo/core";
+import type { Expense } from "@repo/validator/responses";
+import { dateBlock } from "../lib/format";
+import { cn } from "../lib/cn";
+import { CategoryTile } from "./CategoryTile";
+import { MoneyText } from "./MoneyText";
+
+type Props = { expense: Expense; meId: string; onOpen?: (id: string) => void };
+
+function meta(e: Expense, meId: string): string {
+  const name = (id: string) => (id === meId ? "You" : (e.users.find((u) => u.id === id)?.name ?? "Someone"));
+  const total = formatMoney(e.amountMinor, e.currencyCode);
+  const payers = e.shares.filter((s) => BigInt(s.paidMinor) > 0n);
+  if (e.isPayment) {
+    const to = e.shares.find((s) => BigInt(s.owedMinor) > 0n);
+    const toName = to ? (e.users.find((u) => u.id === to.userId)?.name ?? "someone") : "someone";
+    return `${payers[0] ? name(payers[0].userId) : "Someone"} paid ${toName} ${total}`;
+  }
+  if (payers.length > 1) return `${payers.length} people paid ${total}`;
+  return `${payers[0] ? name(payers[0].userId) : "Someone"} paid ${total}`;
+}
+
+export function ExpenseRow({ expense: e, meId, onOpen }: Props) {
+  const { month, day } = dateBlock(e.date);
+  const net = BigInt(e.myNetMinor);
+  const involved = e.shares.some((s) => s.userId === meId);
+  const deleted = e.deletedAt !== null;
+  return (
+    <button
+      type="button"
+      data-testid={`expense-row-${e.description}`}
+      data-deleted={deleted ? "true" : undefined}
+      onClick={() => onOpen?.(e.id)}
+      className={cn(
+        "flex w-full items-center gap-3 px-4 py-[14px] text-left transition-colors duration-150 hover:bg-bg-subtle",
+        e.isPayment && "bg-bg/40",
+        deleted && "opacity-60",
+      )}
+    >
+      <span className="flex w-9 shrink-0 flex-col items-center text-muted">
+        <span className="micro">{month}</span>
+        <span className="text-[17px] font-semibold leading-[22px] text-text">{day}</span>
+      </span>
+      <CategoryTile category={e.category} payment={e.isPayment} />
+      <span className="min-w-0 flex-1">
+        <span className={cn("flex items-center gap-2 truncate font-semibold", e.isPayment && "font-normal text-muted", deleted && "line-through")}>
+          <span className="truncate">{e.description}</span>
+          {deleted && <span className="micro rounded-full bg-bg-subtle px-2 py-0.5 text-muted no-underline">Deleted</span>}
+        </span>
+        <span className="block truncate text-[13px] leading-[18px] text-muted">{meta(e, meId)}</span>
+      </span>
+      <span className="flex shrink-0 flex-col items-end text-right">
+        {!involved || net === 0n ? (
+          <span className="text-[13px] text-faint">{involved ? "settled" : "not involved"}</span>
+        ) : (
+          <>
+            <span className={cn("micro", net > 0n ? "text-owed" : "text-owe")}>{net > 0n ? "you lent" : "you borrowed"}</span>
+            <MoneyText minor={net} currency={e.currencyCode} abs className={cn("font-semibold", net > 0n ? "text-owed" : "text-owe")} />
+          </>
+        )}
+      </span>
+    </button>
+  );
+}

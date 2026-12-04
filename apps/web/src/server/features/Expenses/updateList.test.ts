@@ -1,0 +1,75 @@
+import { beforeEach, expect, test } from "bun:test";
+import { pool } from "../../db/client";
+import type { HttpError } from "../../http/errors";
+import { expenseInput as input, makeExpense, makeFriends, makeGroup, makeUser, resetDb } from "../../test/fixtures";
+import { createExpense, listExpenses, updateExpense } from "./expensesService";
+
+beforeEach(resetDb);
+const fail = (p: Promise<unknown>) => p.then(() => "resolved", (e) => (e as HttpError).code);
+const q = (o: { limit?: number; cursor?: string | null; groupId?: string; friendId?: string } = {}) => ({
+  limit: 20,
+  ...o,
+});
+
+test("update: full replace + system comments for amount/description/date", async () => {
+  const [a, b] = [await makeUser(), await makeUser()];
+  const g = await makeGroup(a, [b]);
+  const split = { type: "equal", userIds: [a.id, b.id] };
+  const e = await createExpense(pool(), a.id, input({ groupId: g.id, payers: [{ userId: a.id, amountMinor: "1000" }], split }));
+  const u = await updateExpense(pool(), b.id, e.id, input({ groupId: g.id, description: "Lunch", amountMinor: "2000", date: "2026-12-02", payers: [{ userId: b.id, amountMinor: "2000" }], split }));
+  expect(u).toMatchObject({ description: "Lunch", amountMinor: "2000", date: "2026-12-02", updatedBy: b.id, commentsCount: 3 });
+  expect(u.shares).toEqual([
+    { userId: a.id, paidMinor: "0", owedMinor: "1000" },
+    { userId: b.id, paidMinor: "2000", owedMinor: "1000" },
+  ].sort((x, y) => (x.userId < y.userId ? -1 : 1)));
+  const { rows } = await pool().query("SELECT content FROM comments WHERE expense_id = $1 AND kind = 'system' ORDER BY content", [e.id]);
+  expect(rows.map((r) => r.content)).toEqual([
+    "Amount changed from $10.00 to $20.00",
+    "Date changed from 2026-12-01 to 2026-12-02",
+    'Description changed from "Dinner" to "Lunch"',
+  ]);
+  const act = await pool().query("SELECT 1 FROM activities WHERE type = 'expense_updated' AND expense_id = $1", [e.id]);
+  expect(act.rowCount).toBe(1);
+});
+
+test("update: moving into a group I'm not in → 404; stranger → 404; payments → 400", async () => {
+  const [a, b] = [await makeUser(), await makeUser()];
+  await makeFriends(a, b);
+  const foreign = await makeGroup(await makeUser());
+  const e = await makeExpense({ by: a, participants: [a, b] });
+  const body = input({ groupId: foreign.id, payers: [{ userId: a.id, amountMinor: "1000" }], split: { type: "equal", userIds: [a.id] } });
+  expect(await fail(updateExpense(pool(), a.id, e.id, body))).toBe("NOT_FOUND");
+  expect(await fail(updateExpense(pool(), (await makeUser()).id, e.id, { ...body, groupId: null }))).toBe("NOT_FOUND");
+  await pool().query("UPDATE expenses SET is_payment = true, split_type = 'payment' WHERE id = $1", [e.id]);
+  expect(await fail(updateExpense(pool(), a.id, e.id, { ...body, groupId: null }))).toBe("VALIDATION_ERROR");
+});
+
+test("list: group (members only), friend (shared), all mine; includes deleted; keyset pagination", async () => {
+  const [a, b, c] = [await makeUser(), await makeUser(), await makeUser()];
+  await makeFriends(a, b);
+  const g = await makeGroup(a, [c]);
+  const ids: string[] = [];
+  for (let i = 1; i <= 5; i++)
+    ids.push((await makeExpense({ by: a, participants: [a, b], date: `2026-11-0${i}` })).id);
+  const ge = await makeExpense({ by: a, participants: [a, c], groupId: g.id, date: "2026-10-01" });
+  await pool().query("UPDATE expenses SET deleted_at = now(), deleted_by = $2 WHERE id = $1", [ids[0], a.id]);
+
+  const all = await listExpenses(pool(), a.id, q());
+  expect(all.items.map((e) => e.id)).toEqual([...ids].reverse().concat(ge.id));
+  expect(all.items.find((e) => e.id === ids[0])!.deletedAt).not.toBeNull();
+
+  const p1 = await listExpenses(pool(), a.id, q({ limit: 2 }));
+  expect(p1.items.map((e) => e.id)).toEqual([ids[4]!, ids[3]!]);
+  const p2 = await listExpenses(pool(), a.id, q({ limit: 2, cursor: p1.nextCursor }));
+  expect(p2.items.map((e) => e.id)).toEqual([ids[2]!, ids[1]!]);
+  const p3 = await listExpenses(pool(), a.id, q({ limit: 2, cursor: p2.nextCursor }));
+  expect(p3.items.map((e) => e.id)).toEqual([ids[0]!, ge.id]);
+  expect(p3.nextCursor).toBeNull();
+  expect(await fail(listExpenses(pool(), a.id, q({ cursor: "garbage!" })))).toBe("VALIDATION_ERROR");
+
+  expect((await listExpenses(pool(), a.id, q({ groupId: g.id }))).items.map((e) => e.id)).toEqual([ge.id]);
+  expect(await fail(listExpenses(pool(), b.id, q({ groupId: g.id })))).toBe("NOT_FOUND");
+  expect((await listExpenses(pool(), a.id, q({ friendId: b.id }))).items).toHaveLength(5);
+  expect(await fail(listExpenses(pool(), a.id, q({ friendId: c.id })))).toBe("NOT_FOUND");
+  expect((await listExpenses(pool(), c.id, q())).items.map((e) => e.id)).toEqual([ge.id]);
+});

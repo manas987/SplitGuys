@@ -1,0 +1,60 @@
+import type { Receipt } from "@repo/validator/responses";
+import { type Db, withTx } from "../../db/client";
+import { HttpError, notFound } from "../../http/errors";
+import { sniffImageMime } from "../../security/sniffImage";
+import { deleteFile, readFile, saveFile } from "../../storage";
+import { requireVisible } from "../Expenses/expenseWrite";
+import { visibleTo } from "../shared/access";
+
+export const MAX_RECEIPT_BYTES = 5 * 1024 * 1024;
+const EXT = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" } as const;
+
+export const tooLarge = () => new HttpError(413, "PAYLOAD_TOO_LARGE", "Receipt must be 5 MB or smaller");
+
+/** Type comes from magic bytes only. Replaces any existing receipt (row + file). */
+export async function uploadReceipt(db: Db, me: string, expenseId: string, bytes: Uint8Array): Promise<Receipt> {
+  await requireVisible(db, expenseId, me);
+  if (bytes.byteLength > MAX_RECEIPT_BYTES) throw tooLarge();
+  const mime = sniffImageMime(bytes);
+  if (!mime) throw new HttpError(415, "UNSUPPORTED_MEDIA_TYPE", "Receipt must be a JPEG, PNG or WebP image");
+  const key = await saveFile(bytes, EXT[mime]);
+  try {
+    const { id, old } = await withTx(async (c) => {
+      const prev = await c.query<{ storage_key: string }>(
+        "DELETE FROM receipts WHERE expense_id = $1 RETURNING storage_key",
+        [expenseId],
+      );
+      const { rows } = await c.query<{ id: string }>(
+        `INSERT INTO receipts (expense_id, storage_key, mime_type, size_bytes, uploaded_by)
+         VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+        [expenseId, key, mime, bytes.byteLength, me],
+      );
+      return { id: rows[0]!.id, old: prev.rows[0]?.storage_key };
+    });
+    if (old) await deleteFile(old);
+    return { id, url: `/api/receipts/${id}` };
+  } catch (e) {
+    await deleteFile(key);
+    throw e;
+  }
+}
+
+export async function removeReceipt(db: Db, me: string, expenseId: string): Promise<void> {
+  await requireVisible(db, expenseId, me);
+  const { rows } = await db.query<{ storage_key: string }>(
+    "DELETE FROM receipts WHERE expense_id = $1 RETURNING storage_key",
+    [expenseId],
+  );
+  if (rows[0]) await deleteFile(rows[0].storage_key);
+}
+
+/** Bytes + stored type, only when the receipt's expense is visible to me. */
+export async function getReceipt(db: Db, me: string, receiptId: string) {
+  const { rows } = await db.query<{ storage_key: string; mime_type: string }>(
+    `SELECT r.storage_key, r.mime_type FROM receipts r JOIN expenses e ON e.id = r.expense_id
+     WHERE r.id = $1 AND ${visibleTo(2)}`,
+    [receiptId, me],
+  );
+  if (!rows[0]) throw notFound();
+  return { mimeType: rows[0].mime_type, bytes: await readFile(rows[0].storage_key) };
+}

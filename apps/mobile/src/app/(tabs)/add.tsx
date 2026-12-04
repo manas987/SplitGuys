@@ -1,11 +1,6 @@
-import { Screen, Text } from "@/ui";
+import { Redirect } from "expo-router";
 
-// Placeholder until phase 2.
-export default function Addexpense() {
-  return (
-    <Screen testID="add-screen">
-      <Text variant="title1">Add expense</Text>
-      <Text color="textMuted">The expense composer opens from the + button.</Text>
-    </Screen>
-  );
+// The FAB intercepts tabPress (see _layout), so this only renders on a deep link.
+export default function Add() {
+  return <Redirect href="/expenses/new" />;
 }

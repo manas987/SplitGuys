@@ -1,4 +1,4 @@
-import { Tabs } from "expo-router";
+import { router, Tabs } from "expo-router";
 import { Activity, House, Plus, User, Users } from "lucide-react-native";
 import { Pressable, StyleSheet, View } from "react-native";
 import { fonts, radius, useColors } from "@/ui/theme";
@@ -21,6 +21,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="groups" options={{ title: "Groups", tabBarButtonTestID: "tab-groups", tabBarIcon: ({ color }) => <Users color={color} size={20} /> }} />
       <Tabs.Screen
         name="add"
+        listeners={{ tabPress: (e) => { e.preventDefault(); router.push("/expenses/new"); } }}
         options={{
           title: "Add expense",
           tabBarButton: (props) => (

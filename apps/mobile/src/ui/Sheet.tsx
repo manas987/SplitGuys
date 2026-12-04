@@ -1,0 +1,32 @@
+import type { ReactNode } from "react";
+import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Button } from "./Button";
+import { Text } from "./Text";
+import { radius, space, useColors } from "./theme";
+
+// ponytail: RN Modal bottom sheet, no detents/drag; swap for @gorhom/bottom-sheet if gestures are wanted.
+export function Sheet({ visible, title, onClose, children, footer, testID }: {
+  visible: boolean; title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; testID: string;
+}) {
+  const c = useColors();
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <KeyboardAvoidingView behavior="padding" style={styles.backdrop}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close" />
+        <View testID={testID} style={[styles.sheet, { backgroundColor: c.surface }]}>
+          <View style={[styles.grabber, { backgroundColor: c.borderStrong }]} />
+          <Text variant="title3" style={{ textAlign: "center" }}>{title}</Text>
+          <ScrollView contentContainerStyle={{ gap: space.md }} keyboardShouldPersistTaps="handled">{children}</ScrollView>
+          {footer}
+          <Button testID={`${testID}-done`} label="Done" onPress={onClose} />
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  backdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(20,20,19,0.4)" },
+  sheet: { maxHeight: "85%", borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, padding: space.xl, gap: space.md, paddingBottom: 32 },
+  grabber: { alignSelf: "center", width: 36, height: 4, borderRadius: 2 },
+});

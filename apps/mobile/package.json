@@ -8,7 +8,7 @@
     "android": "expo run:android --port 8190",
     "check-types": "tsc --noEmit",
     "lint": "expo lint",
-    "test": "bun test src",
+    "test": "bun test src e2e",
     "e2e:android": "bun e2e/smoke.ts",
     "doctor": "expo-doctor"
   },

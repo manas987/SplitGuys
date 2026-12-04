@@ -1,0 +1,108 @@
+"use client";
+// Profile card + grouped settings rows (Serenity / Helvetica sidebar style), theme, sign out.
+import { useLogout, useMe, useUpdateMe } from "@repo/api-client/react";
+import { CURRENCIES } from "@repo/core";
+import { useRouter } from "next/navigation";
+import { Coins, ExternalLink, LogOut, Palette } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Avatar } from "../components/Avatar";
+import { Card, PageHeader, SectionLabel } from "../components/PageHeader";
+import { ListSkeleton } from "../components/States";
+import { Button } from "../components/ui/button";
+import { FormError, Input } from "../components/ui/field";
+import { Segmented } from "../components/ui/segmented";
+
+type Theme = "system" | "light" | "dark";
+function useTheme(): [Theme, (t: Theme) => void] {
+  const [theme, setTheme] = useState<Theme>("system");
+  useEffect(() => {
+    try {
+      const t = localStorage.getItem("theme");
+      if (t === "light" || t === "dark") setTheme(t);
+    } catch {}
+  }, []);
+  return [theme, (t) => {
+    setTheme(t);
+    try {
+      if (t === "system") localStorage.removeItem("theme");
+      else localStorage.setItem("theme", t);
+    } catch {}
+    if (t === "system") delete document.documentElement.dataset.theme;
+    else document.documentElement.dataset.theme = t;
+  }];
+}
+
+const row = "flex items-center gap-3 px-4 py-3.5";
+
+export function AccountView() {
+  const me = useMe();
+  const update = useUpdateMe();
+  const logout = useLogout();
+  const router = useRouter();
+  const [theme, setTheme] = useTheme();
+  const [name, setName] = useState<string | null>(null);
+
+  if (!me.data) return <ListSkeleton rows={3} />;
+  const u = me.data;
+  const signOut = () => logout.mutate(undefined, { onSettled: () => router.replace("/login") });
+
+  return (
+    <div className="mx-auto max-w-2xl space-y-8">
+      <PageHeader title="Account" />
+      <Card className="flex flex-wrap items-center gap-4 p-5">
+        <Avatar user={u} size={56} />
+        <div className="min-w-0 flex-1">
+          {name === null ? (
+            <>
+              <p className="truncate text-[17px] font-semibold">{u.name}</p>
+              <p className="truncate text-[13px] text-muted">{u.email}</p>
+            </>
+          ) : (
+            <Input data-testid="account-name-input" autoFocus value={name} maxLength={100} onChange={(e) => setName(e.target.value)} className="h-10" />
+          )}
+        </div>
+        {name === null ? (
+          <Button size="sm" variant="secondary" data-testid="account-edit-name" onClick={() => setName(u.name)}>Edit</Button>
+        ) : (
+          <div className="flex gap-2">
+            <Button size="sm" variant="ghost" onClick={() => setName(null)}>Cancel</Button>
+            <Button size="sm" data-testid="account-save-name" disabled={!name.trim()} loading={update.isPending} onClick={() => update.mutate({ name: name.trim() }, { onSuccess: () => setName(null) })}>Save</Button>
+          </div>
+        )}
+      </Card>
+      <FormError>{update.error?.message}</FormError>
+
+      <section>
+        <SectionLabel>Preferences</SectionLabel>
+        <Card className="divide-y divide-border">
+          <label className={row}>
+            <Coins className="size-5 text-muted" strokeWidth={1.75} />
+            <span className="flex-1">Default currency</span>
+            <select data-testid="account-currency" value={u.defaultCurrency} onChange={(e) => update.mutate({ defaultCurrency: e.target.value })} className="h-9 rounded-full border border-border bg-surface px-3 text-[13px] font-semibold text-muted outline-none focus:ring-2 focus:ring-accent">
+              {CURRENCIES.map((c) => <option key={c.code}>{c.code}</option>)}
+            </select>
+          </label>
+          <div className={row}>
+            <Palette className="size-5 text-muted" strokeWidth={1.75} />
+            <span className="flex-1">Theme</span>
+            <Segmented value={theme} onChange={setTheme} testIdPrefix="theme" options={[{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }, { value: "system", label: "System" }]} />
+          </div>
+        </Card>
+      </section>
+
+      <section>
+        <SectionLabel>About</SectionLabel>
+        <Card className="divide-y divide-border">
+          <a href="https://github.com/" target="_blank" rel="noreferrer" className={`${row} hover:bg-bg-subtle`}>
+            <ExternalLink className="size-5 text-muted" strokeWidth={1.75} />
+            <span className="flex-1">Open source on GitHub</span>
+          </a>
+          <button data-testid="account-signout" onClick={signOut} disabled={logout.isPending} className={`${row} w-full text-left text-danger hover:bg-bg-subtle`}>
+            <LogOut className="size-5" strokeWidth={1.75} />
+            <span className="flex-1 font-semibold">Sign out</span>
+          </button>
+        </Card>
+      </section>
+    </div>
+  );
+}

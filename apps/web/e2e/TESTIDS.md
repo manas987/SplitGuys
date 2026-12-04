@@ -1,0 +1,52 @@
+# Test IDs required by E2E (web `data-testid`, mobile `testID`)
+
+`<userId>` = user uuid, `<CUR>` = currency code, `<description>` = expense description verbatim.
+Names already in WEB's code are kept (`split-mode-*`, `split-value-*`, `split-include-*`, `expense-row-*`).
+
+## Web
+
+| testid | where | notes |
+|---|---|---|
+| `signup-name` `signup-email` `signup-password` `signup-submit` | /signup | success → `/dashboard` |
+| `login-email` `login-password` `login-submit` | /login | honours `?next=` |
+| `login-error` | /login | shown on 401 |
+| `account-signout` | /account | logout → `/login` |
+| `balance-hero` | /dashboard | always rendered (also when settled) |
+| `dashboard-balance-<CUR>` | /dashboard hero | one per currency; attr `data-minor` = signed `netMinor` |
+| `new-group-button` `group-name-input` `group-create-submit` | /groups + New group dialog | create → `/groups/<id>` |
+| `group-card` | /groups | one per group, contains group name; click opens it |
+| `group-title` | /groups/[id] | text = group name |
+| `group-tab-balances` | /groups/[id] | Balances tab |
+| `group-balance-<userId>-<CUR>` | Balances tab | attr `data-minor` = member's signed net (`memberBalances`); text shows formatted amount; zero rows may be omitted |
+| `debt-row` | Balances tab | one per suggested debt (simplified or original per toggle); attrs `data-from`, `data-to` (userIds), `data-minor`, `data-currency` |
+| `debt-settle` | inside `debt-row` | opens SettleUpModal prefilled |
+| `settle-modal` `settle-amount` `settle-save` | SettleUpModal | `settle-amount` is an input prefilled e.g. `500.00` |
+| `member-email-input` `member-name-input` `member-add-submit` | /groups/[id]/settings | add member by email |
+| `member-row` | settings | one per member, contains email |
+| `group-simplify-toggle` | settings | checkbox or `role="switch"` with `aria-checked`; PATCHes on change (no separate save) |
+| `add-expense-modal` | `?add=1` overlay | |
+| `expense-description` `expense-amount` `expense-save` | AddExpenseModal | save disabled on SplitError; also used for edit |
+| `expense-currency` | AddExpenseModal | native `<select>`, option values = codes |
+| `split-mode-<equal\|exact\|percent\|shares\|adjustment>` | SplitEditor | |
+| `split-value-<userId>` | SplitEditor | exact/adjustment money ("50.00"), percent ("50"), shares ("2") |
+| `split-include-<userId>` | SplitEditor | equal-mode participant toggle |
+| `split-remaining` | SplitEditor | visible when "left to assign"/over ≠ 0 |
+| `payer-select` | PayerPicker | native `<select>`, option values = userIds; default = me |
+| `payer-multi-toggle` `payer-amount-<userId>` | PayerPicker | multi-payer mode |
+| `expense-row-<description>` | any expense list | attr `data-deleted="true"` when soft-deleted; click opens drawer |
+| `expense-drawer` | `?expense=<id>` | |
+| `expense-edit` `expense-delete` `expense-restore` | drawer | delete is immediate (no confirm); restore shown when deleted |
+| `comment-item` `comment-input` `comment-submit` | drawer | input clears after post |
+| `receipt-input` | drawer | `<input type="file">` |
+| `receipt-image` | drawer | `<img src="/api/receipts/<id>">` |
+| `activity-item` | /activity | attr `data-type` = activity type; text includes expense description / group name |
+| `activity-restore` | inside `expense_deleted` item | |
+| `not-found` | `not-found.tsx` | rendered for missing / not-visible group URLs |
+
+## Mobile (resource-id via `testID`)
+
+Spec §7: `login-email` `login-password` `login-submit` `home-balance` `tab-groups` `group-row-<name>` `fab-add`
+`expense-description` `expense-amount` `expense-save` `expense-row-<description>`.
+Plus: `tab-account`, `account-signout` (exist), and **`group-add-expense`** (add button on group detail →
+`expenses/new?groupId=`; the tab FAB isn't visible on the stacked group screen). New-expense default: equal split
+over all group members, paid by me, so description + amount + save is enough.

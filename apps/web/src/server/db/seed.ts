@@ -1,0 +1,81 @@
+// Demo data (spec §8). Truncates first, so it is idempotent. Built through the services, so
+// shares come from core's computeShares and activities/friendships are written like real usage.
+import { readFileSync } from "node:fs";
+import { ExpenseInput, PaymentInput } from "@repo/validator";
+import type pg from "pg";
+import { createComment } from "../features/Comments/commentsService";
+import { createExpense } from "../features/Expenses/expensesService";
+import { addMember, createGroup } from "../features/Groups/groupsService";
+import { createPayment } from "../features/Payments/paymentsService";
+import { uploadReceipt } from "../features/Receipts/receiptsService";
+import { befriend } from "../features/shared/access";
+import { hashPassword } from "../security/password";
+import { deleteFile } from "../storage";
+
+export const SEED_PASSWORD = "Password123!";
+
+export async function seed(db: pg.Pool): Promise<void> {
+  if (process.env.NODE_ENV === "production") throw new Error("refusing to seed in production");
+  const old = await db.query<{ storage_key: string }>("SELECT storage_key FROM receipts").catch(() => ({ rows: [] }));
+  for (const r of old.rows) await deleteFile(r.storage_key);
+  const { rows: tables } = await db.query<{ t: string }>(
+    "SELECT quote_ident(tablename) AS t FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'schema_migrations'",
+  );
+  await db.query(`TRUNCATE ${tables.map((r) => r.t).join(", ")} CASCADE`);
+
+  const hash = await hashPassword(SEED_PASSWORD);
+  const u: Record<string, string> = {};
+  for (const [name, currency] of [["Alice", "INR"], ["Bob", "USD"], ["Carol", "USD"], ["Dave", "USD"]] as const) {
+    const { rows } = await db.query<{ id: string }>(
+      "INSERT INTO users (email, name, password_hash, default_currency) VALUES ($1, $2, $3, $4) RETURNING id",
+      [`${name.toLowerCase()}@example.com`, name, hash, currency],
+    );
+    u[name.toLowerCase()] = rows[0]!.id;
+  }
+  const { alice, bob, carol, dave } = u as Record<"alice" | "bob" | "carol" | "dave", string>;
+  for (const [a, b] of [[alice, bob], [alice, carol], [bob, carol], [alice, dave]]) await befriend(db, a!, b!);
+
+  const goa = await createGroup(db, alice, { name: "Goa Trip", type: "trip", defaultCurrency: "INR", memberIds: [bob, carol] });
+  const withErin = await addMember(db, alice, goa.id, { email: "erin@example.com", name: "Erin" }); // + alice–erin friendship
+  const erin = withErin.members.find((m) => m.email === "erin@example.com")!.id;
+  const flat = await createGroup(db, alice, { name: "Flat 4B", type: "home", defaultCurrency: "USD", memberIds: [dave] });
+
+  const add = (by: string, o: Record<string, unknown>) =>
+    createExpense(db, by, ExpenseInput.parse({ groupId: null, currencyCode: "USD", date: "2026-12-01", ...o }));
+  const paid = (userId: string, amountMinor: string) => ({ userId, amountMinor });
+
+  const hotel = await add(alice, {
+    groupId: goa.id, description: "Hotel", category: "general", currencyCode: "INR", amountMinor: "900000", date: "2026-11-20",
+    payers: [paid(alice, "900000")], split: { type: "equal", userIds: [alice, bob, carol] },
+  });
+  await add(alice, {
+    groupId: goa.id, description: "Scuba", currencyCode: "INR", amountMinor: "600000", date: "2026-11-21",
+    payers: [paid(bob, "400000"), paid(carol, "200000")],
+    split: { type: "shares", entries: [{ userId: alice, shares: 2 }, { userId: bob, shares: 1 }, { userId: carol, shares: 1 }, { userId: erin, shares: 1 }] },
+  });
+  await add(alice, {
+    groupId: goa.id, description: "Dinner", amountMinor: "9000", date: "2026-11-22", payers: [paid(alice, "9000")],
+    split: { type: "percent", entries: [{ userId: alice, basisPoints: 5000 }, { userId: bob, basisPoints: 2500 }, { userId: carol, basisPoints: 2500 }] },
+  });
+  await add(dave, {
+    groupId: flat.id, description: "Rent", amountMinor: "120000", date: "2026-12-01", payers: [paid(dave, "120000")],
+    split: { type: "exact", entries: [{ userId: alice, amountMinor: "60000" }, { userId: dave, amountMinor: "60000" }] },
+  });
+  await createPayment(db, alice, PaymentInput.parse({
+    groupId: flat.id, fromUserId: alice, toUserId: dave, amountMinor: "30000", currencyCode: "USD", date: "2026-12-03",
+  }));
+  await add(bob, {
+    description: "Movie", amountMinor: "3000", date: "2026-12-05", payers: [paid(bob, "3000")],
+    split: { type: "equal", userIds: [alice, bob] },
+  });
+  await createComment(db, bob, hotel.id, "Great place, thanks for booking!");
+  const jpeg = new Uint8Array(readFileSync(new URL("./fixtures/receipt.jpg", import.meta.url)));
+  await uploadReceipt(db, alice, hotel.id, jpeg);
+}
+
+if (import.meta.main) {
+  const { pool } = await import("./client");
+  await seed(pool());
+  console.log("seeded: alice|bob|carol|dave@example.com /", SEED_PASSWORD);
+  await pool().end();
+}

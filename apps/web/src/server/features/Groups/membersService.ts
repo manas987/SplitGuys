@@ -1,0 +1,49 @@
+import { netByCurrency } from "@repo/core";
+import type { GroupDetail } from "@repo/validator/responses";
+import { type Db, withTx } from "../../db/client";
+import { conflict, notEligible, notFound } from "../../http/errors";
+import { areFriends, befriend, memberIds, requireMember } from "../shared/access";
+import { logActivity } from "../shared/activity";
+import { loadLedger } from "../shared/ledger";
+import { findOrInvite } from "../shared/users";
+import { groupDetail } from "./groupView";
+
+/** By userId (must be my friend), or by email (invites if unknown and befriends the adder). */
+export async function addMember(
+  db: Db,
+  me: string,
+  groupId: string,
+  input: { userId: string } | { email: string; name?: string },
+): Promise<GroupDetail> {
+  await withTx(async (c) => {
+    await requireMember(c, groupId, me, true);
+    let userId: string;
+    if ("userId" in input) {
+      userId = input.userId;
+      if (userId !== me && !(await areFriends(c, me, userId))) throw notEligible("You can only add your friends");
+    } else {
+      userId = (await findOrInvite(c, input.email, input.name)).id;
+      await befriend(c, me, userId);
+    }
+    const { rowCount } = await c.query(
+      "INSERT INTO group_members (group_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
+      [groupId, userId],
+    );
+    if (!rowCount) throw conflict("ALREADY_MEMBER", "Already a member of this group");
+    await logActivity(c, { actorId: me, type: "member_added", groupId, payload: { userId }, visibleTo: await memberIds(c, groupId) });
+  });
+  return groupDetail(db, groupId, me);
+}
+
+/** Removes a member (userId = me → leave). Blocked while their group balance is non-zero. */
+export async function removeMember(db: Db, me: string, groupId: string, userId: string): Promise<void> {
+  await withTx(async (c) => {
+    await requireMember(c, groupId, me, true);
+    const members = await memberIds(c, groupId);
+    if (!members.includes(userId)) throw notFound();
+    for (const nets of netByCurrency(await loadLedger(c, { groupId })).values())
+      if (nets.get(userId)) throw conflict("BALANCE_NOT_ZERO", "Settle up before leaving the group");
+    await c.query("DELETE FROM group_members WHERE group_id = $1 AND user_id = $2", [groupId, userId]);
+    await logActivity(c, { actorId: me, type: "member_removed", groupId, payload: { userId }, visibleTo: members });
+  });
+}

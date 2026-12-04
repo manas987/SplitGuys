@@ -17,8 +17,10 @@ export type CreateGroupInput = In<typeof CreateGroup>;
 export type UpdateGroupInput = In<typeof UpdateGroup>;
 export type AddMemberInput = In<typeof AddMember>;
 export type ExpenseInputBody = In<typeof ExpenseInput>;
-export type ExpenseListParams = Partial<In<typeof ExpenseListQuery>>;
-export type PageParams = Partial<In<typeof PageQuery>>;
+// z.coerce.number()'s input is `unknown`; clients always send a number.
+type NumericLimit<T> = Omit<T, "limit"> & { limit?: number };
+export type ExpenseListParams = NumericLimit<Partial<In<typeof ExpenseListQuery>>>;
+export type PageParams = NumericLimit<Partial<In<typeof PageQuery>>>;
 export type PaymentInputBody = In<typeof PaymentInput>;
 export type CreateCommentInput = In<typeof CreateComment>;
 /** Browser File/Blob, or React Native's `{uri, name, type}` descriptor. */

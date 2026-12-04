@@ -1,0 +1,63 @@
+// Marketing hero (design-system group A): floating pill nav, serif display, halftone landscape. Server component.
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+import { Landscape } from "../components/Landscape";
+import { Logo } from "../components/Logo";
+
+const FEATURES = [
+  ["Every way to split", "Equally, by exact amounts, percentages, shares or adjustments — with live previews that always add up."],
+  ["Many currencies, no guessing", "Balances stay in the currency you spent. Nothing is silently converted."],
+  ["Fewer payments", "Simplify debts in a group so everyone settles up with the fewest transfers."],
+] as const;
+
+export function LandingView() {
+  return (
+    <div className="min-h-dvh bg-bg">
+      <header className="sticky top-4 z-20 mx-auto flex max-w-[1200px] items-center justify-between px-5 md:px-8">
+        <Logo />
+        <nav className="glass hidden items-center gap-1 rounded-full border border-border p-1 shadow-1 md:flex">
+          {["How it works", "Open source"].map((l, i) => (
+            <a key={l} href={i ? "https://github.com/" : "#how"} className="rounded-full px-4 py-2 text-[14px] font-medium text-muted transition hover:bg-surface hover:text-text">{l}</a>
+          ))}
+        </nav>
+        <div className="flex items-center gap-2">
+          <Link href="/login" className="hidden h-10 items-center rounded-full px-4 font-semibold hover:bg-bg-subtle sm:inline-flex">Sign in</Link>
+          <Link href="/signup" className="inline-flex h-10 items-center rounded-full bg-ink px-5 font-semibold text-on-ink transition hover:opacity-90">Get started</Link>
+        </div>
+      </header>
+
+      <section className="relative overflow-hidden">
+        <div className="relative z-10 mx-auto max-w-3xl px-5 pb-[min(42vw,420px)] pt-24 text-center md:pt-32">
+          <h1 className="font-serif text-[48px] leading-[52px] tracking-[-0.01em] md:text-[80px] md:leading-[84px]">
+            Split the bill, <br className="hidden sm:block" /><em className="italic">not the friendship.</em>
+          </h1>
+          <p className="mx-auto mt-6 max-w-xl text-[17px] leading-[26px] text-muted">
+            A calm, open-source ledger for trips, flats and dinners. Add what you spent, see who owes whom, settle up when you&apos;re ready.
+          </p>
+          <Link href="/signup" data-testid="landing-cta" className="mt-10 inline-flex h-14 items-center gap-3 rounded-full bg-ink pl-7 pr-2 text-[17px] font-semibold text-on-ink transition hover:opacity-90 active:scale-[.97]">
+            Start splitting
+            <span className="inline-flex size-10 items-center justify-center rounded-full bg-on-ink text-ink"><ArrowRight className="size-5" /></span>
+          </Link>
+        </div>
+        <Landscape className="absolute inset-x-0 bottom-0 h-[min(48vw,520px)] w-full" />
+      </section>
+
+      <section id="how" className="mx-auto grid max-w-[1200px] gap-4 px-5 py-20 md:grid-cols-3 md:px-8">
+        {FEATURES.map(([t, b], i) => (
+          <div key={t} className="rounded-lg border border-border bg-surface p-6">
+            <p className="font-serif text-[40px] leading-none text-faint">0{i + 1}</p>
+            <h2 className="mt-6 text-[20px] font-semibold tracking-[-0.01em]">{t}</h2>
+            <p className="mt-2 text-muted">{b}</p>
+          </div>
+        ))}
+      </section>
+
+      <footer className="border-t border-border">
+        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-4 px-5 py-8 text-[13px] text-muted md:px-8">
+          <Logo />
+          <span>Open source · Balances per currency · No ads, ever.</span>
+        </div>
+      </footer>
+    </div>
+  );
+}

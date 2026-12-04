@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { createApi, type Api } from "./endpoints.ts";
+import { createApi, type Api, type ExpenseListParams, type PageParams } from "./endpoints.ts";
 import { fakeFetch, headersOf, json } from "./testUtils.ts";
 
 const G = "11111111-1111-4111-8111-111111111111";
@@ -138,4 +138,15 @@ export function _typeChecks(api: Api) {
   void api.payments.create({ ...payment, amountMinor: 30000 });
   // @ts-expect-error unknown field type
   void api.groups.update(G, { simplifyDebts: "yes" });
+}
+
+// Compile-time: page `limit` is a number on the wire (z.coerce input would otherwise be `unknown`).
+type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
+export const _limitIsNumber: Equal<PageParams["limit"], number | undefined> = true;
+export const _expenseLimitIsNumber: Equal<ExpenseListParams["limit"], number | undefined> = true;
+export function _limitChecks(api: Api) {
+  // @ts-expect-error limit must be a number
+  void api.activity.list({ limit: "10" });
+  // @ts-expect-error limit must be a number
+  void api.expenses.list({ limit: {} });
 }

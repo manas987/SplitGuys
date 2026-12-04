@@ -1,0 +1,52 @@
+import { expect, test } from "bun:test";
+import { renderToStaticMarkup as html } from "react-dom/server";
+import type { Expense } from "@repo/validator/responses";
+import { ExpenseRow } from "./ExpenseRow";
+
+const users = [
+  { id: "me", name: "Alice", email: "", status: "active" as const },
+  { id: "b", name: "Bob", email: "", status: "active" as const },
+];
+const expense = (over: Partial<Expense> = {}): Expense => ({
+  id: "e1", groupId: "g", description: "Dinner", details: null, category: "dining_out", amountMinor: "9000",
+  currencyCode: "USD", date: "2026-12-04", isPayment: false, splitType: "equal", splitInput: null,
+  shares: [{ userId: "me", paidMinor: "9000", owedMinor: "4500" }, { userId: "b", paidMinor: "0", owedMinor: "4500" }],
+  users, receipt: null, commentsCount: 0, myNetMinor: "4500", createdBy: "me", updatedBy: "me",
+  createdAt: "", updatedAt: "", deletedAt: null, deletedBy: null, ...over,
+});
+
+test("expense row: date block, description, who paid, what I lent", () => {
+  const out = html(<ExpenseRow expense={expense()} meId="me" />);
+  expect(out).toContain("DEC");
+  expect(out).toContain(">4<");
+  expect(out).toContain("Dinner");
+  expect(out).toContain("You paid $90.00");
+  expect(out).toContain("you lent");
+  expect(out).toContain("$45.00");
+  expect(out).toContain('data-testid="expense-row-Dinner"');
+});
+
+test("borrowed / not involved", () => {
+  const borrowed = html(<ExpenseRow expense={expense({ myNetMinor: "-4500", shares: [{ userId: "b", paidMinor: "9000", owedMinor: "4500" }, { userId: "me", paidMinor: "0", owedMinor: "4500" }] })} meId="me" />);
+  expect(borrowed).toContain("Bob paid $90.00");
+  expect(borrowed).toContain("you borrowed");
+  const none = html(<ExpenseRow expense={expense({ myNetMinor: "0", shares: [] })} meId="x" />);
+  expect(none).toContain("not involved");
+});
+
+test("multi-payer meta and payment rows", () => {
+  const multi = html(<ExpenseRow expense={expense({ shares: [{ userId: "me", paidMinor: "5000", owedMinor: "4500" }, { userId: "b", paidMinor: "4000", owedMinor: "4500" }] })} meId="me" />);
+  expect(multi).toContain("2 people paid $90.00");
+  const pay = html(<ExpenseRow expense={expense({ isPayment: true, splitType: "payment", description: "Payment", shares: [{ userId: "b", paidMinor: "4000", owedMinor: "0" }, { userId: "me", paidMinor: "0", owedMinor: "4000" }], amountMinor: "4000" })} meId="me" />);
+  expect(pay).toContain("Bob paid Alice $40.00");
+});
+
+test("deleted expenses are flagged", () => {
+  expect(html(<ExpenseRow expense={expense({ deletedAt: "2026-12-05T00:00:00Z" })} meId="me" />)).toContain('data-deleted="true"');
+});
+
+test("groupByMonth keeps order and buckets by YYYY-MM", async () => {
+  const { groupByMonth } = await import("./ExpenseList");
+  const g = groupByMonth([expense({ id: "1", date: "2026-12-04" }), expense({ id: "2", date: "2026-12-01" }), expense({ id: "3", date: "2026-11-30" })]);
+  expect(g.map(([m, xs]) => [m, xs.map((x) => x.id)])).toEqual([["2026-12", ["1", "2"]], ["2026-11", ["3"]]]);
+});
