@@ -12,7 +12,7 @@ import { PageHeader } from "../components/PageHeader";
 import { ErrorState, ListSkeleton } from "../components/States";
 import { Button } from "../components/ui/button";
 import { Chip } from "../components/ui/segmented";
-import { activityText, balanceTone, dayLabel, relativeTime } from "../lib/format";
+import { activityEffect, activityText, dayLabel, relativeTime } from "../lib/format";
 import { cn } from "../lib/cn";
 import { useQueryParams } from "../lib/useQueryParam";
 
@@ -27,8 +27,8 @@ function Item({ a, meId, groupName }: { a: Activity; meId: string; groupName?: s
   const restore = useRestoreExpense();
   const { set } = useQueryParams();
   const Icon = badge(a.type);
-  const effect = a.myEffect && a.myEffect.amountMinor !== "0" ? a.myEffect : null;
-  const tone = effect ? balanceTone(effect.amountMinor) : null;
+  const effect = a.myEffect;
+  const tone = effect ? activityEffect(a.type, effect.amountMinor) : null;
   const openable = a.expenseId && a.type !== "expense_deleted";
   return (
     <li data-testid="activity-item" data-type={a.type} className="flex items-start gap-3 px-4 py-[14px]">
@@ -41,7 +41,7 @@ function Item({ a, meId, groupName }: { a: Activity; meId: string; groupName?: s
         <span className="mt-0.5 block text-[13px] text-muted">
           {effect && tone && (
             <span className={tone.tone === "owed" ? "text-owed" : "text-owe"}>
-              {tone.tone === "owed" ? "You get back " : "You owe "}<MoneyText minor={effect.amountMinor} currency={effect.currencyCode} abs /> ·{" "}
+              {tone.word}<MoneyText minor={effect.amountMinor} currency={effect.currencyCode} abs /> ·{" "}
             </span>
           )}
           {relativeTime(a.createdAt)}

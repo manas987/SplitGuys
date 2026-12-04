@@ -77,10 +77,25 @@ export function todayIso(now = new Date()): string {
   return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`;
 }
 
-/** Post-login redirect target: same-site absolute paths only (no `//host` or `/\host`). */
+/** Post-login redirect target: same-origin paths only. Resolved like the browser would (which strips tab/newline, so "/\t/evil.com" → //evil.com). */
 export function safeNext(next: string | null | undefined): string {
-  if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return "/dashboard";
-  return next;
+  const base = "http://same.invalid";
+  if (!next || !next.startsWith("/")) return "/dashboard";
+  try {
+    const u = new URL(next, base);
+    if (u.origin !== base || !u.pathname.startsWith("/") || u.pathname.startsWith("//")) return "/dashboard";
+    return u.pathname + u.search + u.hash;
+  } catch {
+    return "/dashboard";
+  }
+}
+
+/** Activity money line: payments read paid/received (+ = I paid), comments carry no amount. */
+export function activityEffect(type: Activity["type"], amountMinor: string): { tone: "owed" | "owe"; word: string } | null {
+  const v = BigInt(amountMinor);
+  if (v === 0n || type === "comment_created") return null;
+  const pay = type === "payment_created";
+  return v > 0n ? { tone: "owed", word: pay ? "You paid " : "You get back " } : { tone: "owe", word: pay ? "You received " : "You owe " };
 }
 
 type ActivityLike = Pick<Activity, "type" | "actor" | "payload">;

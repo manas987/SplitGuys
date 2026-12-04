@@ -22,12 +22,13 @@ export function ActivityScreen() {
           onEndReachedThreshold={0.5}
           onEndReached={() => q.hasNextPage && !q.isFetchingNextPage && q.fetchNextPage()}
           renderItem={({ item: a }) => {
-            const eff = effectText(a.myEffect);
+            const eff = effectText(a);
             return (
               <View>
                 <ListRow testID="activity-item" title={activityText(a, me)} meta={new Date(a.createdAt).toLocaleString()}
                   leading={<Avatar id={a.actor.id} name={a.actor.name} size={36} />}
-                  trailing={eff ? <Text variant="caption" color={eff.tone}>{eff.text}</Text> : null}
+                  titleLines={2}
+                  trailing={eff ? <Text variant="caption" color={eff.tone} style={{ maxWidth: "40%", textAlign: "right" }}>{eff.text}</Text> : null}
                   onPress={a.expenseId && a.type !== "expense_deleted" ? () => router.push(`/expenses/${a.expenseId}`) : undefined} />
                 {a.type === "expense_deleted" && a.expenseId ? (
                   <View style={{ paddingHorizontal: 16, paddingBottom: 8, alignItems: "flex-start" }}>

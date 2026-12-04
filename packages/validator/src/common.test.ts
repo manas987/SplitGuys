@@ -70,6 +70,13 @@ describe("scalars", () => {
     bad(IsoDate, "2026-13-01");
     bad(IsoDate, "11/12/2026");
   });
+  test("IsoDate bounds years to 1900-9999", () => {
+    ok(IsoDate, "1900-01-01");
+    ok(IsoDate, "9999-12-31");
+    bad(IsoDate, "0000-01-01");
+    bad(IsoDate, "1899-12-31");
+    bad(IsoDate, "2026-02-30");
+  });
   test("Email lowercases and caps length", () => {
     expect(Email.parse("Alice@Example.COM")).toBe("alice@example.com");
     bad(Email, "nope");

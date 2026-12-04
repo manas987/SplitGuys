@@ -37,10 +37,13 @@ export function activityText(a: Activity, me: string): string {
   return `${who} ${OTHER[a.type] ?? "did something"}`;
 }
 
-export function effectText(m: Money | null): { text: string; tone: AmountTone } | null {
-  if (!m || BigInt(m.amountMinor) === 0n) return null;
+export function effectText({ type, myEffect: m }: Pick<Activity, "type" | "myEffect">): { text: string; tone: AmountTone } | null {
+  if (!m || BigInt(m.amountMinor) === 0n || type === "comment_created") return null;
   const owed = BigInt(m.amountMinor) > 0n;
-  return { text: `${owed ? "you get back" : "you owe"} ${amountText(m.amountMinor, m.currencyCode)}`, tone: owed ? "owed" : "owe" };
+  const amt = amountText(m.amountMinor, m.currencyCode);
+  // Payment effect: + = I paid (I'm owed more), - = they paid me.
+  if (type === "payment_created") return { text: `${owed ? "you paid" : "you received"} ${amt}`, tone: "settled" };
+  return { text: `${owed ? "you get back" : "you owe"} ${amt}`, tone: owed ? "owed" : "owe" };
 }
 
 const monthFmt = (iso: string) => {

@@ -11,9 +11,9 @@ import { checkEligibility, logExpenseActivity, writeExpense } from "../Expenses/
  * Group: me + both parties are members. No group: I'm a party and the two are friends.
  */
 export async function createPayment(db: Db, me: string, p: z.output<typeof PaymentInput>): Promise<Expense> {
-  await checkEligibility(db, me, p.groupId, [p.fromUserId, p.toUserId]);
   const amount = String(p.amountMinor);
   const id = await withTx(async (c) => {
+    await checkEligibility(c, me, p.groupId, [p.fromUserId, p.toUserId]);
     const id = await writeExpense(c, me, {
       groupId: p.groupId,
       description: "Payment",

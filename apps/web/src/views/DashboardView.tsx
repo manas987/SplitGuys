@@ -67,8 +67,8 @@ function RowList({ rows, kind }: { rows: Row[]; kind: string }) {
     <li key={r.id}>
       <Link href={r.href} className="flex items-center gap-3 px-4 py-[14px] transition-colors hover:bg-bg-subtle">
         {r.lead}
-        <span className="flex-1 truncate font-semibold">{r.name}</span>
-        <BalanceBadge balances={r.balances} />
+        <span className="min-w-16 flex-1 truncate font-semibold">{r.name}</span>
+        <BalanceBadge balances={r.balances} className="min-w-0" />
       </Link>
     </li>
   );

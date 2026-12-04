@@ -8,8 +8,8 @@ test("cursor round-trips and is base64url", () => {
   const c = encodeCursor("2026-12-11", ID);
   expect(c).toMatch(/^[A-Za-z0-9_-]+$/);
   expect(decodeCursor(c)).toEqual({ sortKey: "2026-12-11", id: ID });
-  const ts = "2026-12-11 10:00:00.123456+00";
-  expect(decodeCursor(encodeCursor(ts, ID))).toEqual({ sortKey: ts, id: ID });
+  for (const ts of ["2026-12-11 10:00:00.123456+00", "2026-12-11 23:59:59-05:30", "2026-12-11T10:00:00Z"])
+    expect(decodeCursor(encodeCursor(ts, ID))).toEqual({ sortKey: ts, id: ID });
 });
 
 test("bad cursors → 400 VALIDATION_ERROR", () => {
@@ -18,6 +18,9 @@ test("bad cursors → 400 VALIDATION_ERROR", () => {
     Buffer.from("no-separator").toString("base64url"),
     Buffer.from(`2026-12-11|not-a-uuid`).toString("base64url"),
     Buffer.from(`garbage|${ID}`).toString("base64url"),
+    ...["2026-12-01 25:61:61", "2026-12-01T10:00:00+99", "0000-01-01", "2026-02-30", "2026-12-01 10:00:00+05:75"].map(
+      (k) => encodeCursor(k, ID),
+    ),
   ];
   for (const c of bad) {
     try {

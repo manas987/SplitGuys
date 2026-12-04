@@ -7,11 +7,17 @@ export const encodeCursor = (sortKey: string, id: string) =>
   Buffer.from(`${sortKey}|${id}`).toString("base64url");
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// date [time [.frac] [Z | ±hh[[:]mm]]] — every field range-checked so Postgres never sees garbage.
 const STAMP =
-  /^(\d{4}-\d{2}-\d{2})([ T]\d{2}:\d{2}:\d{2}(\.\d{1,6})?(Z|[+-]\d{2}(:?\d{2})?)?)?$/;
+  /^(\d{4}-\d{2}-\d{2})(?:[ T](\d{2}):(\d{2}):(\d{2})(?:\.\d{1,6})?(?:Z|[+-](\d{2})(?::?(\d{2}))?)?)?$/;
 
 const validDate = (d: string) =>
-  !Number.isNaN(Date.parse(d)) && new Date(d).toISOString().startsWith(d);
+  d >= "1900" && !Number.isNaN(Date.parse(d)) && new Date(d).toISOString().startsWith(d);
+
+const validStamp = (m: RegExpExecArray) => {
+  const [, date, h = "0", mi = "0", sec = "0", oh = "0", om = "0"] = m;
+  return validDate(date!) && +h < 24 && +mi < 60 && +sec < 60 && +oh <= 15 && +om < 60;
+};
 
 export function decodeCursor(cursor: string): { sortKey: string; id: string } {
   const raw = /^[A-Za-z0-9_-]+$/.test(cursor)
@@ -21,7 +27,7 @@ export function decodeCursor(cursor: string): { sortKey: string; id: string } {
   const sortKey = raw.slice(0, i);
   const id = raw.slice(i + 1);
   const m = STAMP.exec(sortKey);
-  if (i < 0 || !UUID.test(id) || !m || !validDate(m[1]!))
+  if (i < 0 || !UUID.test(id) || !m || !validStamp(m))
     throw badRequest("Invalid cursor");
   return { sortKey, id };
 }

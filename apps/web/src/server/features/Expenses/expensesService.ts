@@ -21,9 +21,9 @@ const involved = (i: Input) => [
   ]),
 ];
 
-/** Validate eligibility, then compute shares with core (SplitError → 422 via route()). */
-async function prepare(db: Db, me: string, i: Input): Promise<ExpenseData> {
-  await checkEligibility(db, me, i.groupId, involved(i));
+/** Inside the write tx: validate eligibility, then compute shares with core (SplitError → 422 via route()). */
+async function prepare(c: Db, me: string, i: Input): Promise<ExpenseData> {
+  await checkEligibility(c, me, i.groupId, involved(i));
   const shares = computeShares({ amountMinor: i.amountMinor, payers: i.payers, split: i.split });
   const { payers, split, ...rest } = i;
   return { ...rest, splitType: split.type, splitInput: { payers, split }, shares };
@@ -35,8 +35,8 @@ export async function getExpense(db: Db, me: string, id: string): Promise<Expens
 }
 
 export async function createExpense(db: Db, me: string, i: Input): Promise<Expense> {
-  const d = await prepare(db, me, i);
   const id = await withTx(async (c) => {
+    const d = await prepare(c, me, i);
     const id = await writeExpense(c, me, d);
     await logExpenseActivity(c, me, "expense_created", id);
     return id;
@@ -48,13 +48,13 @@ export async function createExpense(db: Db, me: string, i: Input): Promise<Expen
 export async function updateExpense(db: Db, me: string, id: string, i: Input): Promise<Expense> {
   const old = await requireVisible(db, id, me);
   if (old.isPayment) throw badRequest("Payments cannot be edited; delete and re-record instead");
-  const d = await prepare(db, me, i);
-  const notes: string[] = [];
-  if (BigInt(old.amountMinor) !== d.amountMinor || old.currencyCode !== d.currencyCode)
-    notes.push(`Amount changed from ${formatMoney(old.amountMinor, old.currencyCode)} to ${formatMoney(d.amountMinor, d.currencyCode)}`);
-  if (old.description !== d.description) notes.push(`Description changed from "${old.description}" to "${d.description}"`);
-  if (old.date !== d.date) notes.push(`Date changed from ${old.date} to ${d.date}`);
   await withTx(async (c) => {
+    const d = await prepare(c, me, i);
+    const notes: string[] = [];
+    if (BigInt(old.amountMinor) !== d.amountMinor || old.currencyCode !== d.currencyCode)
+      notes.push(`Amount changed from ${formatMoney(old.amountMinor, old.currencyCode)} to ${formatMoney(d.amountMinor, d.currencyCode)}`);
+    if (old.description !== d.description) notes.push(`Description changed from "${old.description}" to "${d.description}"`);
+    if (old.date !== d.date) notes.push(`Date changed from ${old.date} to ${d.date}`);
     const before = await c.query<{ user_id: string }>("SELECT user_id FROM expense_shares WHERE expense_id = $1", [id]);
     await writeExpense(c, me, d, id);
     for (const content of notes)

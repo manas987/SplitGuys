@@ -39,8 +39,16 @@ export async function addMember(
 export async function removeMember(db: Db, me: string, groupId: string, userId: string): Promise<void> {
   await withTx(async (c) => {
     await requireMember(c, groupId, me, true);
+    // In-flight expenses hold this row FOR SHARE (checkEligibility); the ledger below can't see them yet,
+    // so refuse rather than remove someone about to owe. Once locked, new expenses wait and then see no row.
+    const target = await c
+      .query("SELECT 1 FROM group_members WHERE group_id = $1 AND user_id = $2 FOR UPDATE NOWAIT", [groupId, userId])
+      .catch((e: { code?: string }) => {
+        if (e.code === "55P03") throw conflict("BALANCE_NOT_ZERO", "An expense involving this member is being saved; try again");
+        throw e;
+      });
+    if (!target.rowCount) throw notFound();
     const members = await memberIds(c, groupId);
-    if (!members.includes(userId)) throw notFound();
     for (const nets of netByCurrency(await loadLedger(c, { groupId })).values())
       if (nets.get(userId)) throw conflict("BALANCE_NOT_ZERO", "Settle up before leaving the group");
     await c.query("DELETE FROM group_members WHERE group_id = $1 AND user_id = $2", [groupId, userId]);

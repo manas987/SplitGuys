@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
-  activityText, avatarTint, balanceTone, dayLabel, initials, monthLabel, relativeTime, safeNext, sortBalances,
+  activityEffect, activityText, avatarTint, balanceTone, dayLabel, initials, monthLabel, relativeTime, safeNext, sortBalances,
 } from "./format";
 
 test("balanceTone: sign → tone + words", () => {
@@ -69,4 +69,13 @@ describe("activityText", () => {
     expect(activityText({ type: "member_added", actor, payload: { userId: "x" } }, "me", "Goa")).toBe("Priya added someone to Goa");
     expect(activityText({ type: "group_updated", actor, payload: { changes: {} } }, "me", "Goa")).toBe("Priya updated the group Goa");
   });
+});
+
+test("activityEffect: payments use paid/received wording, comments show no amount", () => {
+  expect(activityEffect("payment_created", "220300")).toEqual({ tone: "owed", word: "You paid " });
+  expect(activityEffect("payment_created", "-220300")).toEqual({ tone: "owe", word: "You received " });
+  expect(activityEffect("expense_created", "600000")).toEqual({ tone: "owed", word: "You get back " });
+  expect(activityEffect("expense_created", "-1")).toEqual({ tone: "owe", word: "You owe " });
+  expect(activityEffect("comment_created", "600000")).toBeNull();
+  expect(activityEffect("expense_created", "0")).toBeNull();
 });

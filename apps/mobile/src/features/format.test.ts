@@ -35,10 +35,16 @@ test("activityText", () => {
 });
 
 test("effectText", () => {
-  expect(effectText(usd("700"))).toEqual({ text: "you get back $7.00", tone: "owed" });
-  expect(effectText(usd("-700"))).toEqual({ text: "you owe $7.00", tone: "owe" });
-  expect(effectText(null)).toBeNull();
-  expect(effectText(usd("0"))).toBeNull();
+  const e = (myEffect: ReturnType<typeof usd> | null, type: Activity["type"] = "expense_created") => effectText({ type, myEffect });
+  expect(e(usd("700"))).toEqual({ text: "you get back $7.00", tone: "owed" });
+  expect(e(usd("-700"))).toEqual({ text: "you owe $7.00", tone: "owe" });
+  expect(e(null)).toBeNull();
+  expect(e(usd("0"))).toBeNull();
+  // Payments: they paid me lowers what I'm owed (-), I paid them raises it (+).
+  expect(e(usd("-220300"), "payment_created")).toEqual({ text: "you received $2,203.00", tone: "settled" });
+  expect(e(usd("30000"), "payment_created")).toEqual({ text: "you paid $300.00", tone: "settled" });
+  // Comments carry no money.
+  expect(e(usd("600000"), "comment_created")).toBeNull();
 });
 
 test("groupByMonth keeps order and labels months", () => {

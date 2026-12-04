@@ -44,18 +44,23 @@ export async function requireVisible(db: Db, expenseId: string, me: string): Pro
 /**
  * §5 eligibility. Group: I'm a member (else 404) and so is everyone involved (else 422).
  * Non-group: I'm involved and everyone else is my friend (else 422).
+ * Call inside the write tx: involved membership rows are locked FOR SHARE so a concurrent
+ * removal waits for (and then re-checks balances against) this expense.
  */
-export async function checkEligibility(db: Db, me: string, groupId: string | null, userIds: string[]): Promise<void> {
+export async function checkEligibility(c: Db, me: string, groupId: string | null, userIds: string[]): Promise<void> {
   if (groupId) {
-    const g = await requireMember(db, groupId, me);
+    const g = await requireMember(c, groupId, me, true);
     if (g.deletedAt) throw notFound();
-    const members = new Set(await memberIds(db, groupId));
-    if (userIds.some((id) => !members.has(id))) throw notEligible("Everyone in the expense must be a group member");
+    const { rowCount } = await c.query(
+      "SELECT 1 FROM group_members WHERE group_id = $1 AND user_id = ANY($2::uuid[]) FOR SHARE",
+      [groupId, userIds],
+    );
+    if (rowCount !== new Set(userIds).size) throw notEligible("Everyone in the expense must be a group member");
     return;
   }
   if (!userIds.includes(me)) throw notEligible("You must be a payer or participant");
   const others = userIds.filter((id) => id !== me);
-  const friends = await friendsAmong(db, me, others);
+  const friends = await friendsAmong(c, me, others);
   if (others.some((id) => !friends.has(id))) throw notEligible("Everyone in the expense must be your friend");
 }
 

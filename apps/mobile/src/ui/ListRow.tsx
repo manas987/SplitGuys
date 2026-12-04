@@ -3,9 +3,9 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { Text } from "./Text";
 import { useColors } from "./theme";
 
-type Props = { title: string; meta?: string; leading?: ReactNode; trailing?: ReactNode; onPress?: () => void; testID: string };
+type Props = { title: string; titleLines?: number; meta?: string; leading?: ReactNode; trailing?: ReactNode; onPress?: () => void; testID: string };
 
-export function ListRow({ title, meta, leading, trailing, onPress, testID }: Props) {
+export function ListRow({ title, titleLines = 1, meta, leading, trailing, onPress, testID }: Props) {
   const c = useColors();
   return (
     <Pressable
@@ -17,7 +17,7 @@ export function ListRow({ title, meta, leading, trailing, onPress, testID }: Pro
     >
       {leading}
       <View style={styles.body}>
-        <Text variant="bodyStrong" numberOfLines={1}>{title}</Text>
+        <Text variant="bodyStrong" numberOfLines={titleLines}>{title}</Text>
         {meta ? <Text variant="caption" color="textMuted" numberOfLines={1}>{meta}</Text> : null}
       </View>
       {trailing}

@@ -18,7 +18,10 @@ export const SignedMinorString = z
   .regex(/^-?(0|[1-9]\d{0,11})$/)
   .transform(BigInt);
 
-export const IsoDate = z.iso.date();
+// Postgres accepts far more than JS/clients handle; keep dates in a sane range.
+export const IsoDate = z.iso
+  .date()
+  .refine((d) => d >= "1900", "Year must be 1900-9999");
 export const PageQuery = z.object({
   limit: z.coerce.number().int().min(1).max(50).default(20),
   cursor: z.string().max(200).optional(),
