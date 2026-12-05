@@ -23,7 +23,18 @@ const matches = (f: Filter, t: Activity["type"]) =>
 const badge = (t: Activity["type"]) =>
   t === "payment_created" ? ArrowRightLeft : t === "comment_created" ? MessageCircle : t.startsWith("expense_") ? Receipt : Users;
 
-function Item({ a, meId, groupName }: { a: Activity; meId: string; groupName?: string }) {
+/** Actor and quoted objects in semibold, the rest regular (audit #59). */
+function Bold({ text, actor }: { text: string; actor: string }) {
+  const rest = text.startsWith(actor) ? text.slice(actor.length) : text;
+  return (
+    <>
+      {text.startsWith(actor) && <b className="font-semibold">{actor}</b>}
+      {rest.split(/(“[^”]*”)/).map((part, i) => (part.startsWith("“") && i === 1 ? <b key={i} className="font-semibold">{part}</b> : part))}
+    </>
+  );
+}
+
+function Item({ a, meId, groupName, userName }: { a: Activity; meId: string; groupName?: string; userName: (id: string) => string | undefined }) {
   const restore = useRestoreExpense();
   const { set } = useQueryParams();
   const Icon = badge(a.type);
@@ -37,7 +48,7 @@ function Item({ a, meId, groupName }: { a: Activity; meId: string; groupName?: s
         <span className="absolute -bottom-1 -right-1 inline-flex size-5 items-center justify-center rounded-full border-2 border-surface bg-ink text-on-ink"><Icon className="size-2.5" /></span>
       </span>
       <button type="button" disabled={!openable} onClick={() => openable && set({ expense: a.expenseId })} className="min-w-0 flex-1 text-left disabled:cursor-default">
-        <span className="block text-[15px] leading-[21px]">{activityText(a, meId, groupName)}</span>
+        <span className="block text-[15px] leading-[21px]"><Bold text={activityText(a, meId, groupName, userName)} actor={a.actor.id === meId ? "You" : a.actor.name} /></span>
         <span className="mt-0.5 block text-[13px] text-muted">
           {effect && tone && (
             <span className={tone.tone === "owed" ? "text-owed" : "text-owe"}>
@@ -57,7 +68,9 @@ function Item({ a, meId, groupName }: { a: Activity; meId: string; groupName?: s
 export function ActivityView() {
   const q = useActivity();
   const me = useMe().data;
-  const groupNames = new Map((useGroups().data ?? []).map((g) => [g.id, g.name]));
+  const groups = useGroups().data ?? [];
+  const groupNames = new Map(groups.map((g) => [g.id, g.name]));
+  const people = new Map(groups.flatMap((g) => g.members.map((m) => [m.id, m.name] as const)));
   const [filter, setFilter] = useState<Filter>("all");
   const items = (q.data?.pages.flatMap((p) => p.items) ?? []).filter((a) => matches(filter, a.type));
   const days = new Map<string, Activity[]>();
@@ -66,7 +79,7 @@ export function ActivityView() {
   return (
     <>
       <PageHeader title="Activity" />
-      <div className="mb-5 flex flex-wrap gap-2">
+      <div className="no-scrollbar -mx-5 mb-5 flex gap-2 overflow-x-auto px-5 md:mx-0 md:px-0">
         {(Object.keys(FILTERS) as Filter[]).map((f) => <Chip key={f} active={filter === f} onClick={() => setFilter(f)}>{FILTERS[f]}</Chip>)}
       </div>
       {q.isPending || !me ? <ListSkeleton rows={6} /> : q.error ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : items.length === 0 ? (
@@ -77,7 +90,7 @@ export function ActivityView() {
             <section key={day}>
               <h2 className="micro mb-2 px-1 text-muted">{day}</h2>
               <ul className={cn("divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface")}>
-                {rows.map((a) => <Item key={a.id} a={a} meId={me.id} groupName={a.groupId ? groupNames.get(a.groupId) : undefined} />)}
+                {rows.map((a) => <Item key={a.id} a={a} meId={me.id} groupName={a.groupId ? groupNames.get(a.groupId) : undefined} userName={(id) => people.get(id)} />)}
               </ul>
             </section>
           ))}

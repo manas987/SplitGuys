@@ -39,6 +39,7 @@ await step("launch", async () => {
   if ((await waitForAny(["login-email", "home-balance"], 180_000)) === "home-balance") {
     await tap("tab-account");
     await tap("account-signout");
+    await tap("confirm-ok");
     await waitFor("login-email");
   }
 });
@@ -84,6 +85,7 @@ await step("activity-tab", async () => {
 await step("sign-out", async () => {
   await tap("tab-account");
   await tap("account-signout");
+  await tap("confirm-ok");
   await waitFor("login-email");
 });
 

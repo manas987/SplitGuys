@@ -4,9 +4,10 @@ import { isApiError } from "@repo/api-client";
 import { useBalances, useCreatePayment, useMe } from "@repo/api-client/react";
 import { parseMoney, toDecimalString } from "@repo/core";
 import type { PublicUser } from "@repo/validator/responses";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import { useState } from "react";
 import { todayIso } from "../lib/format";
+import { toast } from "../lib/toast";
 import { useFriendMaybe, useGroupMaybe } from "../lib/queries";
 import { cn } from "../lib/cn";
 import { Avatar } from "./Avatar";
@@ -80,6 +81,7 @@ export function SettleUpModal({ onClose, groupId, friendId, preset }: Props) {
     setError(null);
     try {
       await pay.mutateAsync({ groupId: opt.groupId, fromUserId: opt.from, toUserId: opt.to, amountMinor: String(minor), currencyCode: opt.currency, date });
+      toast(`Payment recorded · ${name(opt.from)} → ${name(opt.to)}`);
       onClose();
     } catch (e) {
       setError(isApiError(e) ? e.message : "Couldn't reach the server. Try again.");
@@ -91,16 +93,18 @@ export function SettleUpModal({ onClose, groupId, friendId, preset }: Props) {
       {loading ? (
         <div className="space-y-3 p-6"><Skeleton className="h-14 w-full" /><Skeleton className="h-40 w-full rounded-xl" /></div>
       ) : !opt ? (
-        <EmptyState variant="meadow" title="You're all settled up." body="Nothing to pay back here." className="py-6" />
+        <EmptyState variant="meadow" title="You're all settled up." body="Nothing to pay back here." className="py-6" action={<Button onClick={onClose}>Done</Button>} />
       ) : (
         <div className="space-y-5 px-6 pb-6 pt-2">
           {options.length > 1 && (
-            <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border">
+            <ul role="radiogroup" aria-label="Which debt" className="divide-y divide-border overflow-hidden rounded-lg border border-border">
               {options.map((o, i) => (
                 <li key={`${o.from}-${o.to}-${o.currency}`}>
-                  <button type="button" onClick={() => (setPicked(i), setAmount(null))} className={cn("flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-bg-subtle", i === picked && "bg-bg-subtle")}>
-                    <span className={cn("size-2 rounded-full", i === picked ? "bg-ink" : "bg-border-strong")} />
-                    <span className="flex-1 text-[14px]">{name(o.from)} → {name(o.to)}</span>
+                  <button type="button" role="radio" aria-checked={i === picked} onClick={() => (setPicked(i), setAmount(null))} className={cn("flex min-h-12 w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-bg-subtle", i === picked && "bg-bg-subtle")}>
+                    <span className={cn("inline-flex size-5 shrink-0 items-center justify-center rounded-full border-2", i === picked ? "border-ink bg-ink text-on-ink" : "border-border-strong")}>
+                      {i === picked && <Check className="size-3" strokeWidth={3} />}
+                    </span>
+                    <span className="flex-1 text-[14px]"><b className="font-semibold">{name(o.from)}</b> → <b className="font-semibold">{name(o.to)}</b> <span className="text-muted">· {o.currency}</span></span>
                     <MoneyText minor={o.amountMinor} currency={o.currency} className={cn("font-semibold", o.from === me?.id ? "text-owe" : "text-owed")} />
                   </button>
                 </li>
@@ -114,9 +118,13 @@ export function SettleUpModal({ onClose, groupId, friendId, preset }: Props) {
               <span className="flex flex-col items-center gap-1.5"><Avatar user={users.get(opt.to) ?? { id: opt.to, name: "?" }} size={56} /><span className="text-[13px] font-semibold">{name(opt.to)}</span></span>
             </div>
             <p className="micro mt-5 text-center text-muted">{opt.from === me?.id ? "You send" : `${name(opt.from)} sends`}</p>
-            <div className="mt-1 flex items-center justify-center gap-3">
-              <span className="rounded-full border border-border px-3 py-1 text-[13px] font-semibold">{opt.currency}</span>
-              <input data-testid="settle-amount" inputMode="decimal" aria-label="Amount" value={value} onChange={(e) => setAmount(e.target.value)} className="w-48 bg-transparent text-center font-serif text-[40px] leading-[44px] tabular-nums outline-none" />
+            {/* Pill + amount centered as one unit (audit #53); the input sizes to its content. */}
+            <div className="mt-1 flex justify-center">
+              <span className="inline-flex items-center gap-3">
+                <span className="rounded-full border border-border px-3 py-1 text-[13px] font-semibold">{opt.currency}</span>
+                <input data-testid="settle-amount" inputMode="decimal" aria-label="Amount" value={value} onChange={(e) => setAmount(e.target.value)}
+                  style={{ width: `${Math.max(value.length, 4) + 0.5}ch` }} className="min-w-0 max-w-[60vw] bg-transparent font-serif text-[40px] leading-[44px] tabular-nums outline-none" />
+              </span>
             </div>
             <label className="mx-auto mt-4 flex w-fit items-center gap-2 rounded-full border border-border px-3.5 py-1.5 text-[13px] font-semibold">
               Date <input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} className="bg-transparent outline-none" />

@@ -21,10 +21,12 @@ export function NewGroupDialog({ open, onClose }: { open: boolean; onClose: () =
   const [currency, setCurrency] = useState<string | null>(null);
   const [memberIds, setMemberIds] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [nameError, setNameError] = useState<string | null>(null);
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    if (!name.trim()) return setNameError("Give the group a name.");
     create.mutate(
       { name: name.trim(), type, defaultCurrency: currency ?? me?.defaultCurrency, memberIds },
       {
@@ -36,9 +38,9 @@ export function NewGroupDialog({ open, onClose }: { open: boolean; onClose: () =
 
   return (
     <Dialog open={open} onClose={onClose} title="New group" width={560}>
-      <form onSubmit={submit} className="space-y-5 px-6 pb-6 pt-2">
-        <Field label="Group name">
-          <Input data-testid="group-name-input" autoFocus data-autofocus required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} placeholder="Goa trip, Flat 4B…" />
+      <form noValidate onSubmit={submit} className="space-y-5 px-6 pb-6 pt-2">
+        <Field label="Group name" error={nameError}>
+          <Input data-testid="group-name-input" autoFocus data-autofocus maxLength={100} value={name} onChange={(e) => (setName(e.target.value), setNameError(null))} placeholder="Goa trip, Flat 4B…" aria-invalid={Boolean(nameError)} />
         </Field>
         <div>
           <span className="mb-1.5 block text-[13px] text-muted">Type</span>
@@ -65,7 +67,7 @@ export function NewGroupDialog({ open, onClose }: { open: boolean; onClose: () =
         <FormError>{error}</FormError>
         <div className="flex justify-end gap-2">
           <Button variant="ghost" onClick={onClose}>Cancel</Button>
-          <Button type="submit" data-testid="group-create-submit" disabled={!name.trim()} loading={create.isPending} arrow>Create group</Button>
+          <Button type="submit" data-testid="group-create-submit" loading={create.isPending} arrow>Create group</Button>
         </div>
       </form>
     </Dialog>

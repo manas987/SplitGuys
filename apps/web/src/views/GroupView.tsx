@@ -4,10 +4,13 @@ import { useGroup, useMe } from "@repo/api-client/react";
 import { isApiError } from "@repo/api-client";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Plus, Settings } from "lucide-react";
+import { ArrowLeft, Plus, Settings } from "lucide-react";
 import { useState } from "react";
 import { Avatar, AvatarStack, GroupTile } from "../components/Avatar";
-import { BalanceBadge } from "../components/BalanceBadge";
+import type { Money } from "@repo/validator/responses";
+import { BalanceBadge, toneText } from "../components/BalanceBadge";
+import { MoneyText } from "../components/MoneyText";
+import { balanceTone } from "../lib/format";
 import { EmptyState } from "../components/EmptyState";
 import { ExpenseList } from "../components/ExpenseList";
 import { GroupBalances } from "../components/GroupBalances";
@@ -17,6 +20,24 @@ import { ErrorState, ListSkeleton, Skeleton } from "../components/States";
 import { Button, buttonStyles } from "../components/ui/button";
 import { Segmented } from "../components/ui/segmented";
 import { useQueryParams } from "../lib/useQueryParam";
+
+/** Rail: a member's net in this group, "gets back" / "owes", per currency. */
+function MemberNet({ balances }: { balances: Money[] }) {
+  const list = balances.filter((b) => b.amountMinor !== "0");
+  if (list.length === 0) return <span className="text-[12px] text-muted">settled</span>;
+  return (
+    <span className="flex flex-col items-end text-right text-[13px]">
+      {list.map((b) => {
+        const { tone } = balanceTone(b.amountMinor);
+        return (
+          <span key={b.currencyCode} className={toneText[tone]}>
+            {tone === "owed" ? "gets " : "owes "}<MoneyText minor={b.amountMinor} currency={b.currencyCode} abs className="font-semibold" />
+          </span>
+        );
+      })}
+    </span>
+  );
+}
 
 export function GroupView() {
   const { id } = useParams<{ id: string }>();
@@ -31,9 +52,14 @@ export function GroupView() {
   const g = q.data;
   const add = () => set({ add: "1", groupId: g.id });
 
+  const net = (id: string) => g.memberBalances.find((b) => b.userId === id)?.balances ?? [];
+
   return (
     <div className="grid gap-10 xl:grid-cols-[1fr_320px]">
       <div className="min-w-0">
+        <Link href="/groups" aria-label="Back to groups" data-testid="group-back" className={buttonStyles({ size: "icon", variant: "secondary", className: "-mt-1 mb-4 lg:hidden" })}>
+          <ArrowLeft className="size-[18px]" />
+        </Link>
         <PageHeader
           title={<span data-testid="group-title">{g.name}</span>}
           eyebrow={<span className="flex items-center gap-2"><GroupTile type={g.type} size={32} /><span className="capitalize">{g.type}</span>{g.deletedAt && <span className="micro rounded-full bg-warning-bg px-2 py-0.5 text-text">Deleted</span>}</span>}
@@ -67,7 +93,11 @@ export function GroupView() {
             {g.members.map((m) => (
               <li key={m.id} className="flex items-center gap-3">
                 <Avatar user={m} size={32} />
-                <span className="min-w-0"><span className="block truncate text-[14px] font-semibold">{m.id === me.id ? "You" : m.name}</span>{m.status === "invited" && <span className="text-[12px] text-faint">invited</span>}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[14px] font-semibold">{m.id === me.id ? "You" : m.name}</span>
+                  {m.status === "invited" && <span className="block text-[12px] text-muted">invited</span>}
+                </span>
+                <MemberNet balances={net(m.id)} />
               </li>
             ))}
           </ul>

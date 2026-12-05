@@ -4,6 +4,43 @@ import { ArrowRight } from "lucide-react";
 import { Landscape } from "../components/Landscape";
 import { Logo } from "../components/Logo";
 
+const PREVIEW = [
+  ["Hotel", "Alice paid ₹9,000.00", "you borrowed", "₹3,000.00", "text-owe"],
+  ["Scuba", "2 people paid ₹6,000.00", "you lent", "₹2,400.00", "text-owed"],
+  ["Dinner", "You paid $90.00", "you lent", "$45.00", "text-owed"],
+] as const;
+
+/** A framed product preview under the hero (audit #16): what a group ledger looks like. */
+function SplitPreview() {
+  return (
+    <section aria-label="Product preview" className="mx-auto -mt-16 max-w-xl px-5 md:-mt-24">
+      <div className="relative z-10 rounded-xl border border-border bg-surface p-5 shadow-3">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="micro text-muted">Goa Trip · 4 people</p>
+            <p className="mt-1 font-serif text-[28px] leading-[34px]">You are owed <span className="text-owed-display">₹4,800.00</span></p>
+          </div>
+          <span className="rounded-full bg-owed-bg px-2.5 py-1 text-[13px] font-semibold text-owed">simplified</span>
+        </div>
+        <ul className="mt-4 divide-y divide-border rounded-lg border border-border">
+          {PREVIEW.map(([t, meta, word, amt, tone]) => (
+            <li key={t} className="flex items-center gap-3 px-4 py-3">
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold">{t}</span>
+                <span className="block truncate text-[13px] text-muted">{meta}</span>
+              </span>
+              <span className={`flex flex-col items-end ${tone}`}>
+                <span className="micro">{word}</span>
+                <span className="font-semibold tabular-nums">{amt}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
 const FEATURES = [
   ["Every way to split", "Equally, by exact amounts, percentages, shares or adjustments — with live previews that always add up."],
   ["Many currencies, no guessing", "Balances stay in the currency you spent. Nothing is silently converted."],
@@ -21,7 +58,7 @@ export function LandingView() {
           ))}
         </nav>
         <div className="flex items-center gap-2">
-          <Link href="/login" className="hidden h-10 items-center rounded-full px-4 font-semibold hover:bg-bg-subtle sm:inline-flex">Sign in</Link>
+          <Link href="/login" className="inline-flex h-10 items-center rounded-full px-3 font-semibold hover:bg-bg-subtle sm:px-4">Sign in</Link>
           <Link href="/signup" className="inline-flex h-10 items-center rounded-full bg-ink px-5 font-semibold text-on-ink transition hover:opacity-90">Get started</Link>
         </div>
       </header>
@@ -42,10 +79,12 @@ export function LandingView() {
         <Landscape className="absolute inset-x-0 bottom-0 h-[min(48vw,520px)] w-full" />
       </section>
 
+      <SplitPreview />
+
       <section id="how" className="mx-auto grid max-w-[1200px] gap-4 px-5 py-20 md:grid-cols-3 md:px-8">
         {FEATURES.map(([t, b], i) => (
           <div key={t} className="rounded-lg border border-border bg-surface p-6">
-            <p className="font-serif text-[40px] leading-none text-faint">0{i + 1}</p>
+            <p className="font-serif text-[40px] leading-none text-muted" aria-hidden>0{i + 1}</p>
             <h2 className="mt-6 text-[20px] font-semibold tracking-[-0.01em]">{t}</h2>
             <p className="mt-2 text-muted">{b}</p>
           </div>

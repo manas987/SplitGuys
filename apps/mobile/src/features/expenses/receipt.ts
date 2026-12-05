@@ -1,12 +1,25 @@
 import * as ImagePicker from "expo-image-picker";
+import { Alert } from "react-native";
 
 export type PickedReceipt = { uri: string; name: string; type: string };
 
-// Library picker; the server checks magic bytes (jpeg/png/webp) and the 5 MB cap.
-export async function pickReceipt(): Promise<PickedReceipt | null> {
-  const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.7 });
+// Camera or library; the server checks magic bytes (jpeg/png/webp) and the 5 MB cap.
+async function launch(camera: boolean): Promise<PickedReceipt | null> {
+  if (camera && !(await ImagePicker.requestCameraPermissionsAsync()).granted) return null;
+  const opts = { mediaTypes: ["images"] as ImagePicker.MediaType[], quality: 0.7 };
+  const r = camera ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
   const a = r.canceled ? null : r.assets[0];
   if (!a) return null;
   const type = a.mimeType ?? "image/jpeg";
   return { uri: a.uri, name: a.fileName ?? `receipt.${type.split("/")[1] ?? "jpg"}`, type };
+}
+
+export function pickReceipt(): Promise<PickedReceipt | null> {
+  return new Promise((resolve) =>
+    Alert.alert("Add receipt", undefined, [
+      { text: "Take photo", onPress: () => void launch(true).then(resolve, () => resolve(null)) },
+      { text: "Choose from library", onPress: () => void launch(false).then(resolve, () => resolve(null)) },
+      { text: "Cancel", style: "cancel", onPress: () => resolve(null) },
+    ], { cancelable: true, onDismiss: () => resolve(null) }),
+  );
 }

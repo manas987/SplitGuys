@@ -4,7 +4,7 @@ import { Plus } from "lucide-react-native";
 import { useState } from "react";
 import { View } from "react-native";
 import { balanceWords, errorMessage, nonZero } from "@/features/format";
-import { Avatar, Card, Chip, Empty, ErrorState, IconButton, ListRow, Loading, Screen, Text, useColors } from "@/ui";
+import { Avatar, AvatarStack, Card, Chip, Empty, ErrorState, IconButton, ListRow, Loading, Screen, Text, useColors } from "@/ui";
 
 type Filter = "all" | "outstanding" | "settled";
 
@@ -17,7 +17,7 @@ export function GroupsScreen() {
     return filter === "all" || (filter === "outstanding" ? open : !open);
   });
   return (
-    <Screen testID="groups-screen">
+    <Screen testID="groups-screen" refresh={{ refreshing: q.isRefetching, onRefresh: () => void q.refetch() }}>
       <View style={{ flexDirection: "row", alignItems: "center" }}>
         <Text variant="title1" style={{ flex: 1 }}>Groups</Text>
         <IconButton testID="groups-new" label="New group" onPress={() => router.push("/groups/new")}><Plus color={c.text} size={20} /></IconButton>
@@ -34,6 +34,7 @@ export function GroupsScreen() {
             return (
               <ListRow key={g.id} testID={`group-row-${g.name}`} title={g.name}
                 meta={`${g.members.length} members${nz.length ? "" : " · settled up"}`}
+                below={<View style={{ marginTop: 4 }}><AvatarStack users={g.members} /></View>}
                 leading={<Avatar id={g.id} name={g.name} size={48} square />}
                 onPress={() => router.push(`/groups/${g.id}`)}
                 trailing={<View style={{ alignItems: "flex-end" }}>{nz.map((m) => (
@@ -42,7 +43,10 @@ export function GroupsScreen() {
               />
             );
           })}
-          {!groups.length ? <Empty testID="groups-empty" text={q.data?.length ? "No groups match." : "Start a group to split with people."} /> : null}
+          {!groups.length ? (q.data?.length ? <Empty testID="groups-empty" text="No groups match this filter." /> : (
+            <Empty testID="groups-empty" art title="No groups yet" text="Start a group to split trips, homes and dinners."
+              action={{ testID: "groups-empty-new", label: "Create a group", onPress: () => router.push("/groups/new") }} />
+          )) : null}
         </Card>
       )}
     </Screen>

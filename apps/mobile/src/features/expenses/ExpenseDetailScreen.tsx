@@ -1,13 +1,15 @@
 import { useDeleteExpense, useDeleteReceipt, useExpense, useMe, useRestoreExpense, useUploadReceipt } from "@repo/api-client/react";
 import { router, useLocalSearchParams } from "expo-router";
-import { Pencil, Receipt } from "lucide-react-native";
+import { Pencil, Trash2 } from "lucide-react-native";
 import { View } from "react-native";
+import { shortDate } from "@/features/dates";
 import { errorMessage } from "@/features/format";
-import { Amount, Avatar, Button, Card, Chip, ErrorState, Header, IconButton, ListRow, Loading, Screen, Text, radius, useColors } from "@/ui";
+import { BalancePill } from "@/features/shared/BalanceTrail";
+import { Avatar, Button, Card, Chip, ErrorState, Header, IconButton, ListRow, Loading, Screen, Text, toast, useColors, useConfirm } from "@/ui";
 import { amountText } from "@/ui/amountFormat";
-import { Comments } from "./Comments";
-import { categoryLabel } from "./ExpenseRow";
-import { nameIn } from "./expenseText";
+import { CategoryTile, categoryLabel } from "./CategoryTile";
+import { CommentComposer, Comments } from "./Comments";
+import { myNetWords, nameIn } from "./expenseText";
 import { pickReceipt } from "./receipt";
 import { ReceiptImage } from "./ReceiptImage";
 
@@ -20,28 +22,39 @@ export function ExpenseDetailScreen() {
   const restore = useRestoreExpense();
   const upload = useUploadReceipt();
   const delReceipt = useDeleteReceipt();
-  if (q.isPending) return <Loading />;
-  if (q.error) return <Screen><Header /><ErrorState message={errorMessage(q.error)!} onRetry={q.refetch} /></Screen>;
+  const [confirm, ask] = useConfirm();
+  if (q.isPending || q.error) return <Screen><Header />{q.error ? <ErrorState message={errorMessage(q.error)!} onRetry={q.refetch} /> : <Loading />}</Screen>;
   const e = q.data;
   const name = nameIn(e, me);
+  const realName = (uid: string) => e.users.find((u) => u.id === uid)?.name ?? name(uid);
   const err = del.error ?? restore.error ?? upload.error ?? delReceipt.error;
   const rows = (pick: "paidMinor" | "owedMinor") => e.shares.filter((s) => BigInt(s[pick]) > 0n);
+  const net = myNetWords(e);
+  const live = !e.deletedAt;
+  const remove = () => ask({
+    title: "Delete this expense?", message: "Balances update for everyone. You can restore it from Activity.", confirmLabel: "Delete",
+    onConfirm: () => del.mutate(id, { onSuccess: () => { toast("Expense deleted", { label: "Undo", onPress: () => restore.mutate(id) }); router.back(); } }),
+  });
 
   return (
-    <Screen testID="expense-detail-screen">
-      <Header right={!e.isPayment && !e.deletedAt ? (
-        <IconButton testID="expense-edit" label="Edit" onPress={() => router.push(`/expenses/${id}/edit`)}><Pencil color={c.text} size={18} /></IconButton>
+    <Screen testID="expense-detail-screen" footer={live ? <CommentComposer expenseId={id} /> : undefined}>
+      <Header right={live ? (
+        <>
+          {!e.isPayment ? <IconButton testID="expense-edit" label="Edit" onPress={() => router.push(`/expenses/${id}/edit`)}><Pencil color={c.text} size={18} /></IconButton> : null}
+          <IconButton testID="expense-delete" label="Delete expense" onPress={remove}><Trash2 color={c.danger} size={18} /></IconButton>
+        </>
       ) : null} />
-      <View style={{ width: 56, height: 56, borderRadius: radius.md, backgroundColor: c.bgSubtle, alignItems: "center", justifyContent: "center" }}>
-        <Receipt color={c.textMuted} size={24} />
-      </View>
+      <CategoryTile category={e.category} payment={e.isPayment} size={56} />
       <Text variant="title1" testID="expense-title">{e.isPayment ? "Payment" : e.description}</Text>
-      <Amount minor={e.amountMinor} currencyCode={e.currencyCode} variant="display" testID="expense-detail-amount" />
-      <Text variant="caption" color="textMuted">Added by {name(e.createdBy)} on {e.createdAt.slice(0, 10)}{e.deletedAt ? " · deleted" : ""}</Text>
+      <Text variant="display" testID="expense-detail-amount" style={{ fontVariant: ["tabular-nums"] }}>{amountText(e.amountMinor, e.currencyCode)}</Text>
+      {net.minor !== "0" && !e.isPayment ? (
+        <View style={{ flexDirection: "row" }}><BalancePill m={{ currencyCode: e.currencyCode, amountMinor: net.minor }} text={`${net.label} ${amountText(net.minor, e.currencyCode)}`} /></View>
+      ) : null}
+      <Text variant="caption" color="textMuted">Added by {name(e.createdBy)} on {shortDate(e.createdAt)}{e.deletedAt ? " · deleted" : ""}</Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-        <Chip testID="expense-chip-date" label={e.date} onPress={() => {}} />
-        <Chip testID="expense-chip-category" label={categoryLabel(e.category)} onPress={() => {}} />
-        <Chip testID="expense-chip-currency" label={e.currencyCode} onPress={() => {}} />
+        <Chip testID="expense-chip-date" label={shortDate(e.date)} />
+        <Chip testID="expense-chip-category" label={categoryLabel(e.category)} />
+        <Chip testID="expense-chip-currency" label={e.currencyCode} />
       </View>
       {e.details ? <Text testID="expense-details">{e.details}</Text> : null}
       {(["paidMinor", "owedMinor"] as const).map((k) => (
@@ -50,14 +63,14 @@ export function ExpenseDetailScreen() {
           <Card>
             {rows(k).map((s) => (
               <ListRow key={s.userId} testID={`expense-${k === "paidMinor" ? "paid" : "owed"}-${s.userId}`} title={name(s.userId)}
-                leading={<Avatar id={s.userId} name={name(s.userId)} size={32} />}
+                leading={<Avatar id={s.userId} name={realName(s.userId)} size={32} />}
                 trailing={<Text variant="bodyStrong">{amountText(s[k], e.currencyCode)}</Text>} />
             ))}
           </Card>
         </View>
       ))}
       {e.receipt ? <ReceiptImage url={e.receipt.url} /> : null}
-      {!e.deletedAt ? (
+      {live ? (
         <View style={{ flexDirection: "row", gap: 8 }}>
           <View style={{ flex: 1 }}>
             <Button testID="receipt-upload" label={e.receipt ? "Replace receipt" : "Add receipt"} variant="secondary" loading={upload.isPending}
@@ -65,14 +78,12 @@ export function ExpenseDetailScreen() {
           </View>
           {e.receipt ? <View style={{ flex: 1 }}><Button testID="receipt-remove" label="Remove receipt" variant="ghost" onPress={() => delReceipt.mutate(id)} /></View> : null}
         </View>
-      ) : null}
-      {err ? <Text testID="expense-detail-error" color="danger">{errorMessage(err)}</Text> : null}
-      {e.deletedAt ? (
-        <Button testID="expense-restore" label="Restore expense" variant="secondary" loading={restore.isPending} onPress={() => restore.mutate(id)} />
       ) : (
-        <Button testID="expense-delete" label="Delete expense" variant="danger" loading={del.isPending} onPress={() => del.mutate(id)} />
+        <Button testID="expense-restore" label="Restore expense" variant="secondary" loading={restore.isPending} onPress={() => restore.mutate(id)} />
       )}
+      {err ? <Text testID="expense-detail-error" color="danger">{errorMessage(err)}</Text> : null}
       <Comments expenseId={id} me={me} />
+      {confirm}
     </Screen>
   );
 }

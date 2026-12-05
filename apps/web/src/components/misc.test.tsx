@@ -6,7 +6,7 @@ import { EmptyState } from "./EmptyState";
 test("Avatar renders initials with a stable tint", () => {
   const out = html(<Avatar user={{ id: "u1", name: "Priya Shah" }} />);
   expect(out).toContain("PS");
-  expect(out).toContain("background");
+  expect(out).toContain("--tint");
 });
 
 test("AvatarStack caps at 4 and shows +N", () => {

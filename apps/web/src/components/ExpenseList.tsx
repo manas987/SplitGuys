@@ -1,7 +1,7 @@
 "use client";
 // Infinite expense list grouped under month dividers; rows open the drawer via ?expense=<id>.
 import type { ExpenseFilter } from "@repo/api-client";
-import { useExpenses, useMe } from "@repo/api-client/react";
+import { useExpenses, useGroups, useMe } from "@repo/api-client/react";
 import type { Expense } from "@repo/validator/responses";
 import type { ReactNode } from "react";
 import { monthLabel } from "../lib/format";
@@ -20,9 +20,11 @@ export function groupByMonth(items: Expense[]): [string, Expense[]][] {
   return [...out.entries()];
 }
 
-export function ExpenseList({ filter, empty }: { filter?: ExpenseFilter; empty?: ReactNode }) {
+/** `showGroup` appends "· Group name" to each row's meta (lists that span groups). */
+export function ExpenseList({ filter, empty, showGroup }: { filter?: ExpenseFilter; empty?: ReactNode; showGroup?: boolean }) {
   const q = useExpenses(filter);
   const me = useMe().data;
+  const groupNames = new Map((useGroups().data ?? []).map((g) => [g.id, g.name]));
   const { set } = useQueryParams();
   if (q.isPending || !me) return <ListSkeleton rows={5} />;
   if (q.error) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
@@ -34,7 +36,7 @@ export function ExpenseList({ filter, empty }: { filter?: ExpenseFilter; empty?:
         <section key={month}>
           <h3 className="micro mb-2 px-1 text-muted">{monthLabel(`${month}-01`)}</h3>
           <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface">
-            {rows.map((e) => <ExpenseRow key={e.id} expense={e} meId={me.id} onOpen={(id) => set({ expense: id })} />)}
+            {rows.map((e) => <ExpenseRow key={e.id} expense={e} meId={me.id} onOpen={(id) => set({ expense: id })} groupName={showGroup && e.groupId ? groupNames.get(e.groupId) : undefined} />)}
           </div>
         </section>
       ))}

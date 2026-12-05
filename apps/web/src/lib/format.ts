@@ -90,6 +90,18 @@ export function safeNext(next: string | null | undefined): string {
   }
 }
 
+type AuthFields = { name: string; email: string; password: string };
+/** Client-side checks mirroring the server's, shown inline under each field. */
+export function authProblems(mode: "login" | "signup", f: AuthFields): Partial<AuthFields> {
+  const out: Partial<AuthFields> = {};
+  if (mode === "signup" && !f.name.trim()) out.name = "Enter your name.";
+  if (!f.email.trim()) out.email = "Enter your email.";
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) out.email = "Enter a valid email address.";
+  if (!f.password) out.password = "Enter your password.";
+  else if (mode === "signup" && f.password.length < 8) out.password = "Use at least 8 characters.";
+  return out;
+}
+
 /** Activity money line: payments read paid/received (+ = I paid), comments carry no amount. */
 export function activityEffect(type: Activity["type"], amountMinor: string): { tone: "owed" | "owe"; word: string } | null {
   const v = BigInt(amountMinor);
@@ -100,8 +112,8 @@ export function activityEffect(type: Activity["type"], amountMinor: string): { t
 
 type ActivityLike = Pick<Activity, "type" | "actor" | "payload">;
 
-/** `groupName` comes from the caller's groups list; most payloads carry only ids. */
-export function activityText(a: ActivityLike, meId: string, groupName?: string): string {
+/** `groupName` / `userName` come from the caller's cached lists; most payloads carry only ids. */
+export function activityText(a: ActivityLike, meId: string, groupName?: string, userName?: (id: string) => string | undefined): string {
   const who = a.actor.id === meId ? "You" : a.actor.name;
   const p = a.payload as Record<string, unknown>;
   const str = (k: string) => (typeof p[k] === "string" ? (p[k] as string) : "");
@@ -109,14 +121,16 @@ export function activityText(a: ActivityLike, meId: string, groupName?: string):
   const gName = str("groupName") || groupName || "";
   const inGroup = gName ? ` in ${gName}` : "";
   const theGroup = str("name") || gName || "a group";
-  const member = str("memberName") || str("userName") || "someone";
+  const uid = str("userId");
+  const member = str("memberName") || str("userName") || (uid === meId ? "you" : uid && userName?.(uid)) || "someone";
+  const excerpt = str("content").length > 60 ? `${str("content").slice(0, 57)}…` : str("content");
   switch (a.type) {
     case "expense_created": return `${who} added ${desc}${inGroup}`;
     case "expense_updated": return `${who} updated ${desc}${inGroup}`;
     case "expense_deleted": return `${who} deleted ${desc}${inGroup}`;
     case "expense_restored": return `${who} restored ${desc}${inGroup}`;
     case "payment_created": return `${who} recorded a payment${inGroup}`;
-    case "comment_created": return `${who} commented on ${desc}`;
+    case "comment_created": return `${who} commented on ${desc}${excerpt ? `: “${excerpt}”` : ""}`;
     case "group_created": return `${who} created the group ${theGroup}`;
     case "group_updated": return `${who} updated the group ${theGroup}`;
     case "group_deleted": return `${who} deleted the group ${theGroup}`;

@@ -1,8 +1,10 @@
 export { Amount } from "./Amount";
-export { Avatar } from "./Avatar";
+export { Avatar, AvatarStack } from "./Avatar";
 export { Button } from "./Button";
 export { Card } from "./Card";
 export { Chip } from "./Chip";
+export { useConfirm } from "./Confirm";
+export { Halftone } from "./Halftone";
 export { Header, IconButton } from "./Header";
 export { Input } from "./Input";
 export { ListRow } from "./ListRow";
@@ -11,4 +13,5 @@ export { Segmented } from "./Segmented";
 export { Sheet } from "./Sheet";
 export { Empty, ErrorState, Loading } from "./States";
 export { Text } from "./Text";
+export { toast, ToastHost } from "./Toast";
 export * from "./theme";

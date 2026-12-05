@@ -15,18 +15,24 @@
   --text-faint: #9c978d;
   --ink: #141413;
   --on-ink: #ffffff;
-  --owed: #1f8a5b;
+  /* Text-size money colors pass AA (4.5:1) on surface/bg and their tints; *-display is for ≥24px serif only. */
+  --owed: #17704a;
   --owed-bg: #e3f3ea;
-  --owe: #e0592a;
+  --owed-display: #1f8a5b;
+  --owe: #b8441a;
   --owe-bg: #fceae1;
+  --owe-display: #e0592a;
   --settled: #6b675f;
   --accent: #2f5bea;
   --danger: #c8322b;
+  --danger-bg: #fdf0ee;
   --warning-bg: #fff4d6;
   --shadow-1: 0 1px 2px rgba(20, 20, 19, 0.04), 0 4px 12px rgba(20, 20, 19, 0.05);
   --shadow-2: 0 2px 6px rgba(20, 20, 19, 0.06), 0 16px 40px rgba(20, 20, 19, 0.1);
   --shadow-3: 0 24px 64px rgba(20, 20, 19, 0.18);
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --tint-mix: 100%;
+  --tint-fg: 0%;
   --art-sky: #f3ead2;
   --art-far: #d9c79a;
   --art-mid: #c49a5a;
@@ -49,19 +55,24 @@
     --on-ink: #141413;
     --owed: #4cc38a;
     --owed-bg: #12301f;
+    --owed-display: #4cc38a;
     --owe: #ff7a4d;
     --owe-bg: #3a1c10;
+    --owe-display: #ff7a4d;
     --settled: #a39f96;
     --accent: #6e8bff;
     --danger: #ff6b62;
+    --danger-bg: #3a1614;
     --warning-bg: #3a2e0e;
     --shadow-1: 0 0 0 1px #2a2a27;
     --shadow-2: 0 16px 40px rgba(0, 0, 0, 0.5);
     --shadow-3: 0 24px 64px rgba(0, 0, 0, 0.6);
+    --tint-mix: 18%;
+    --tint-fg: 100%;
     --art-sky: #1a1a18;
-    --art-far: #3a3a36;
-    --art-mid: #6e6a63;
-    --art-near: #a39f96;
+    --art-far: #22221f;
+    --art-mid: #2e2e2b;
+    --art-near: #3a3a36;
     color-scheme: dark;
   }
 }
@@ -80,19 +91,24 @@
   --on-ink: #141413;
   --owed: #4cc38a;
   --owed-bg: #12301f;
+  --owed-display: #4cc38a;
   --owe: #ff7a4d;
   --owe-bg: #3a1c10;
+  --owe-display: #ff7a4d;
   --settled: #a39f96;
   --accent: #6e8bff;
   --danger: #ff6b62;
+  --danger-bg: #3a1614;
   --warning-bg: #3a2e0e;
   --shadow-1: 0 0 0 1px #2a2a27;
   --shadow-2: 0 16px 40px rgba(0, 0, 0, 0.5);
   --shadow-3: 0 24px 64px rgba(0, 0, 0, 0.6);
+  --tint-mix: 18%;
+  --tint-fg: 100%;
   --art-sky: #1a1a18;
-  --art-far: #3a3a36;
-  --art-mid: #6e6a63;
-  --art-near: #a39f96;
+  --art-far: #22221f;
+  --art-mid: #2e2e2b;
+  --art-near: #3a3a36;
   color-scheme: dark;
 }
 
@@ -112,6 +128,9 @@
   --color-owed-bg: var(--owed-bg);
   --color-owe: var(--owe);
   --color-owe-bg: var(--owe-bg);
+  --color-owe-display: var(--owe-display);
+  --color-owed-display: var(--owed-display);
+  --color-danger-bg: var(--danger-bg);
   --color-settled: var(--settled);
   --color-accent: var(--accent);
   --color-danger: var(--danger);
@@ -156,6 +175,48 @@
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
+}
+
+/* Expands the tap area to at least 44x44 without changing layout (audit #3). */
+@utility hit {
+  position: relative;
+  &::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Pastel tiles: full pastel + ink text in light; 18% pastel + pastel text in dark (audit #7). Set --tint inline. */
+@utility tinted {
+  background: color-mix(in srgb, var(--tint) var(--tint-mix), var(--surface));
+  color: color-mix(in srgb, var(--tint) var(--tint-fg), #141413);
+}
+
+@utility shimmer {
+  background: linear-gradient(90deg, var(--border) 0%, var(--bg-subtle) 50%, var(--border) 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
 }
 
 @utility halftone {

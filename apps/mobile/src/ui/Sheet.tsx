@@ -5,8 +5,9 @@ import { Text } from "./Text";
 import { radius, space, useColors } from "./theme";
 
 // ponytail: RN Modal bottom sheet, no detents/drag; swap for @gorhom/bottom-sheet if gestures are wanted.
-export function Sheet({ visible, title, onClose, children, footer, testID }: {
-  visible: boolean; title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; testID: string;
+// done={false} for single-select sheets: they close on tap, so Done is noise.
+export function Sheet({ visible, title, onClose, children, footer, testID, done = true }: {
+  visible: boolean; title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; testID: string; done?: boolean;
 }) {
   const c = useColors();
   return (
@@ -18,7 +19,7 @@ export function Sheet({ visible, title, onClose, children, footer, testID }: {
           <Text variant="title3" style={{ textAlign: "center" }}>{title}</Text>
           <ScrollView contentContainerStyle={{ gap: space.md }} keyboardShouldPersistTaps="handled">{children}</ScrollView>
           {footer}
-          <Button testID={`${testID}-done`} label="Done" onPress={onClose} />
+          {done ? <Button testID={`${testID}-done`} label="Done" onPress={onClose} /> : null}
         </View>
       </KeyboardAvoidingView>
     </Modal>

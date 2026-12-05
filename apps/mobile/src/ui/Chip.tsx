@@ -3,21 +3,27 @@ import { Pressable, StyleSheet } from "react-native";
 import { Text } from "./Text";
 import { radius, useColors } from "./theme";
 
-type Props = { label: string; onPress: () => void; testID: string; selected?: boolean; icon?: ReactNode };
+type Props = { label: string; onPress?: () => void; testID: string; selected?: boolean; icon?: ReactNode; error?: boolean };
 
-// Pill chip (design-system chip bar). Selected = ink fill.
-export function Chip({ label, onPress, testID, selected, icon }: Props) {
+// Pill chip (design-system chip bar). Selected = ink fill. No onPress = static pill (no button role).
+// 36 visually, 44 to the finger via hitSlop.
+export function Chip({ label, onPress, testID, selected, icon, error }: Props) {
   const c = useColors();
   return (
     <Pressable
       testID={testID}
-      accessibilityRole="button"
-      accessibilityState={{ selected: !!selected }}
+      accessibilityRole={onPress ? "button" : undefined}
+      accessibilityState={onPress ? { selected: !!selected } : undefined}
+      disabled={!onPress}
       onPress={onPress}
-      style={[styles.chip, { backgroundColor: selected ? c.ink : c.surface, borderColor: selected ? c.ink : c.border }]}
+      hitSlop={{ top: 4, bottom: 4 }}
+      style={[styles.chip, {
+        backgroundColor: selected ? c.ink : onPress ? c.surface : c.bgSubtle,
+        borderColor: error ? c.danger : selected ? c.ink : onPress ? c.border : c.bgSubtle,
+      }]}
     >
       {icon}
-      <Text variant="caption" style={{ color: selected ? c.onInk : c.text, fontWeight: "600" }} numberOfLines={1}>{label}</Text>
+      <Text variant="caption" style={{ color: selected ? c.onInk : error ? c.danger : c.text, fontWeight: "600" }} numberOfLines={1}>{label}</Text>
     </Pressable>
   );
 }

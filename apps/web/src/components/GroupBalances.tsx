@@ -32,7 +32,7 @@ export function GroupBalances({ group, meId }: { group: GroupDetail; meId: strin
                   <span className="block truncate text-[13px] text-muted">{m.email}</span>
                 </span>
                 <span className="flex flex-col items-end gap-0.5 text-right">
-                  {nets.length === 0 && <span className="text-[13px] text-faint">settled up</span>}
+                  {nets.length === 0 && <span className="text-[13px] text-muted">settled up</span>}
                   {nets.map((b) => {
                     const { tone } = balanceTone(b.amountMinor);
                     return (
@@ -55,14 +55,17 @@ export function GroupBalances({ group, meId }: { group: GroupDetail; meId: strin
         ) : (
           <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface">
             {debts.map((d) => (
-              <li key={`${d.fromUserId}-${d.toUserId}-${d.currencyCode}`} data-testid="debt-row" data-from={d.fromUserId} data-to={d.toUserId} data-minor={d.amountMinor} data-currency={d.currencyCode} className="flex items-center gap-3 px-4 py-3">
-                <Avatar user={user(d.fromUserId)} size={32} />
-                <ArrowRight className="size-4 text-faint" />
-                <Avatar user={user(d.toUserId)} size={32} />
-                <span className="min-w-0 flex-1 truncate text-[14px]">
+              <li key={`${d.fromUserId}-${d.toUserId}-${d.currencyCode}`} data-testid="debt-row" data-from={d.fromUserId} data-to={d.toUserId} data-minor={d.amountMinor} data-currency={d.currencyCode} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
+                {/* Below sm the sentence gets its own line; amount + Settle wrap under it (audit #35). */}
+                <span className="hidden items-center gap-1.5 sm:flex" aria-hidden>
+                  <Avatar user={user(d.fromUserId)} size={32} />
+                  <ArrowRight className="size-4 text-muted" />
+                  <Avatar user={user(d.toUserId)} size={32} />
+                </span>
+                <span className="min-w-0 basis-full text-[14px] sm:flex-1 sm:basis-auto sm:truncate">
                   <b className="font-semibold">{name(d.fromUserId)}</b> {d.fromUserId === meId ? "owe" : "owes"} <b className="font-semibold">{name(d.toUserId)}</b>
                 </span>
-                <MoneyText minor={d.amountMinor} currency={d.currencyCode} className="font-semibold" />
+                <MoneyText minor={d.amountMinor} currency={d.currencyCode} className="mr-auto font-semibold sm:mr-0" />
                 <Button size="sm" variant="secondary" data-testid="debt-settle"
                   onClick={() => set({ settle: "1", groupId: group.id, from: d.fromUserId, to: d.toUserId, currency: d.currencyCode, amount: d.amountMinor })}>
                   Settle

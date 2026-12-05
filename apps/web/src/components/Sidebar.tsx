@@ -3,23 +3,43 @@
 import { useBalances, useGroups, useMe } from "@repo/api-client/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Plus } from "lucide-react";
+import { ChevronRight, Plus } from "lucide-react";
 import { cn } from "../lib/cn";
 import { Avatar } from "./Avatar";
 import { Logo } from "./Logo";
 import { NAV, isActive } from "./nav";
+import { Skeleton } from "./States";
 
-function dot(balances: { amountMinor: string }[] | undefined) {
+// Status marks differ in shape, not just color (audit #22): ● you owe, ○ owes you, ◐ mixed, – settled.
+function Mark({ balances }: { balances: { amountMinor: string }[] | undefined }) {
   const vals = (balances ?? []).map((b) => BigInt(b.amountMinor)).filter((v) => v !== 0n);
-  if (vals.length === 0) return "bg-border-strong";
-  return vals.every((v) => v > 0n) ? "bg-owed" : vals.every((v) => v < 0n) ? "bg-owe" : "bg-accent";
+  const [label, cls] =
+    vals.length === 0 ? ["settled up", "h-0.5 w-2 rounded-full bg-border-strong"]
+    : vals.every((v) => v > 0n) ? ["owes you", "size-2 rounded-full border-2 border-owed"]
+    : vals.every((v) => v < 0n) ? ["you owe", "size-2 rounded-full bg-owe"]
+    : ["mixed balances", "size-2 rounded-full border-2 border-accent bg-[linear-gradient(90deg,var(--accent)_50%,transparent_50%)]"];
+  return (
+    <span title={label} className="inline-flex w-2 shrink-0 justify-center">
+      <span className={cls} aria-hidden />
+      <span className="sr-only">{label}</span>
+    </span>
+  );
 }
+
+const Loading = () => (
+  <div className="space-y-2 px-3 py-1" aria-hidden>
+    <Skeleton className="h-3 w-24" />
+    <Skeleton className="h-3 w-16" />
+  </div>
+);
 
 export function Sidebar({ onAdd }: { onAdd: () => void }) {
   const pathname = usePathname();
   const me = useMe().data;
-  const groups = useGroups().data ?? [];
-  const friends = useBalances().data?.friends ?? [];
+  const groupsQ = useGroups();
+  const balancesQ = useBalances();
+  const groups = groupsQ.data ?? [];
+  const friends = balancesQ.data?.friends ?? [];
   const link = "flex h-10 items-center gap-3 rounded-md px-3 text-[14px] font-medium text-muted transition-colors hover:bg-surface hover:text-text";
 
   return (
@@ -42,30 +62,40 @@ export function Sidebar({ onAdd }: { onAdd: () => void }) {
         ))}
       </nav>
       <div className="mt-6 hidden min-h-0 flex-1 overflow-y-auto px-4 lg:block">
-        <p className="micro mb-1 px-3 text-faint">Groups</p>
+        <p className="micro mb-1 px-3 text-muted">Groups</p>
+        {groupsQ.isPending && <Loading />}
+        {groupsQ.data?.length === 0 && <Link href="/groups?new=1" className={cn(link, "h-9 text-[13px]")}><Plus className="size-3.5" /> New group</Link>}
         {groups.map((g) => (
           <Link key={g.id} href={`/groups/${g.id}`} className={cn(link, "h-9", pathname.startsWith(`/groups/${g.id}`) && "bg-surface text-text")}>
-            <span className={cn("size-1.5 shrink-0 rounded-full", dot(g.myBalances))} />
+            <Mark balances={g.myBalances} />
             <span className="truncate">{g.name}</span>
           </Link>
         ))}
-        <p className="micro mb-1 mt-5 px-3 text-faint">Friends</p>
+        <p className="micro mb-1 mt-5 px-3 text-muted">Friends</p>
+        {balancesQ.isPending && <Loading />}
+        {balancesQ.data?.friends.length === 0 && <Link href="/friends?invite=1" className={cn(link, "h-9 text-[13px]")}><Plus className="size-3.5" /> Add friend</Link>}
         {friends.map((f) => (
           <Link key={f.user.id} href={`/friends/${f.user.id}`} className={cn(link, "h-9", pathname === `/friends/${f.user.id}` && "bg-surface text-text")}>
-            <span className={cn("size-1.5 shrink-0 rounded-full", dot(f.balances))} />
+            <Mark balances={f.balances} />
             <span className="truncate">{f.user.name}</span>
           </Link>
         ))}
       </div>
       <div className="mt-auto p-3 lg:p-4">
-        {me && (
-          <Link href="/account" className="flex items-center justify-center gap-3 rounded-lg border border-border bg-surface p-2 transition hover:shadow-1 lg:justify-start lg:p-2.5">
+        {me ? (
+          <Link href="/account" title="Account" className="flex items-center justify-center gap-3 rounded-lg border border-border bg-surface p-2 transition hover:shadow-1 lg:justify-start lg:p-2.5">
             <Avatar user={me} size={32} />
-            <span className="hidden min-w-0 lg:block">
+            <span className="hidden min-w-0 flex-1 lg:block">
               <span className="block truncate text-[14px] font-semibold">{me.name}</span>
               <span className="block truncate text-[12px] text-muted">{me.email}</span>
             </span>
+            <ChevronRight className="hidden size-4 shrink-0 text-muted lg:block" />
           </Link>
+        ) : (
+          <div className="flex items-center gap-3 rounded-lg border border-border bg-surface p-2 lg:p-2.5" aria-hidden>
+            <Skeleton className="size-8 rounded-full" />
+            <span className="hidden flex-1 space-y-1.5 lg:block"><Skeleton className="h-3 w-20" /><Skeleton className="h-2.5 w-28" /></span>
+          </div>
         )}
       </div>
     </aside>

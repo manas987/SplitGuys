@@ -3,22 +3,25 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { Text } from "./Text";
 import { useColors } from "./theme";
 
-type Props = { title: string; titleLines?: number; meta?: string; leading?: ReactNode; trailing?: ReactNode; onPress?: () => void; testID: string };
+type Props = { title: string; titleLines?: number; meta?: string; below?: ReactNode; leading?: ReactNode; trailing?: ReactNode; onPress?: () => void; onLongPress?: () => void; selected?: boolean; testID: string };
 
-export function ListRow({ title, titleLines = 1, meta, leading, trailing, onPress, testID }: Props) {
+export function ListRow({ title, titleLines = 1, meta, below, leading, trailing, onPress, onLongPress, selected, testID }: Props) {
   const c = useColors();
   return (
     <Pressable
       testID={testID}
       accessibilityRole={onPress ? "button" : undefined}
-      disabled={!onPress}
+      accessibilityState={selected !== undefined ? { selected } : undefined}
+      disabled={!onPress && !onLongPress}
       onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed && { backgroundColor: c.bgSubtle }]}
+      onLongPress={onLongPress}
+      style={({ pressed }) => [styles.row, (pressed || selected) && { backgroundColor: c.bgSubtle }]}
     >
       {leading}
       <View style={styles.body}>
         <Text variant="bodyStrong" numberOfLines={titleLines}>{title}</Text>
         {meta ? <Text variant="caption" color="textMuted" numberOfLines={1}>{meta}</Text> : null}
+        {below}
       </View>
       {trailing}
     </Pressable>

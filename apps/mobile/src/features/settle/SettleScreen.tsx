@@ -3,13 +3,19 @@ import { queries, useApi, useCreatePayment, useMe } from "@repo/api-client/react
 import { toDecimalString } from "@repo/core";
 import { useQuery } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
+import { ArrowRight, Calendar, Check } from "lucide-react-native";
+import { useEffect, useState } from "react";
+import { TextInput, View } from "react-native";
+import { shortDate } from "@/features/dates";
+import { DateSheet } from "@/features/expenses/DateSheet";
 import { debtText, errorMessage, isoDate } from "@/features/format";
-import { Button, Card, Empty, Header, Input, ListRow, Loading, Screen, Text } from "@/ui";
-import { friendDebts, myDebts, paymentBody } from "./settle";
+import { Avatar, Button, Card, Chip, Empty, Header, ListRow, Loading, Screen, Text, radius, toast, type, useColors } from "@/ui";
+import { amountText } from "@/ui/amountFormat";
+import { friendDebts, myDebts, paymentBody, pickDebt } from "./settle";
 
 export function SettleScreen() {
-  const { groupId, friendId } = useLocalSearchParams<{ groupId?: string; friendId?: string }>();
+  const { groupId, friendId, from, to, currency } = useLocalSearchParams<{ groupId?: string; friendId?: string; from?: string; to?: string; currency?: string }>();
+  const c = useColors();
   const api = useApi();
   const me = useMe().data?.id ?? "";
   const group = useQuery({ ...queries.group(api, groupId ?? ""), enabled: !!groupId });
@@ -17,38 +23,73 @@ export function SettleScreen() {
   const pay = useCreatePayment();
   const [picked, setPicked] = useState<Debt | null>(null);
   const [amount, setAmount] = useState("");
+  const [date, setDate] = useState(isoDate());
+  const [dateOpen, setDateOpen] = useState(false);
 
   const debts = group.data ? myDebts(group.data.simplifiedDebts, me) : friend.data ? friendDebts(friend.data.user.id, me, friend.data.balances) : [];
   const users = group.data?.members ?? (friend.data ? [friend.data.user] : []);
-  const nameOf = (id: string) => users.find((u) => u.id === id)?.name ?? "Someone";
+  const nameOf = (id: string) => (id === me ? "You" : users.find((u) => u.id === id)?.name ?? "Someone");
+  const realName = (id: string) => users.find((u) => u.id === id)?.name ?? nameOf(id); // avatars keep real initials
   const loading = (!!groupId && group.isPending) || (!!friendId && friend.isPending) || !me;
   const choose = (d: Debt) => { setPicked(d); setAmount(toDecimalString(BigInt(d.amountMinor), d.currencyCode)); };
-  const built = picked ? paymentBody(picked, amount, groupId ?? null, isoDate()) : null;
+  const built = picked ? paymentBody(picked, amount, groupId ?? null, date) : null;
+  const pre = pickDebt(debts, { from, to, currency });
+  useEffect(() => { if (pre && !picked) choose(pre); }, [pre]); // eslint-disable-line react-hooks/exhaustive-deps
+  const same = (d: Debt) => !!picked && d.fromUserId === picked.fromUserId && d.toUserId === picked.toUserId && d.currencyCode === picked.currencyCode;
 
   return (
     <Screen testID="settle-screen"
       footer={<Button testID="settle-save" label="Record payment" disabled={!built?.ok} loading={pay.isPending}
-        onPress={() => built?.ok && pay.mutate(built.body, { onSuccess: () => router.back() })} />}>
+        onPress={() => built?.ok && pay.mutate(built.body, { onSuccess: () => { toast("Payment recorded"); router.back(); } })} />}>
       <Header close title="Settle up" testID="settle-close" />
       {loading ? <Loading /> : (
         <>
           <Text variant="micro" color="textMuted">Choose a balance to settle</Text>
           <Card>
-            {debts.map((d, i) => (
-              <ListRow key={i} testID={`settle-debt-${i}`} title={debtText(d, me, nameOf)} meta={picked === d ? "Selected" : undefined} onPress={() => choose(d)} />
-            ))}
+            {debts.map((d, i) => {
+              const on = same(d);
+              return (
+                <ListRow key={i} testID={`settle-debt-${i}`} title={debtText(d, me, nameOf)} selected={on} onPress={() => choose(d)}
+                  leading={
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 2 }}>
+                      <Avatar id={d.fromUserId} name={realName(d.fromUserId)} size={28} /><ArrowRight color={c.textMuted} size={14} /><Avatar id={d.toUserId} name={realName(d.toUserId)} size={28} />
+                    </View>
+                  }
+                  meta={d.fromUserId === me ? "you pay" : "you receive"}
+                  trailing={
+                    <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: on ? c.ink : c.borderStrong, backgroundColor: on ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>
+                      {on ? <Check color={c.onInk} size={14} /> : null}
+                    </View>
+                  } />
+              );
+            })}
             {!debts.length ? <Empty testID="settle-empty" text="Nothing to settle — you're all square." /> : null}
           </Card>
           {picked ? (
-            <>
-              <Text>{picked.fromUserId === me ? "You pay" : `${nameOf(picked.fromUserId)} pays`} {picked.toUserId === me ? "you" : nameOf(picked.toUserId)}</Text>
-              <Input testID="settle-amount" label={`Amount (${picked.currencyCode})`} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" />
-              {built && !built.ok ? <Text color="owe">{built.error}</Text> : null}
-            </>
+            <Card style={{ padding: 16, gap: 12, borderRadius: radius.xl }}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                <Avatar id={picked.fromUserId} name={realName(picked.fromUserId)} size={32} />
+                <Text variant="bodyStrong">{nameOf(picked.fromUserId)}</Text>
+                <ArrowRight color={c.textMuted} size={16} />
+                <Avatar id={picked.toUserId} name={realName(picked.toUserId)} size={32} />
+                <Text variant="bodyStrong">{nameOf(picked.toUserId)}</Text>
+              </View>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+                <Chip testID="settle-currency" label={picked.currencyCode} />
+                <TextInput testID="settle-amount" accessibilityLabel={`Amount (${picked.currencyCode})`} value={amount} onChangeText={setAmount} keyboardType="decimal-pad"
+                  placeholder="0.00" placeholderTextColor={c.textFaint} style={[type.display, { flex: 1, color: c.text }]} />
+              </View>
+              <Text variant="caption" color="textMuted">Outstanding: {amountText(picked.amountMinor, picked.currencyCode)}</Text>
+              <View style={{ flexDirection: "row" }}>
+                <Chip testID="settle-date" icon={<Calendar color={c.text} size={14} />} label={date === isoDate() ? "Today" : shortDate(date)} onPress={() => setDateOpen(true)} />
+              </View>
+              {built && !built.ok ? <Text color="danger">{built.error}</Text> : null}
+            </Card>
           ) : null}
           {pay.error ? <Text testID="settle-error" color="danger">{errorMessage(pay.error)}</Text> : null}
         </>
       )}
+      <DateSheet visible={dateOpen} onClose={() => setDateOpen(false)} value={date} onChange={setDate} />
     </Screen>
   );
 }

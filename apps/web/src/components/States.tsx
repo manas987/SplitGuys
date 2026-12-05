@@ -2,8 +2,22 @@
 import { isApiError } from "@repo/api-client";
 import { cn } from "../lib/cn";
 
+/** A shimmering bar (respects reduced motion via the global rule). Meant to sit on a surface card. */
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={cn("animate-pulse rounded-md bg-bg-subtle", className)} />;
+  return <div className={cn("shimmer rounded-md", className)} />;
+}
+
+/** Placeholder card shaped like the real ones: avatar circle + two lines on a bordered surface (audit #63). */
+export function CardSkeleton({ className }: { className?: string }) {
+  return (
+    <div data-testid="loading" className={cn("flex flex-col justify-between gap-4 rounded-lg border border-border bg-surface p-5", className)}>
+      <div className="flex items-center gap-3">
+        <Skeleton className="size-14 rounded-[14px]" />
+        <div className="flex-1 space-y-2"><Skeleton className="h-4 w-1/2" /><Skeleton className="h-3 w-1/3" /></div>
+      </div>
+      <Skeleton className="h-6 w-2/3 rounded-full" />
+    </div>
+  );
 }
 
 export function ListSkeleton({ rows = 4 }: { rows?: number }) {

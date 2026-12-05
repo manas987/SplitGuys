@@ -1,23 +1,37 @@
 import { useLogout, useMe, useUpdateMe } from "@repo/api-client/react";
 import { CURRENCIES } from "@repo/core";
+import Constants from "expo-constants";
+import { ChevronRight } from "lucide-react-native";
 import { useState } from "react";
-import { View } from "react-native";
+import { Appearance, View } from "react-native";
 import { CurrencySheet } from "@/features/expenses/PickerSheets";
 import { errorMessage } from "@/features/format";
 import { useAuth } from "@/state/AuthProvider";
-import { Avatar, Button, Card, Input, ListRow, Screen, Text } from "@/ui";
+import { Avatar, Button, Card, Input, ListRow, Screen, Segmented, Text, toast, useColors, useConfirm } from "@/ui";
+
+type Scheme = "system" | "light" | "dark";
 
 export function AccountScreen() {
+  const c = useColors();
   const { signOut } = useAuth();
   const me = useMe();
   const update = useUpdateMe();
   const logout = useLogout();
+  const [confirm, ask] = useConfirm();
   const [name, setName] = useState<string | null>(null);
   const [currencyOpen, setCurrencyOpen] = useState(false);
+  // ponytail: appearance lives for the session only; persist it (SecureStore) if people ask.
+  const [scheme, setScheme] = useState<Scheme>("system");
   const u = me.data;
-  const cur = CURRENCIES.find((c) => c.code === u?.defaultCurrency);
+  const cur = CURRENCIES.find((x) => x.code === u?.defaultCurrency);
   // Server logout is best effort; the local token is cleared either way.
-  const out = () => logout.mutate(undefined, { onSettled: () => void signOut() });
+  const out = () => ask({ title: "Sign out?", message: "You'll need your password to sign back in.", confirmLabel: "Sign out",
+    onConfirm: () => logout.mutate(undefined, { onSettled: () => void signOut() }) });
+  const saveName = () => {
+    const n = name?.trim();
+    if (u && n && n !== u.name) update.mutate({ name: n }, { onSuccess: () => { setName(null); toast("Name updated"); } });
+  };
+  const pickScheme = (s: Scheme) => { setScheme(s); Appearance.setColorScheme(s === "system" ? "unspecified" : s); };
 
   return (
     <Screen testID="account-screen">
@@ -29,20 +43,23 @@ export function AccountScreen() {
             <Text variant="title2" testID="account-name">{u.name}</Text>
             <Text color="textMuted" testID="account-email">{u.email}</Text>
           </View>
-          <Input testID="account-name-input" label="Name" value={name ?? u.name} onChangeText={setName} />
-          {name !== null && name.trim() && name.trim() !== u.name ? (
-            <Button testID="account-name-save" label="Save name" variant="secondary" loading={update.isPending}
-              onPress={() => update.mutate({ name: name.trim() }, { onSuccess: () => setName(null) })} />
-          ) : null}
+          <Input testID="account-name-input" label="Name" value={name ?? u.name} onChangeText={setName} onBlur={saveName} onSubmitEditing={saveName} returnKeyType="done"
+            hint="Saved when you finish editing." />
           <Card>
-            <ListRow testID="account-currency" title="Default currency" meta={cur ? `${cur.symbol} ${cur.code}` : u.defaultCurrency} onPress={() => setCurrencyOpen(true)} />
+            <ListRow testID="account-currency" title="Default currency" meta={cur ? `${cur.symbol.trim()} ${cur.code}` : u.defaultCurrency}
+              trailing={<ChevronRight color={c.textMuted} size={18} />} onPress={() => setCurrencyOpen(true)} />
           </Card>
+          <Text variant="micro" color="textMuted">Appearance</Text>
+          <Segmented testID="account-theme" value={scheme} onChange={pickScheme}
+            options={[{ value: "system", label: "System" }, { value: "light", label: "Light" }, { value: "dark", label: "Dark" }]} />
           {update.error ? <Text color="danger">{errorMessage(update.error)}</Text> : null}
           <CurrencySheet visible={currencyOpen} onClose={() => setCurrencyOpen(false)} value={u.defaultCurrency}
-            onChange={(defaultCurrency) => update.mutate({ defaultCurrency })} />
+            onChange={(defaultCurrency) => update.mutate({ defaultCurrency }, { onSuccess: () => toast(`Default currency: ${defaultCurrency}`) })} />
         </>
       ) : null}
-      <Button testID="account-signout" label="Sign out" variant="danger" onPress={out} loading={logout.isPending} />
+      <Button testID="account-signout" label="Sign out" variant="secondary" onPress={out} loading={logout.isPending} />
+      <Text variant="caption" color="textMuted" style={{ textAlign: "center" }}>Splitwise {Constants.expoConfig?.version ?? ""}</Text>
+      {confirm}
     </Screen>
   );
 }

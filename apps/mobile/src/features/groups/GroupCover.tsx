@@ -1,0 +1,34 @@
+import type { Group } from "@repo/api-client";
+import { router } from "expo-router";
+import { ArrowLeft, Heart, House, Plane, Settings, Shapes } from "lucide-react-native";
+import { View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Halftone, IconButton, useColors, usePastels } from "@/ui";
+
+const TYPE = { home: [House, 0], trip: [Plane, 2], couple: [Heart, 3], other: [Shapes, 4] } as const;
+
+export const useCoverColor = (type: Group["type"] | undefined) => usePastels()[TYPE[type ?? "other"][1]]!;
+
+// Cover band: color + icon by group type, halftone hills along the bottom (design-system §Group detail).
+export function GroupCover({ type }: { type: Group["type"] }) {
+  const c = useColors();
+  const Icon = TYPE[type][0];
+  return (
+    <View style={{ height: 150, backgroundColor: useCoverColor(type), justifyContent: "flex-end" }}>
+      <View style={{ position: "absolute", top: 8, alignSelf: "center", opacity: 0.55 }}><Icon color={c.text} size={28} /></View>
+      <Halftone height={96} opacity={0.18} />
+    </View>
+  );
+}
+
+// Back + settings float over the list, pinned under the status bar.
+export function CoverButtons({ id }: { id: string }) {
+  const c = useColors();
+  const insets = useSafeAreaInsets();
+  return (
+    <View pointerEvents="box-none" style={{ position: "absolute", top: insets.top + 8, left: 20, right: 20, flexDirection: "row", justifyContent: "space-between" }}>
+      <IconButton testID="header-back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/groups"))}><ArrowLeft color={c.text} size={20} /></IconButton>
+      <IconButton testID="group-settings" label="Group settings" onPress={() => router.push(`/groups/${id}/settings`)}><Settings color={c.text} size={20} /></IconButton>
+    </View>
+  );
+}

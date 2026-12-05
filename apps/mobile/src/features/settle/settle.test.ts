@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { friendDebts, myDebts, paymentBody } from "./settle";
+import { friendDebts, myDebts, paymentBody, pickDebt } from "./settle";
 
 const d = (fromUserId: string, toUserId: string, amountMinor = "500", currencyCode = "USD") => ({ fromUserId, toUserId, currencyCode, amountMinor });
 
@@ -19,4 +19,11 @@ test("paymentBody parses the edited amount and keeps direction", () => {
   });
   expect(paymentBody(d("me", "c"), "0", null, "2026-12-01")).toEqual({ ok: false, error: "Enter a valid amount" });
   expect(paymentBody(d("me", "c"), "x", null, "2026-12-01")).toEqual({ ok: false, error: "Enter a valid amount" });
+});
+
+test("pickDebt finds the preselected debt by from/to/currency", () => {
+  const ds = [{ fromUserId: "a", toUserId: "b", currencyCode: "USD", amountMinor: "5" }, { fromUserId: "a", toUserId: "b", currencyCode: "INR", amountMinor: "9" }];
+  expect(pickDebt(ds, { from: "a", to: "b", currency: "INR" })).toBe(ds[1]!);
+  expect(pickDebt(ds, { from: "b", to: "a", currency: "INR" })).toBeNull();
+  expect(pickDebt(ds, {})).toBeNull();
 });

@@ -1,21 +1,27 @@
 import type { ReactNode } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { KeyboardAvoidingView, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { space, useColors } from "./theme";
 
+type Refresh = { refreshing: boolean; onRefresh: () => void };
+
 // scroll={false}: the child owns scrolling (FlatList/SectionList screens).
-export function Screen({ children, testID, scroll = true, footer }: { children: ReactNode; testID?: string; scroll?: boolean; footer?: ReactNode }) {
+// KeyboardAvoidingView keeps focused fields and the footer above the keyboard (edge-to-edge Android too).
+export function Screen({ children, testID, scroll = true, footer, refresh }: { children: ReactNode; testID?: string; scroll?: boolean; footer?: ReactNode; refresh?: Refresh }) {
   const c = useColors();
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: c.bg }]} edges={["top", "bottom"]}>
-      {scroll ? (
-        <ScrollView testID={testID} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          {children}
-        </ScrollView>
-      ) : (
-        <View testID={testID} style={[styles.fill]}>{children}</View>
-      )}
-      {footer ? <View style={styles.footer}>{footer}</View> : null}
+      <KeyboardAvoidingView behavior="padding" style={styles.root}>
+        {scroll ? (
+          <ScrollView testID={testID} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled"
+            refreshControl={refresh ? <RefreshControl refreshing={refresh.refreshing} onRefresh={refresh.onRefresh} tintColor={c.textMuted} colors={[c.text]} progressBackgroundColor={c.surface} /> : undefined}>
+            {children}
+          </ScrollView>
+        ) : (
+          <View testID={testID} style={styles.fill}>{children}</View>
+        )}
+        {footer ? <View style={[styles.footer, { backgroundColor: c.bg }]}>{footer}</View> : null}
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

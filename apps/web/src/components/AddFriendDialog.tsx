@@ -2,6 +2,7 @@
 import { isApiError } from "@repo/api-client";
 import { useAddFriend } from "@repo/api-client/react";
 import { useState } from "react";
+import { toast } from "../lib/toast";
 import { Button } from "./ui/button";
 import { Field, FormError, Input } from "./ui/field";
 import { Dialog } from "./ui/dialog";
@@ -21,7 +22,7 @@ export function AddFriendDialog({ onClose }: { onClose: () => void }) {
           add.mutate(
             { email: email.trim(), ...(name.trim() ? { name: name.trim() } : {}) },
             {
-              onSuccess: onClose,
+              onSuccess: (f) => (toast(`${f.user.name} added`), onClose()),
               onError: (err) =>
                 setError(isApiError(err, "ALREADY_FRIENDS") ? "You're already friends." : isApiError(err, "VALIDATION_ERROR") ? "Add their name too — they're new here." : isApiError(err) ? err.message : "Couldn't add them."),
             },

@@ -6,6 +6,7 @@ import { MobileNav } from "./MobileNav";
 import { Overlays } from "./Overlays";
 import { Sidebar } from "./Sidebar";
 import { ListSkeleton } from "./States";
+import { Toaster } from "./Toaster";
 
 function useOpenAdd() {
   const router = useRouter();
@@ -29,6 +30,7 @@ function Chrome() {
       <Sidebar onAdd={openAdd} />
       <MobileNav onAdd={openAdd} />
       <Overlays />
+      <Toaster />
     </>
   );
 }

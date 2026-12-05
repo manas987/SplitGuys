@@ -7,6 +7,7 @@ import {
 import type { ExpenseInputBody } from "@repo/api-client";
 import { useState } from "react";
 import { todayIso } from "../lib/format";
+import { toast } from "../lib/toast";
 import { useExpenseMaybe } from "../lib/queries";
 import { errorMessage, fromExpense, initialForm } from "../lib/splitForm";
 import { ExpenseComposer } from "./ExpenseComposer";
@@ -38,6 +39,7 @@ export function AddExpenseModal({ onClose, groupId, friendId, editId }: Props) {
     try {
       const saved = editing ? await update.mutateAsync({ expenseId: editId!, input }) : await create.mutateAsync(input);
       if (receipt) await upload.mutateAsync({ expenseId: saved.id, file: receipt });
+      toast(editing ? "Changes saved" : `Added “${saved.description}”`);
       onClose();
     } catch (e) {
       setError(apiMessage(e));

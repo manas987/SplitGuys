@@ -1,5 +1,6 @@
 "use client";
 // Name/type/currency, simplify toggle (PATCH on change), members add/remove, leave, delete/restore.
+// Leave / remove / delete go through ConfirmDialog; results are announced with toasts.
 import { isApiError } from "@repo/api-client";
 import {
   useAddMember, useDeleteGroup, useGroup, useMe, useRemoveMember, useRestoreGroup, useUpdateGroup,
@@ -12,12 +13,14 @@ import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
 import { Avatar } from "../components/Avatar";
 import { AddMemberForm } from "../components/AddMemberForm";
+import { useConfirm } from "../components/ConfirmDialog";
 import { NotFound } from "../components/NotFound";
 import { Card, PageHeader, SectionLabel } from "../components/PageHeader";
 import { ErrorState, ListSkeleton } from "../components/States";
 import { Button } from "../components/ui/button";
 import { Field, FormError, Input, Select } from "../components/ui/field";
 import { Switch } from "../components/ui/switch";
+import { toast, toastUndo } from "../lib/toast";
 
 const msg = (e: unknown) =>
   isApiError(e, "BALANCE_NOT_ZERO") ? "Settle up first: their balance in this group isn't zero." : isApiError(e) ? e.message : "Something went wrong.";
@@ -30,7 +33,7 @@ function Details({ g }: { g: GroupDetail }) {
   const dirty = name.trim() !== g.name || type !== g.type || currency !== g.defaultCurrency;
   return (
     <Card className="space-y-4 p-5">
-      <Field label="Name"><Input data-testid="group-settings-name" value={name} maxLength={100} onChange={(e) => setName(e.target.value)} /></Field>
+      <Field label="Name" error={name.trim() ? null : "Give the group a name."}><Input data-testid="group-settings-name" value={name} maxLength={100} onChange={(e) => setName(e.target.value)} /></Field>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Type">
           <Select value={type} onChange={(e) => setType(e.target.value as GroupDetail["type"])}>
@@ -44,12 +47,16 @@ function Details({ g }: { g: GroupDetail }) {
         </Field>
       </div>
       <FormError>{update.error && msg(update.error)}</FormError>
-      <div className="flex justify-end">
-        <Button data-testid="group-settings-save" disabled={!dirty || !name.trim()} loading={update.isPending}
-          onClick={() => update.mutate({ groupId: g.id, input: { name: name.trim(), type, defaultCurrency: currency } })}>
-          Save changes
-        </Button>
-      </div>
+      {/* Save appears only once something changed (audit #10). */}
+      {dirty && (
+        <div className="flex justify-end gap-2">
+          <Button variant="ghost" onClick={() => (setName(g.name), setType(g.type), setCurrency(g.defaultCurrency))}>Discard</Button>
+          <Button data-testid="group-settings-save" disabled={!name.trim()} loading={update.isPending}
+            onClick={() => update.mutate({ groupId: g.id, input: { name: name.trim(), type, defaultCurrency: currency } }, { onSuccess: () => toast("Group updated") })}>
+            Save changes
+          </Button>
+        </div>
+      )}
     </Card>
   );
 }
@@ -64,6 +71,7 @@ export function GroupSettingsView() {
   const del = useDeleteGroup();
   const restore = useRestoreGroup();
   const add = useAddMember();
+  const { ask, dialog } = useConfirm();
   const [error, setError] = useState<string | null>(null);
 
   if (isApiError(q.error, "NOT_FOUND")) return <NotFound />;
@@ -71,11 +79,12 @@ export function GroupSettingsView() {
   if (q.isPending || !me) return <ListSkeleton rows={5} />;
   const g = q.data;
   const fail = (e: unknown) => setError(msg(e));
+  const owes = (userId: string) => g.memberBalances.find((b) => b.userId === userId)?.balances.some((b) => b.amountMinor !== "0") ?? false;
 
   return (
-    <div className="mx-auto max-w-2xl space-y-8">
+    <div className="max-w-[672px] space-y-8">
       <PageHeader
-        eyebrow={<Link href={`/groups/${g.id}`} className="inline-flex items-center gap-1 hover:text-text"><ArrowLeft className="size-4" /> {g.name}</Link>}
+        eyebrow={<Link href={`/groups/${g.id}`} className="hit -my-2 inline-flex items-center gap-1 py-2 hover:text-text"><ArrowLeft className="size-4" /> {g.name}</Link>}
         title="Group settings"
       />
       <section><SectionLabel>Details</SectionLabel><Details key={g.id + g.name + g.type + g.defaultCurrency} g={g} /></section>
@@ -97,14 +106,20 @@ export function GroupSettingsView() {
         <Card>
           <ul className="divide-y divide-border">
             {g.members.map((m) => (
-              <li key={m.id} data-testid="member-row" className="flex items-center gap-3 px-4 py-3">
+              <li key={m.id} data-testid="member-row" className="flex items-center gap-3 px-5 py-3">
                 <Avatar user={m} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold">{m.id === me.id ? `${m.name} (you)` : m.name}</span>
                   <span className="block truncate text-[13px] text-muted">{m.email}{m.status === "invited" && " · invited"}</span>
                 </span>
                 {m.id !== me.id && (
-                  <Button size="sm" variant="danger" onClick={() => remove.mutate({ groupId: g.id, userId: m.id }, { onError: fail })}>Remove</Button>
+                  <span title={owes(m.id) ? `Settle ${m.name}'s balance first` : undefined}>
+                    <Button size="sm" variant="danger" disabled={owes(m.id)}
+                      onClick={() => ask({ title: `Remove ${m.name}?`, body: `${m.name} will lose access to ${g.name}. Past expenses stay.`, confirmLabel: "Remove",
+                        onConfirm: () => remove.mutate({ groupId: g.id, userId: m.id }, { onSuccess: () => toast(`${m.name} removed`), onError: fail }) })}>
+                      Remove
+                    </Button>
+                  </span>
                 )}
               </li>
             ))}
@@ -118,19 +133,22 @@ export function GroupSettingsView() {
         <SectionLabel>Danger zone</SectionLabel>
         <Card className="flex flex-wrap gap-2 p-5">
           <Button variant="secondary" data-testid="group-leave"
-            onClick={() => remove.mutate({ groupId: g.id, userId: me.id }, { onSuccess: () => router.push("/groups"), onError: fail })}>
+            onClick={() => ask({ title: `Leave ${g.name}?`, body: "You'll stop seeing its expenses. Someone in the group can add you back.", confirmLabel: "Leave group",
+              onConfirm: () => remove.mutate({ groupId: g.id, userId: me.id }, { onSuccess: () => (toast(`You left ${g.name}`), router.push("/groups")), onError: fail }) })}>
             Leave group
           </Button>
           {g.deletedAt ? (
-            <Button variant="secondary" data-testid="group-restore" loading={restore.isPending} onClick={() => restore.mutate(g.id, { onError: fail })}>Restore group</Button>
+            <Button variant="secondary" data-testid="group-restore" loading={restore.isPending} onClick={() => restore.mutate(g.id, { onSuccess: () => toast("Group restored"), onError: fail })}>Restore group</Button>
           ) : (
-            <Button variant="danger-solid" data-testid="group-delete" loading={del.isPending}
-              onClick={() => confirm(`Delete “${g.name}”? You can restore it from settings.`) && del.mutate(g.id, { onError: fail })}>
+            <Button variant="danger" data-testid="group-delete" loading={del.isPending}
+              onClick={() => ask({ title: `Delete “${g.name}”?`, body: "Everyone loses access. You can restore it from these settings.", confirmLabel: "Delete group",
+                onConfirm: () => del.mutate(g.id, { onSuccess: () => toastUndo("Group deleted", () => restore.mutate(g.id)), onError: fail }) })}>
               Delete group
             </Button>
           )}
         </Card>
       </section>
+      {dialog}
     </div>
   );
 }

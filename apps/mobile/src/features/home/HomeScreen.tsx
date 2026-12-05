@@ -1,18 +1,23 @@
 import type { Balances, Money } from "@repo/api-client";
 import { useBalances, useMe } from "@repo/api-client/react";
 import { router } from "expo-router";
-import { UserPlus } from "lucide-react-native";
+import { CircleCheck, ChevronDown, ChevronUp, Users } from "lucide-react-native";
 import { useState } from "react";
-import { View } from "react-native";
-import { balanceWords, errorMessage, nonZero } from "@/features/format";
-import { Amount, Avatar, Card, ErrorState, IconButton, ListRow, Loading, Screen, Segmented, Text, useColors } from "@/ui";
+import { Pressable, View } from "react-native";
+import { errorMessage, nonZero } from "@/features/format";
+import { BalanceTrail } from "@/features/shared/BalanceTrail";
+import { Amount, Avatar, Card, Empty, ErrorState, IconButton, ListRow, Loading, Screen, Segmented, Text, useColors } from "@/ui";
 import { amountText } from "@/ui/amountFormat";
 
 type Row = { id: string; name: string; balances: Money[]; square?: boolean; testID: string; href: string };
 
 function Hero({ totals }: { totals: Balances["totals"] }) {
   const c = useColors();
-  const main = totals.find((t) => BigInt(t.netMinor) !== 0n);
+  const open = totals.filter((t) => BigInt(t.netMinor) !== 0n);
+  const [main, ...rest] = open;
+  // Only non-zero tiles, each naming its currency (audit #19).
+  const tiles = totals.flatMap((t) => ([["you owe", t.iOweMinor, c.oweBg, "owe"], ["you are owed", t.owedToMeMinor, c.owedBg, "owed"]] as const)
+    .filter(([, v]) => BigInt(v) !== 0n).map(([label, v, bg, tone]) => ({ key: `${t.currencyCode}-${tone}`, code: t.currencyCode, label, v, bg, tone })));
   return (
     <View style={{ gap: 12 }}>
       <Text variant="micro" color="textMuted">Total balance</Text>
@@ -20,32 +25,28 @@ function Hero({ totals }: { totals: Balances["totals"] }) {
         <View>
           <Text color="textMuted">{BigInt(main.netMinor) > 0n ? "you are owed" : "you owe"}</Text>
           <Amount testID="home-balance" minor={main.netMinor} currencyCode={main.currencyCode} variant="display" />
+          {rest.map((t) => (
+            <Text key={t.currencyCode} variant="caption" color={BigInt(t.netMinor) > 0n ? "owed" : "owe"}>
+              + {BigInt(t.netMinor) > 0n ? "you are owed" : "you owe"} {amountText(t.netMinor, t.currencyCode)}
+            </Text>
+          ))}
         </View>
       ) : (
-        <Text variant="display" color="settled" testID="home-balance">settled up</Text>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <CircleCheck color={c.settled} size={30} />
+          <Text variant="display" color="settled" testID="home-balance">All settled up</Text>
+        </View>
       )}
-      {totals.map((t) => (
-        <View key={t.currencyCode} style={{ flexDirection: "row", gap: 12 }} testID={`home-total-${t.currencyCode}`}>
-          {([["you owe", t.iOweMinor, c.oweBg, "owe"], ["you are owed", t.owedToMeMinor, c.owedBg, "owed"]] as const).map(([label, v, bg, tone]) => (
-            <View key={label} style={{ flex: 1, backgroundColor: bg, borderRadius: 16, padding: 14 }}>
-              <Text variant="caption" color="textMuted">{label}</Text>
-              <Text variant="title3" color={tone}>{amountText(v, t.currencyCode)}</Text>
+      {tiles.length ? (
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
+          {tiles.map((t) => (
+            <View key={t.key} testID={`home-total-${t.key}`} style={{ flexGrow: 1, flexBasis: "45%", backgroundColor: t.bg, borderRadius: 16, padding: 14 }}>
+              <Text variant="caption" color="textMuted">{t.label} · {t.code}</Text>
+              <Text variant="title3" color={t.tone}>{amountText(t.v, t.code)}</Text>
             </View>
           ))}
         </View>
-      ))}
-    </View>
-  );
-}
-
-function BalanceTrail({ balances }: { balances: Money[] }) {
-  const nz = nonZero(balances);
-  if (!nz.length) return <Text variant="caption" color="settled">settled up</Text>;
-  return (
-    <View style={{ alignItems: "flex-end" }}>
-      {nz.map((m) => (
-        <Text key={m.currencyCode} variant="caption" color={BigInt(m.amountMinor) > 0n ? "owed" : "owe"}>{balanceWords(m)}</Text>
-      ))}
+      ) : null}
     </View>
   );
 }
@@ -62,31 +63,41 @@ export function HomeScreen() {
     : q.data.groups.map((g) => ({ id: g.groupId, name: g.name, balances: g.balances, square: true, testID: `home-group-row-${g.name}`, href: `/groups/${g.groupId}` }));
   const open = rows.filter((r) => nonZero(r.balances).length);
   const settled = rows.filter((r) => !nonZero(r.balances).length);
+  const Chevron = showSettled ? ChevronUp : ChevronDown;
 
   const row = (r: Row) => (
     <ListRow key={r.id} testID={r.testID} title={r.name} leading={<Avatar id={r.id} name={r.name} square={r.square} />}
       trailing={<BalanceTrail balances={r.balances} />} onPress={() => router.push(r.href as never)} />
   );
+  const onboarding = tab === "friends"
+    ? <Empty art title="Nothing to split yet" text="Add a friend to start sharing expenses." action={{ testID: "home-empty-add-friend", label: "Add your first friend", onPress: () => router.push("/friends/add") }} />
+    : <Empty art title="No groups yet" text="Groups keep trips and homes tidy." action={{ testID: "home-empty-new-group", label: "Create a group", onPress: () => router.push("/groups/new") }} />;
 
   return (
-    <Screen testID="home-screen">
+    <Screen testID="home-screen" refresh={{ refreshing: q.isRefetching, onRefresh: () => void q.refetch() }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-        {me.data ? <Avatar id={me.data.id} name={me.data.name} size={36} /> : null}
-        <Text variant="caption" color="textMuted" style={{ flex: 1 }}>Hi, {me.data?.name.split(" ")[0] ?? "there"}</Text>
-        <IconButton testID="home-friends" label="Friends" onPress={() => router.push("/friends")}><UserPlus color={c.text} size={20} /></IconButton>
+        {me.data ? <Avatar id={me.data.id} name={me.data.name} size={40} /> : null}
+        <Text variant="title3" style={{ flex: 1 }}>Hi, {me.data?.name.split(" ")[0] ?? "there"}</Text>
+        <IconButton testID="home-friends" label="Friends" onPress={() => router.push("/friends")}><Users color={c.text} size={20} /></IconButton>
       </View>
       {q.isPending ? <Loading /> : q.error ? <ErrorState message={errorMessage(q.error)!} onRetry={q.refetch} /> : (
         <>
           <Hero totals={q.data.totals} />
           <Segmented testID="home-seg" value={tab} onChange={setTab} options={[{ value: "friends", label: "Friends" }, { value: "groups", label: "Groups" }]} />
-          <Card>
-            {open.map(row)}
-            {!open.length ? <Text color="textMuted" style={{ padding: 16 }}>You're all settled up.</Text> : null}
-            {settled.length ? (
-              <ListRow testID="home-settled-toggle" title={`Settled up (${settled.length})`} meta={showSettled ? "Hide" : "Show"} onPress={() => setShowSettled(!showSettled)} />
-            ) : null}
-            {showSettled ? settled.map(row) : null}
-          </Card>
+          {!rows.length ? onboarding : (
+            <Card>
+              {open.map(row)}
+              {!open.length ? <Text color="textMuted" style={{ padding: 16 }}>You're all settled up.</Text> : null}
+              {settled.length ? (
+                <Pressable testID="home-settled-toggle" accessibilityRole="button" onPress={() => setShowSettled(!showSettled)}
+                  style={{ flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 4, minHeight: 48, borderTopWidth: open.length ? 1 : 0, borderColor: c.border }}>
+                  <Text variant="caption" color="textMuted" style={{ fontWeight: "600" }}>{showSettled ? "Hide" : "Show"} {settled.length} settled</Text>
+                  <Chevron color={c.textMuted} size={16} />
+                </Pressable>
+              ) : null}
+              {showSettled ? settled.map(row) : null}
+            </Card>
+          )}
         </>
       )}
     </Screen>

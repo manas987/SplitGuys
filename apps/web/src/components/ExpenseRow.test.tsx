@@ -7,6 +7,7 @@ const users = [
   { id: "me", name: "Alice", email: "", status: "active" as const },
   { id: "b", name: "Bob", email: "", status: "active" as const },
 ];
+const text = (h: string) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 const expense = (over: Partial<Expense> = {}): Expense => ({
   id: "e1", groupId: "g", description: "Dinner", details: null, category: "dining_out", amountMinor: "9000",
   currencyCode: "USD", date: "2026-12-04", isPayment: false, splitType: "equal", splitInput: null,
@@ -20,7 +21,7 @@ test("expense row: date block, description, who paid, what I lent", () => {
   expect(out).toContain("DEC");
   expect(out).toContain(">4<");
   expect(out).toContain("Dinner");
-  expect(out).toContain("You paid $90.00");
+  expect(text(out)).toContain("You paid $90.00");
   expect(out).toContain("you lent");
   expect(out).toContain("$45.00");
   expect(out).toContain('data-testid="expense-row-Dinner"');
@@ -28,7 +29,7 @@ test("expense row: date block, description, who paid, what I lent", () => {
 
 test("borrowed / not involved", () => {
   const borrowed = html(<ExpenseRow expense={expense({ myNetMinor: "-4500", shares: [{ userId: "b", paidMinor: "9000", owedMinor: "4500" }, { userId: "me", paidMinor: "0", owedMinor: "4500" }] })} meId="me" />);
-  expect(borrowed).toContain("Bob paid $90.00");
+  expect(text(borrowed)).toContain("Bob paid $90.00");
   expect(borrowed).toContain("you borrowed");
   const none = html(<ExpenseRow expense={expense({ myNetMinor: "0", shares: [] })} meId="x" />);
   expect(none).toContain("not involved");
@@ -36,9 +37,15 @@ test("borrowed / not involved", () => {
 
 test("multi-payer meta and payment rows", () => {
   const multi = html(<ExpenseRow expense={expense({ shares: [{ userId: "me", paidMinor: "5000", owedMinor: "4500" }, { userId: "b", paidMinor: "4000", owedMinor: "4500" }] })} meId="me" />);
-  expect(multi).toContain("2 people paid $90.00");
+  expect(text(multi)).toContain("2 people paid $90.00");
   const pay = html(<ExpenseRow expense={expense({ isPayment: true, splitType: "payment", description: "Payment", shares: [{ userId: "b", paidMinor: "4000", owedMinor: "0" }, { userId: "me", paidMinor: "0", owedMinor: "4000" }], amountMinor: "4000" })} meId="me" />);
-  expect(pay).toContain("Bob paid Alice $40.00");
+  expect(text(pay)).toContain("Bob paid Alice $40.00");
+});
+
+test("meta is one truncating run and can name the group outside group pages (audit #36, #60)", () => {
+  const out = html(<ExpenseRow expense={expense()} meId="me" groupName="Goa Trip" />);
+  expect(out).toMatch(/<span class="line-clamp-2[^"]*">You paid <span class="tabular-nums">\$90\.00<\/span>/);
+  expect(text(out)).toContain("· Goa Trip");
 });
 
 test("deleted expenses are flagged", () => {

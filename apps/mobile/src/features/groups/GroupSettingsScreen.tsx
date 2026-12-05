@@ -1,12 +1,14 @@
-import { useAddMember, useDeleteGroup, useFriends, useGroup, useMe, useRemoveMember, useRestoreGroup } from "@repo/api-client/react";
+import { useAddMember, useDeleteGroup, useFriends, useGroup, useMe, useRemoveMember, useRestoreGroup, useUpdateGroup } from "@repo/api-client/react";
 import { router, useLocalSearchParams } from "expo-router";
+import { X } from "lucide-react-native";
 import { useState } from "react";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 import { errorMessage } from "@/features/format";
-import { Avatar, Button, Card, Chip, Header, Input, ListRow, Loading, Screen, Text } from "@/ui";
+import { Avatar, Button, Card, Chip, Header, Input, ListRow, Loading, Screen, Text, toast, useColors, useConfirm } from "@/ui";
 
 export function GroupSettingsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const c = useColors();
   const me = useMe().data?.id;
   const g = useGroup(id);
   const friends = useFriends();
@@ -14,26 +16,42 @@ export function GroupSettingsScreen() {
   const remove = useRemoveMember();
   const del = useDeleteGroup();
   const restore = useRestoreGroup();
+  const rename = useUpdateGroup();
+  const [confirm, ask] = useConfirm();
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
-  if (!g.data) return <Loading />;
+  const [title, setTitle] = useState<string | null>(null);
+  if (!g.data) return <Screen><Header title="Group settings" /><Loading /></Screen>;
   const group = g.data;
   const memberIds = new Set(group.members.map((m) => m.id));
   const candidates = (friends.data ?? []).filter((f) => !memberIds.has(f.user.id));
-  const err = add.error ?? remove.error ?? del.error ?? restore.error;
+  const err = add.error ?? remove.error ?? del.error ?? restore.error ?? rename.error;
+  const added = (who: string) => toast(`${who} added to ${group.name}`);
   const addEmail = () =>
     add.mutate({ groupId: id, input: { email: email.trim(), ...(name.trim() ? { name: name.trim() } : {}) } }, {
-      onSuccess: () => { setEmail(""); setName(""); },
+      onSuccess: () => { added(name.trim() || email.trim()); setEmail(""); setName(""); },
     });
+  const saveTitle = () => {
+    const t = title?.trim();
+    if (t && t !== group.name) rename.mutate({ groupId: id, input: { name: t } }, { onSuccess: () => { setTitle(null); toast("Group renamed"); } });
+  };
 
   return (
     <Screen testID="group-settings-screen">
-      <Header title={`${group.name} settings`} />
+      <Header title="Group settings" />
+      <Input testID="group-settings-name" label="Group name" value={title ?? group.name} onChangeText={setTitle} onBlur={saveTitle} onSubmitEditing={saveTitle} returnKeyType="done" />
       <Text variant="micro" color="textMuted">Members</Text>
       <Card>
         {group.members.map((m) => (
           <ListRow key={m.id} testID={`group-settings-member-${m.name}`} title={m.id === me ? `${m.name} (you)` : m.name}
-            meta={m.status === "invited" ? `${m.email} · invited` : m.email} leading={<Avatar id={m.id} name={m.name} size={36} />} />
+            meta={m.status === "invited" ? `${m.email} · invited` : m.email} leading={<Avatar id={m.id} name={m.name} size={36} />}
+            trailing={m.id === me ? null : (
+              <Pressable testID={`group-remove-${m.name}`} accessibilityRole="button" accessibilityLabel={`Remove ${m.name}`} hitSlop={10}
+                onPress={() => ask({ title: `Remove ${m.name}?`, message: "Only possible when their balance in this group is zero.", confirmLabel: "Remove",
+                  onConfirm: () => remove.mutate({ groupId: id, userId: m.id }, { onSuccess: () => toast(`${m.name} removed`) }) })}>
+                <X color={c.textMuted} size={20} />
+              </Pressable>
+            )} />
         ))}
       </Card>
       {candidates.length ? (
@@ -42,23 +60,31 @@ export function GroupSettingsScreen() {
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
             {candidates.map((f) => (
               <Chip key={f.user.id} testID={`group-add-friend-${f.user.name}`} label={`+ ${f.user.name}`}
-                onPress={() => add.mutate({ groupId: id, input: { userId: f.user.id } })} />
+                onPress={() => add.mutate({ groupId: id, input: { userId: f.user.id } }, { onSuccess: () => added(f.user.name) })} />
             ))}
           </View>
         </>
       ) : null}
       <Text variant="micro" color="textMuted">Add by email</Text>
       <Input testID="group-add-email" label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
-      <Input testID="group-add-name" label="Name (if they're new)" value={name} onChangeText={setName} />
+      <Input testID="group-add-name" label="Name" hint="Needed if they aren't on Splitwise yet." value={name} onChangeText={setName} />
       <Button testID="group-add-submit" label="Add member" variant="secondary" onPress={addEmail} disabled={!email.trim()} loading={add.isPending} />
       {err ? <Text testID="group-settings-error" color="danger">{errorMessage(err)}</Text> : null}
-      <Button testID="group-leave" label="Leave group" variant="ghost"
-        onPress={() => me && remove.mutate({ groupId: id, userId: me }, { onSuccess: () => router.replace("/groups") })} />
-      {group.deletedAt ? (
-        <Button testID="group-restore" label="Restore group" variant="secondary" onPress={() => restore.mutate(id)} />
-      ) : (
-        <Button testID="group-delete" label="Delete group" variant="danger" onPress={() => del.mutate(id, { onSuccess: () => router.replace("/groups") })} />
-      )}
+      <View style={{ height: 16 }} />
+      <Text variant="micro" color="danger">Danger zone</Text>
+      <Card style={{ padding: 8, gap: 4, borderColor: c.danger }}>
+        <Button testID="group-leave" label="Leave group" variant="ghost"
+          onPress={() => ask({ title: `Leave ${group.name}?`, message: "Your balance in this group must be zero.", confirmLabel: "Leave",
+            onConfirm: () => me && remove.mutate({ groupId: id, userId: me }, { onSuccess: () => { toast(`You left ${group.name}`); router.replace("/groups"); } }) })} />
+        {group.deletedAt ? (
+          <Button testID="group-restore" label="Restore group" variant="secondary" onPress={() => restore.mutate(id)} />
+        ) : (
+          <Button testID="group-delete" label="Delete group" variant="danger"
+            onPress={() => ask({ title: `Delete ${group.name}?`, message: "Everyone loses access. You can restore it from Activity.", confirmLabel: "Delete",
+              onConfirm: () => del.mutate(id, { onSuccess: () => { toast("Group deleted"); router.replace("/groups"); } }) })} />
+        )}
+      </Card>
+      {confirm}
     </Screen>
   );
 }

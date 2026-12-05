@@ -1,15 +1,17 @@
 "use client";
 // ?expense=<id> → right drawer: header, meta chips, paid/owed, receipt, comments, edit/delete/restore.
-import { useDeleteExpense, useDeleteReceipt, useGroups, useMe, useRestoreExpense, useUploadReceipt } from "@repo/api-client/react";
+import { useDeleteExpense, useGroups, useMe, useRestoreExpense } from "@repo/api-client/react";
 import type { Expense } from "@repo/validator/responses";
+import Link from "next/link";
 import { Pencil, RotateCcw, Trash2 } from "lucide-react";
 import { longDate } from "../lib/format";
+import { toastUndo } from "../lib/toast";
 import { useExpenseMaybe } from "../lib/queries";
 import { Avatar } from "./Avatar";
 import { CategoryTile, categoryLabel } from "./CategoryTile";
 import { Comments } from "./Comments";
 import { MoneyText } from "./MoneyText";
-import { ReceiptUploader } from "./ReceiptUploader";
+import { ReceiptPanel } from "./ReceiptPanel";
 import { ErrorState, Skeleton } from "./States";
 import { Button } from "./ui/button";
 import { Dialog } from "./ui/dialog";
@@ -17,7 +19,13 @@ import { Dialog } from "./ui/dialog";
 type Props = { expenseId: string; onClose: () => void; onEdit: (id: string) => void };
 
 function People({ title, e, field, meId }: { title: string; e: Expense; field: "paidMinor" | "owedMinor"; meId: string }) {
-  const rows = e.shares.filter((s) => BigInt(s[field]) > 0n);
+  // Payer first, then you, then alphabetical (audit #51).
+  const nameOf = (id: string) => e.users.find((u) => u.id === id)?.name ?? "";
+  const paid = (id: string) => BigInt(e.shares.find((s) => s.userId === id)?.paidMinor ?? "0") > 0n;
+  const rank = (id: string) => (paid(id) ? 0 : id === meId ? 1 : 2);
+  const rows = e.shares
+    .filter((s) => BigInt(s[field]) > 0n)
+    .sort((a, b) => rank(a.userId) - rank(b.userId) || nameOf(a.userId).localeCompare(nameOf(b.userId)));
   return (
     <section>
       <h3 className="micro mb-2 text-muted">{title}</h3>
@@ -43,8 +51,6 @@ export function ExpenseDrawer({ expenseId, onClose, onEdit }: Props) {
   const groups = useGroups().data;
   const del = useDeleteExpense();
   const restore = useRestoreExpense();
-  const upload = useUploadReceipt();
-  const removeReceipt = useDeleteReceipt();
   const e = q.data;
 
   let body = (
@@ -60,17 +66,20 @@ export function ExpenseDrawer({ expenseId, onClose, onEdit }: Props) {
     const group = groups?.find((g) => g.id === e.groupId);
     const deleted = e.deletedAt !== null;
     body = (
-      <div className="space-y-7 px-6 pb-8 pt-2">
+      <div className="space-y-7 px-6 pt-2">
         <header>
           <CategoryTile category={e.category} payment={e.isPayment} size={56} />
-          <h2 className="mt-4 font-serif text-[28px] leading-[34px] tracking-[-0.01em]">{e.description}</h2>
+          <h2 aria-hidden className="mt-4 font-serif text-[28px] leading-[34px] tracking-[-0.01em]">{e.description}</h2>
           <MoneyText minor={e.amountMinor} currency={e.currencyCode} className="mt-1 block font-serif text-[40px] leading-[44px] tracking-[-0.01em]" />
           <p className="mt-2 text-[13px] text-muted">
             Added by {author?.id === me.id ? "you" : (author?.name ?? "someone")} on {longDate(e.createdAt || e.date)}
           </p>
           <div className="mt-4 flex flex-wrap gap-2 text-[13px]">
-            {[longDate(e.date), group?.name ?? (e.groupId ? "Group" : "No group"), e.currencyCode, e.isPayment ? "Payment" : categoryLabel(e.category)].map((t) => (
-              <span key={t} className="rounded-full border border-border px-3 py-1 font-semibold text-muted">{t}</span>
+            {e.groupId && (
+              <Link href={`/groups/${e.groupId}`} className="rounded-full bg-bg-subtle px-3 py-1 font-semibold text-text underline-offset-2 hover:underline">{group?.name ?? "Group"}</Link>
+            )}
+            {[longDate(e.date), e.currencyCode, e.isPayment ? "Payment" : categoryLabel(e.category)].map((t) => (
+              <span key={t} className="rounded-full bg-bg-subtle px-3 py-1 text-muted">{t}</span>
             ))}
           </div>
         </header>
@@ -89,7 +98,7 @@ export function ExpenseDrawer({ expenseId, onClose, onEdit }: Props) {
                 <Pencil className="size-3.5" /> Edit
               </Button>
             )}
-            <Button variant="danger" size="sm" data-testid="expense-delete" loading={del.isPending} onClick={() => del.mutate(e.id)}>
+            <Button variant="danger" size="sm" data-testid="expense-delete" loading={del.isPending} onClick={() => del.mutate(e.id, { onSuccess: () => toastUndo("Expense deleted", () => restore.mutate(e.id)) })}>
               <Trash2 className="size-3.5" /> Delete
             </Button>
           </div>
@@ -99,20 +108,7 @@ export function ExpenseDrawer({ expenseId, onClose, onEdit }: Props) {
         <People title="Paid by" e={e} field="paidMinor" meId={me.id} />
         <People title={e.isPayment ? "Paid to" : "Owed by"} e={e} field="owedMinor" meId={me.id} />
 
-        <section>
-          <h3 className="micro mb-2 text-muted">Receipt</h3>
-          {e.receipt && (
-            <div className="mb-3">
-              <a href={e.receipt.url} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-md border border-border bg-bg-subtle">
-                {/* eslint-disable-next-line @next/next/no-img-element -- auth-checked API image, not optimisable */}
-                <img data-testid="receipt-image" src={e.receipt.url} alt={`Receipt for ${e.description}`} className="max-h-72 w-full object-contain" />
-              </a>
-              <button onClick={() => removeReceipt.mutate(e.id)} className="mt-1 text-[13px] text-danger hover:underline">Remove receipt</button>
-            </div>
-          )}
-          <ReceiptUploader busy={upload.isPending} label={e.receipt ? "Replace receipt" : "Add a receipt"} onFile={(file) => upload.mutate({ expenseId: e.id, file })} />
-          {upload.error && <p className="mt-1 text-[13px] text-danger">{upload.error.message}</p>}
-        </section>
+        <ReceiptPanel expenseId={e.id} description={e.description} receipt={e.receipt} />
 
         <Comments expenseId={e.id} meId={me.id} />
       </div>
@@ -120,7 +116,7 @@ export function ExpenseDrawer({ expenseId, onClose, onEdit }: Props) {
   }
 
   return (
-    <Dialog open onClose={onClose} kind="drawer" title="Expense" testId="expense-drawer" hideTitle={false}>
+    <Dialog open onClose={onClose} kind="drawer" title={e?.description ?? "Expense"} testId="expense-drawer" hideTitle>
       {body}
     </Dialog>
   );

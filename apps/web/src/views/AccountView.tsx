@@ -9,7 +9,8 @@ import { Avatar } from "../components/Avatar";
 import { Card, PageHeader, SectionLabel } from "../components/PageHeader";
 import { ListSkeleton } from "../components/States";
 import { Button } from "../components/ui/button";
-import { FormError, Input } from "../components/ui/field";
+import { FormError, Input, Select } from "../components/ui/field";
+import { toast } from "../lib/toast";
 import { Segmented } from "../components/ui/segmented";
 
 type Theme = "system" | "light" | "dark";
@@ -47,7 +48,7 @@ export function AccountView() {
   const signOut = () => logout.mutate(undefined, { onSettled: () => router.replace("/login") });
 
   return (
-    <div className="mx-auto max-w-2xl space-y-8">
+    <div className="max-w-[672px] space-y-8">
       <PageHeader title="Account" />
       <Card className="flex flex-wrap items-center gap-4 p-5">
         <Avatar user={u} size={56} />
@@ -66,7 +67,7 @@ export function AccountView() {
         ) : (
           <div className="flex gap-2">
             <Button size="sm" variant="ghost" onClick={() => setName(null)}>Cancel</Button>
-            <Button size="sm" data-testid="account-save-name" disabled={!name.trim()} loading={update.isPending} onClick={() => update.mutate({ name: name.trim() }, { onSuccess: () => setName(null) })}>Save</Button>
+            <Button size="sm" data-testid="account-save-name" disabled={!name.trim()} loading={update.isPending} onClick={() => update.mutate({ name: name.trim() }, { onSuccess: () => (setName(null), toast("Name updated")) })}>Save</Button>
           </div>
         )}
       </Card>
@@ -78,9 +79,9 @@ export function AccountView() {
           <label className={row}>
             <Coins className="size-5 text-muted" strokeWidth={1.75} />
             <span className="flex-1">Default currency</span>
-            <select data-testid="account-currency" value={u.defaultCurrency} onChange={(e) => update.mutate({ defaultCurrency: e.target.value })} className="h-9 rounded-full border border-border bg-surface px-3 text-[13px] font-semibold text-muted outline-none focus:ring-2 focus:ring-accent">
+            <Select pill data-testid="account-currency" aria-label="Default currency" value={u.defaultCurrency} onChange={(e) => update.mutate({ defaultCurrency: e.target.value }, { onSuccess: () => toast("Default currency updated") })}>
               {CURRENCIES.map((c) => <option key={c.code}>{c.code}</option>)}
-            </select>
+            </Select>
           </label>
           <div className={row}>
             <Palette className="size-5 text-muted" strokeWidth={1.75} />
@@ -97,12 +98,14 @@ export function AccountView() {
             <ExternalLink className="size-5 text-muted" strokeWidth={1.75} />
             <span className="flex-1">Open source on GitHub</span>
           </a>
-          <button data-testid="account-signout" onClick={signOut} disabled={logout.isPending} className={`${row} w-full text-left text-danger hover:bg-bg-subtle`}>
-            <LogOut className="size-5" strokeWidth={1.75} />
-            <span className="flex-1 font-semibold">Sign out</span>
-          </button>
         </Card>
       </section>
+
+      <Card>
+        <button data-testid="account-signout" onClick={signOut} disabled={logout.isPending} className="flex w-full items-center justify-center gap-2 rounded-lg px-4 py-3.5 font-semibold text-danger hover:bg-bg-subtle">
+          <LogOut className="size-5" strokeWidth={1.75} /> Sign out
+        </button>
+      </Card>
     </div>
   );
 }

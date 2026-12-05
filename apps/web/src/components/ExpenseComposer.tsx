@@ -4,15 +4,17 @@ import { CATEGORIES, CURRENCIES } from "@repo/core";
 import type { ExpenseInputBody } from "@repo/api-client";
 import type { Friend, Group, PublicUser, User } from "@repo/validator/responses";
 import { Calendar, ChevronDown, StickyNote } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { dateChipLabel, suggestCategory } from "../lib/composer";
+import { todayIso } from "../lib/format";
 import { buildExpense, type SplitForm } from "../lib/splitForm";
-import { cn } from "../lib/cn";
 import { CategoryTile } from "./CategoryTile";
+import { ComposerContext } from "./ComposerContext";
 import { PayerPicker } from "./PayerPicker";
 import { ReceiptUploader } from "./ReceiptUploader";
 import { SplitEditor } from "./SplitEditor";
 import { Button } from "./ui/button";
-import { FormError } from "./ui/field";
+import { FormError, Select, pillStyles } from "./ui/field";
 import { Chip } from "./ui/segmented";
 
 type Props = {
@@ -32,7 +34,6 @@ type Props = {
 };
 
 const CATEGORY_GROUPS = [...new Set(CATEGORIES.map((c) => c.group))];
-const pill = "h-9 rounded-full border border-border bg-surface px-3.5 text-[13px] font-semibold outline-none focus:ring-2 focus:ring-accent";
 
 export function ExpenseComposer(p: Props) {
   const { me } = p;
@@ -40,6 +41,8 @@ export function ExpenseComposer(p: Props) {
   const [friendIds, setFriendIds] = useState(p.initialFriendIds);
   const [notesOpen, setNotesOpen] = useState(Boolean(p.initial.details));
   const [receipt, setReceipt] = useState<File | null>(null);
+  const [categoryPicked, setCategoryPicked] = useState(p.initial.category !== "general");
+  const dateRef = useRef<HTMLInputElement>(null);
   const meUser: PublicUser = { id: me.id, name: me.name, email: me.email, status: me.status };
 
   const members = useMemo(() => {
@@ -59,15 +62,20 @@ export function ExpenseComposer(p: Props) {
   const toggleFriend = (id: string) => {
     const on = friendIds.includes(id);
     setFriendIds(on ? friendIds.filter((x) => x !== id) : [...friendIds, id]);
-    setForm({
-      ...form,
-      participantIds: on ? form.participantIds.filter((x) => x !== id) : [...form.participantIds, id],
-      payerIds: form.payerIds.length > 1 ? form.payerIds.filter((x) => x !== id).concat(on ? [] : [id]) : form.payerIds[0] === id ? [me.id] : form.payerIds,
-    });
+    setForm((f) => ({
+      ...f,
+      participantIds: on ? f.participantIds.filter((x) => x !== id) : [...f.participantIds, id],
+      payerIds: f.payerIds.length > 1 ? f.payerIds.filter((x) => x !== id).concat(on ? [] : [id]) : f.payerIds[0] === id ? [me.id] : f.payerIds,
+    }));
   };
 
   const result = buildExpense(form);
   const set = <K extends keyof SplitForm>(k: K, v: SplitForm[K]) => setForm({ ...form, [k]: v });
+  const describe = (description: string) => {
+    const guess = categoryPicked ? null : suggestCategory(description);
+    setForm({ ...form, description, ...(categoryPicked ? {} : { category: guess ?? "general" }) });
+  };
+  const lockedLabel = form.groupId ? (p.groups.find((g) => g.id === form.groupId)?.name ?? "Group") : members.filter((m) => m.id !== me.id).map((m) => m.name).join(", ") || "friends";
 
   return (
     <form
@@ -78,31 +86,14 @@ export function ExpenseComposer(p: Props) {
       }}
     >
       <div className="space-y-5 px-6 pb-6 pt-2">
-        <div className="flex flex-wrap items-center gap-2 text-[14px]">
-          <span className="text-muted">With you and</span>
-          {!p.lockContext ? (
-            <select data-testid="expense-group" aria-label="Group" value={form.groupId ?? ""} onChange={(e) => switchGroup(e.target.value || null)} className={pill}>
-              <option value="">No group</option>
-              {p.groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-            </select>
-          ) : (
-            <span className="rounded-full bg-bg-subtle px-3 py-1.5 text-[13px] font-semibold">
-              {form.groupId ? (p.groups.find((g) => g.id === form.groupId)?.name ?? "Group") : members.filter((m) => m.id !== me.id).map((m) => m.name).join(", ") || "friends"}
-            </span>
-          )}
-          {!form.groupId && !p.lockContext &&
-            p.friends.map((f) => (
-              <Chip key={f.user.id} active={friendIds.includes(f.user.id)} onClick={() => toggleFriend(f.user.id)} data-testid={`expense-friend-${f.user.id}`}>
-                {f.user.name}
-              </Chip>
-            ))}
-        </div>
+        <ComposerContext groups={p.groups} friends={p.friends} groupId={form.groupId} friendIds={friendIds} locked={Boolean(p.lockContext)} lockedLabel={lockedLabel} onGroup={switchGroup} onToggleFriend={toggleFriend} />
 
         <div className="rounded-xl border border-border bg-surface p-5 shadow-2">
           <div className="flex items-center gap-3">
-            <label className="relative cursor-pointer" title="Category">
+            <label className="group relative cursor-pointer rounded-md transition hover:ring-2 hover:ring-border-strong" title="Category">
               <CategoryTile category={form.category} size={56} />
-              <select aria-label="Category" data-testid="expense-category" value={form.category} onChange={(e) => set("category", e.target.value)} className="absolute inset-0 cursor-pointer opacity-0">
+              <span aria-hidden className="absolute -bottom-1 -right-1 inline-flex size-5 items-center justify-center rounded-full border-2 border-surface bg-ink text-on-ink"><ChevronDown className="size-3" /></span>
+              <select aria-label="Category" data-testid="expense-category" value={form.category} onChange={(e) => (setCategoryPicked(true), set("category", e.target.value))} className="absolute inset-0 cursor-pointer opacity-0">
                 {CATEGORY_GROUPS.map((g) => (
                   <optgroup key={g} label={g}>
                     {CATEGORIES.filter((c) => c.group === g).map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
@@ -116,19 +107,16 @@ export function ExpenseComposer(p: Props) {
               data-autofocus
               value={form.description}
               maxLength={140}
-              onChange={(e) => set("description", e.target.value)}
+              onChange={(e) => describe(e.target.value)}
               placeholder="What was it for?"
               aria-label="Description"
-              className="min-w-0 flex-1 bg-transparent text-[20px] font-semibold tracking-[-0.01em] outline-none placeholder:font-normal placeholder:text-faint"
+              className="min-w-0 flex-1 bg-transparent text-[20px] font-semibold tracking-[-0.01em] outline-none placeholder:font-normal placeholder:text-muted"
             />
           </div>
           <div className="mt-4 flex items-center gap-3 border-t border-border pt-4">
-            <span className="relative">
-              <select data-testid="expense-currency" aria-label="Currency" value={form.currencyCode} onChange={(e) => set("currencyCode", e.target.value)} className={cn(pill, "appearance-none pr-8")}>
-                {CURRENCIES.map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-2.5 top-2.5 size-4 text-muted" />
-            </span>
+            <Select pill data-testid="expense-currency" aria-label="Currency" value={form.currencyCode} onChange={(e) => set("currencyCode", e.target.value)}>
+              {CURRENCIES.map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}
+            </Select>
             <input
               data-testid="expense-amount"
               inputMode="decimal"
@@ -136,15 +124,19 @@ export function ExpenseComposer(p: Props) {
               onChange={(e) => set("amount", e.target.value.replace(/,/g, ""))}
               placeholder="0.00"
               aria-label="Amount"
-              className="min-w-0 flex-1 bg-transparent font-serif text-[40px] leading-[44px] tracking-[-0.01em] tabular-nums outline-none placeholder:text-faint"
+              className="min-w-0 flex-1 bg-transparent font-serif text-[40px] leading-[44px] tracking-[-0.01em] tabular-nums outline-none placeholder:text-muted"
             />
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <label className={cn(pill, "inline-flex items-center gap-1.5")}>
+          {/* Readable chip label; the native date input sits invisibly on top so a tap opens the picker (audit #49). */}
+          <label className={`${pillStyles} hit relative inline-flex cursor-pointer items-center gap-1.5`}>
             <Calendar className="size-4 text-muted" />
-            <input type="date" data-testid="expense-date" aria-label="Date" value={form.date} onChange={(e) => e.target.value && set("date", e.target.value)} className="bg-transparent outline-none" />
+            {dateChipLabel(form.date, todayIso())}
+            <input ref={dateRef} type="date" data-testid="expense-date" aria-label="Date" value={form.date}
+              onClick={() => dateRef.current?.showPicker?.()} onChange={(e) => e.target.value && set("date", e.target.value)}
+              className="absolute inset-0 cursor-pointer opacity-0" />
           </label>
           <Chip active={notesOpen} onClick={() => setNotesOpen(!notesOpen)} data-testid="expense-notes-toggle">
             <StickyNote className="size-4" /> Notes
@@ -166,9 +158,9 @@ export function ExpenseComposer(p: Props) {
         <ReceiptUploader compact onFile={setReceipt} fileName={receipt?.name} label="Attach a receipt (optional)" />
       </div>
 
-      <div className="glass sticky bottom-0 mt-auto flex items-center justify-end gap-2 border-t border-border px-6 py-4">
+      <div className="sticky bottom-0 mt-auto flex flex-wrap items-center justify-end gap-2 border-t border-border bg-surface px-6 py-4">
         <div className="mr-auto min-w-0">
-          <FormError>{p.serverError}</FormError>
+          {p.serverError ? <FormError>{p.serverError}</FormError> : !result.ok && <p data-testid="expense-save-hint" className="text-[13px] text-muted">{result.error}</p>}
         </div>
         <Button variant="ghost" onClick={p.onCancel}>Cancel</Button>
         <Button type="submit" data-testid="expense-save" disabled={!result.ok} loading={p.saving} arrow>

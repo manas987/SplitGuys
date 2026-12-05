@@ -1,6 +1,7 @@
 import { CATEGORIES } from "@repo/core";
 import { ArrowRightLeft, Car, Film, HeartPulse, House, Receipt, Utensils, Zap, type LucideIcon } from "lucide-react";
 import { cn } from "../lib/cn";
+import { tint as tintStyle } from "./Avatar";
 
 const BY_GROUP: Record<string, [LucideIcon, string]> = {
   Entertainment: [Film, "#F1E1EC"],
@@ -18,8 +19,8 @@ export function CategoryTile({ category, payment, size = 40, className }: { cate
   const [Icon, tint] = payment ? [ArrowRightLeft, "#DDEFEA"] : (BY_GROUP[groupOf.get(category) ?? ""] ?? BY_GROUP.Uncategorized!);
   return (
     <span
-      className={cn("inline-flex shrink-0 items-center justify-center rounded-md text-[#141413]", size === 56 ? "size-14" : "size-10", className)}
-      style={{ background: tint }}
+      className={cn("tinted inline-flex shrink-0 items-center justify-center rounded-md", size === 56 ? "size-14" : "size-10", className)}
+      style={tintStyle(tint)}
     >
       <Icon className={size === 56 ? "size-6" : "size-[18px]"} strokeWidth={1.75} />
     </span>

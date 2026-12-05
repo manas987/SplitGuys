@@ -1,19 +1,22 @@
 import { router, Tabs } from "expo-router";
 import { Activity, House, Plus, User, Users } from "lucide-react-native";
 import { Pressable, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { fonts, radius, useColors } from "@/ui/theme";
 
 // Floating pill tab bar per design-system §3: Home, Groups, [+ FAB], Activity, Account.
 export default function TabsLayout() {
   const c = useColors();
+  const insets = useSafeAreaInsets();
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: c.text,
         tabBarInactiveTintColor: c.textMuted,
-        tabBarLabelStyle: { fontFamily: fonts.sansSemi, fontSize: 11 },
-        tabBarStyle: [styles.bar, { backgroundColor: c.surface, borderColor: c.border }],
+        tabBarLabelStyle: { fontFamily: fonts.sansSemi, fontSize: 12 },
+        // 12 above the gesture bar / home indicator, not above the screen edge.
+        tabBarStyle: [styles.bar, { bottom: 12 + insets.bottom, backgroundColor: c.surface, borderColor: c.border }],
         sceneStyle: { backgroundColor: c.bg },
       }}
     >
@@ -41,8 +44,8 @@ export default function TabsLayout() {
 
 const styles = StyleSheet.create({
   bar: {
-    position: "absolute", left: 16, right: 16, bottom: 12, height: 64, borderRadius: radius.full,
-    borderWidth: 1, borderTopWidth: 1, paddingBottom: 0, marginHorizontal: 16, elevation: 4,
+    position: "absolute", height: 64, marginHorizontal: 16, borderRadius: radius.full,
+    borderWidth: 1, borderTopWidth: 1, paddingBottom: 0, elevation: 4,
     shadowColor: "#141413", shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: 4 },
   },
   fabSlot: { flex: 1, alignItems: "center", justifyContent: "center" },

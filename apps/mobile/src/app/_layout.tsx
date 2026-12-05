@@ -1,4 +1,5 @@
 import { InstrumentSerif_400Regular } from "@expo-google-fonts/instrument-serif/400Regular";
+import { InstrumentSerif_400Regular_Italic } from "@expo-google-fonts/instrument-serif/400Regular_Italic";
 import { Inter_400Regular } from "@expo-google-fonts/inter/400Regular";
 import { Inter_600SemiBold } from "@expo-google-fonts/inter/600SemiBold";
 import { ApiProvider } from "@repo/api-client/react";
@@ -11,6 +12,7 @@ import { type ReactNode, useEffect, useMemo } from "react";
 import { makeApi } from "@/state/api";
 import { AuthProvider, useAuth } from "@/state/AuthProvider";
 import { queryClient } from "@/state/queryClient";
+import { ToastHost } from "@/ui/Toast";
 import { useColors } from "@/ui/theme";
 
 SplashScreen.preventAutoHideAsync();
@@ -24,7 +26,7 @@ const MODALS = ["expenses/new", "settle"];
 function RootStack() {
   const { status } = useAuth();
   const c = useColors();
-  const [fontsLoaded, fontError] = useFonts({ InstrumentSerif_400Regular, Inter_400Regular, Inter_600SemiBold });
+  const [fontsLoaded, fontError] = useFonts({ InstrumentSerif_400Regular, InstrumentSerif_400Regular_Italic, Inter_400Regular, Inter_600SemiBold });
   const ready = status !== "loading" && (fontsLoaded || !!fontError);
 
   useEffect(() => {
@@ -44,6 +46,7 @@ function RootStack() {
           <Stack.Screen name="(auth)" />
         </Stack.Protected>
       </Stack>
+      <ToastHost />
     </>
   );
 }

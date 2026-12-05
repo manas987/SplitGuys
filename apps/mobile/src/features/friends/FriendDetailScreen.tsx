@@ -1,10 +1,12 @@
 import { useExpenses, useFriend, useMe, useRemoveFriend } from "@repo/api-client/react";
 import { router, useLocalSearchParams } from "expo-router";
-import { FlatList, View } from "react-native";
+import { UserMinus } from "lucide-react-native";
+import { ActivityIndicator, FlatList, RefreshControl, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ExpenseRow } from "@/features/expenses/ExpenseRow";
 import { balanceWords, errorMessage, nonZero } from "@/features/format";
-import { Avatar, Button, Card, Empty, ErrorState, Header, ListRow, Loading, Text, space, useColors } from "@/ui";
+import { BalancePill } from "@/features/shared/BalanceTrail";
+import { Avatar, Button, Card, Empty, ErrorState, Header, IconButton, ListRow, Loading, Text, space, toast, useColors, useConfirm } from "@/ui";
 
 export function FriendDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -13,25 +15,46 @@ export function FriendDetailScreen() {
   const f = useFriend(id);
   const ex = useExpenses({ friendId: id });
   const remove = useRemoveFriend();
-  if (f.isPending) return <Loading />;
-  if (f.error) return <SafeAreaView style={{ flex: 1 }}><ErrorState message={errorMessage(f.error)!} onRetry={f.refetch} /></SafeAreaView>;
-  const { user, balances, groups } = f.data;
+  const [confirm, ask] = useConfirm();
+  const user = f.data?.user;
+
+  // Fixed header: never scrolls under the status bar; destructive action lives here, not at the end of the feed.
+  const top = (
+    <View style={{ paddingHorizontal: space.xl, paddingBottom: space.sm }}>
+      <Header right={user ? (
+        <IconButton testID="friend-remove" label="Remove friend" onPress={() => ask({
+          title: `Remove ${user.name}?`, message: "Shared expenses stay. You can add them again later.", confirmLabel: "Remove",
+          onConfirm: () => remove.mutate(id, { onSuccess: () => { toast(`${user.name} removed`); router.back(); } }),
+        })}><UserMinus color={c.danger} size={20} /></IconButton>
+      ) : null} />
+    </View>
+  );
+
+  if (f.isPending || f.error) {
+    return (
+      <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={["top"]}>
+        {top}
+        {f.error ? <ErrorState message={errorMessage(f.error)!} onRetry={f.refetch} /> : <View style={{ paddingHorizontal: 4 }}><Loading /></View>}
+      </SafeAreaView>
+    );
+  }
+  const { balances, groups } = f.data;
   const nz = nonZero(balances);
   const items = ex.data?.pages.flatMap((p) => p.items) ?? [];
 
   const head = (
-    <View style={{ padding: space.xl, gap: space.lg }}>
-      <Header title="" />
+    <View style={{ paddingHorizontal: space.xl - 4, paddingBottom: space.sm, gap: space.lg }}>
       <View style={{ alignItems: "center", gap: 8 }}>
-        <Avatar id={user.id} name={user.name} size={88} />
-        <Text variant="title1" testID="friend-name">{user.name}</Text>
-        <Text variant="caption" color="textMuted">{user.email}{user.status === "invited" ? " · invited" : ""}</Text>
-        {nz.map((m) => (
-          <Text key={m.currencyCode} testID={`friend-balance-${m.currencyCode}`} variant="title3" color={BigInt(m.amountMinor) > 0n ? "owed" : "owe"}>
-            {balanceWords(m).replace("you are owed", `${user.name} owes you`).replace("you owe", `you owe ${user.name}`)}
-          </Text>
-        ))}
-        {!nz.length ? <Text color="settled" testID="friend-balance">settled up</Text> : null}
+        <Avatar id={user!.id} name={user!.name} size={88} />
+        <Text variant="title1" testID="friend-name">{user!.name}</Text>
+        <Text variant="caption" color="textMuted">{user!.email}{user!.status === "invited" ? " · invited" : ""}</Text>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 6 }}>
+          {nz.map((m) => (
+            <BalancePill key={m.currencyCode} m={m} testID={`friend-balance-${m.currencyCode}`}
+              text={balanceWords(m).replace("you are owed", `${user!.name} owes you`).replace("you owe", `you owe ${user!.name}`)} />
+          ))}
+        </View>
+        {!nz.length ? <Text color="settled" testID="friend-balance">All settled up</Text> : null}
       </View>
       <View style={{ flexDirection: "row", gap: 8 }}>
         <View style={{ flex: 1 }}><Button testID="friend-settle" label="Settle up" variant="secondary" disabled={!nz.length}
@@ -39,6 +62,7 @@ export function FriendDetailScreen() {
         <View style={{ flex: 1 }}><Button testID="friend-add-expense" label="Add expense"
           onPress={() => router.push({ pathname: "/expenses/new", params: { friendId: id } })} /></View>
       </View>
+      {remove.error ? <Text color="danger" testID="friend-remove-error">{errorMessage(remove.error)}</Text> : null}
       {groups.length ? (
         <Card>
           {groups.map((g) => (
@@ -48,26 +72,26 @@ export function FriendDetailScreen() {
           ))}
         </Card>
       ) : null}
-      <Text variant="micro" color="textMuted">Shared expenses</Text>
+      <Text variant="micro" color="textMuted" style={{ paddingHorizontal: 4 }}>Shared expenses</Text>
     </View>
   );
 
   return (
-    <FlatList
-      testID="friend-detail-screen"
-      style={{ backgroundColor: c.bg }}
-      data={items}
-      keyExtractor={(e) => e.id}
-      ListHeaderComponent={head}
-      renderItem={({ item }) => <ExpenseRow e={item} me={me} />}
-      onEndReached={() => ex.hasNextPage && !ex.isFetchingNextPage && ex.fetchNextPage()}
-      ListEmptyComponent={ex.isPending ? <Loading /> : <Empty text="No shared expenses." />}
-      ListFooterComponent={
-        <View style={{ padding: space.xl }}>
-          {remove.error ? <Text color="danger" testID="friend-remove-error">{errorMessage(remove.error)}</Text> : null}
-          <Button testID="friend-remove" label="Remove friend" variant="danger" onPress={() => remove.mutate(id, { onSuccess: () => router.back() })} />
-        </View>
-      }
-    />
+    <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={["top"]}>
+      {top}
+      <FlatList
+        testID="friend-detail-screen"
+        data={items}
+        keyExtractor={(e) => e.id}
+        ListHeaderComponent={head}
+        contentContainerStyle={{ paddingHorizontal: 4 }}
+        refreshControl={<RefreshControl refreshing={f.isRefetching || ex.isRefetching} onRefresh={() => { void f.refetch(); void ex.refetch(); }} tintColor={c.textMuted} />}
+        renderItem={({ item }) => <ExpenseRow e={item} me={me} />}
+        onEndReached={() => ex.hasNextPage && !ex.isFetchingNextPage && ex.fetchNextPage()}
+        ListEmptyComponent={ex.isPending ? <Loading /> : <Empty text="No shared expenses yet." action={{ testID: "friend-empty-add", label: "Add an expense", onPress: () => router.push({ pathname: "/expenses/new", params: { friendId: id } }) }} />}
+        ListFooterComponent={ex.isFetchingNextPage ? <ActivityIndicator color={c.textMuted} style={{ padding: 16 }} /> : <View style={{ height: 48 }} />}
+      />
+      {confirm}
+    </SafeAreaView>
   );
 }

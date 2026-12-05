@@ -1,7 +1,8 @@
 "use client";
-// Group cards with avatar stacks + balance badges; All / Outstanding / Settled chips; New group dialog.
+// Group cards with avatar stacks + balance badges; All / Outstanding / Settled chips; New group dialog (?new=1 opens it).
 import { useGroups } from "@repo/api-client/react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { AvatarStack, GroupTile } from "../components/Avatar";
@@ -9,7 +10,7 @@ import { BalanceBadge } from "../components/BalanceBadge";
 import { EmptyState } from "../components/EmptyState";
 import { NewGroupDialog } from "../components/NewGroupDialog";
 import { PageHeader } from "../components/PageHeader";
-import { ErrorState, Skeleton } from "../components/States";
+import { CardSkeleton, ErrorState } from "../components/States";
 import { Button } from "../components/ui/button";
 import { Chip } from "../components/ui/segmented";
 
@@ -17,25 +18,28 @@ type Filter = "all" | "outstanding" | "settled";
 
 export function GroupsView() {
   const q = useGroups();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(useSearchParams().get("new") === "1");
   const [filter, setFilter] = useState<Filter>("all");
   const outstanding = (b: { amountMinor: string }[]) => b.some((x) => x.amountMinor !== "0");
   const groups = (q.data ?? []).filter((g) => filter === "all" || (filter === "outstanding") === outstanding(g.myBalances));
+  const empty = q.data?.length === 0;
 
   return (
     <>
-      <PageHeader title="Groups" actions={<Button data-testid="new-group-button" onClick={() => setOpen(true)}><Plus className="size-4" /> New group</Button>} />
-      <div className="mb-5 flex gap-2">
-        {(["all", "outstanding", "settled"] as const).map((f) => (
-          <Chip key={f} active={filter === f} onClick={() => setFilter(f)} data-testid={`groups-filter-${f}`} className="capitalize">{f}</Chip>
-        ))}
-      </div>
+      <PageHeader title="Groups" actions={!empty && <Button data-testid="new-group-button" onClick={() => setOpen(true)}><Plus className="size-4" /> New group</Button>} />
+      {!empty && (
+        <div className="no-scrollbar -mx-5 mb-5 flex gap-2 overflow-x-auto px-5 md:mx-0 md:px-0">
+          {(["all", "outstanding", "settled"] as const).map((f) => (
+            <Chip key={f} active={filter === f} onClick={() => setFilter(f)} data-testid={`groups-filter-${f}`} className="capitalize">{f}</Chip>
+          ))}
+        </div>
+      )}
       {q.isPending ? (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-36 rounded-lg" />)}</div>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map((i) => <CardSkeleton key={i} className="h-36" />)}</div>
       ) : q.error ? (
         <ErrorState error={q.error} onRetry={() => q.refetch()} />
-      ) : q.data.length === 0 ? (
-        <EmptyState title="Start a group." body="Trips, flats, couples — keep shared costs in one calm place." action={<Button onClick={() => setOpen(true)} arrow>Start a group</Button>} />
+      ) : empty ? (
+        <EmptyState title="Start a group." body="Trips, flats, couples — keep shared costs in one calm place." action={<Button data-testid="new-group-button" onClick={() => setOpen(true)} arrow>Start a group</Button>} />
       ) : groups.length === 0 ? (
         <p className="rounded-lg border border-border bg-surface px-6 py-10 text-center text-muted">No {filter} groups.</p>
       ) : (
@@ -50,9 +54,9 @@ export function GroupsView() {
                     <p className="text-[13px] capitalize text-muted">{g.type} · {g.members.length} {g.members.length === 1 ? "member" : "members"}</p>
                   </div>
                 </div>
-                <div className="mt-auto flex items-end justify-between gap-3">
+                <div className="mt-auto flex items-center justify-between gap-3">
+                  <BalanceBadge balances={g.myBalances} className="min-w-0 justify-start" />
                   <AvatarStack users={g.members} size={32} />
-                  <BalanceBadge balances={g.myBalances} />
                 </div>
               </Link>
             </li>

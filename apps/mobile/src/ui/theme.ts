@@ -4,25 +4,29 @@ import { useColorScheme } from "react-native";
 const light = {
   bg: "#F7F5F0", bgSubtle: "#EFECE5", surface: "#FFFFFF", surfaceRaised: "#FFFFFF",
   border: "#E4E0D7", borderStrong: "#CFCAC0",
-  text: "#141413", textMuted: "#6B675F", textFaint: "#9C978D",
+  text: "#141413", textMuted: "#6B675F", textFaint: "#767167",
   ink: "#141413", onInk: "#FFFFFF",
-  owed: "#1F8A5B", owedBg: "#E3F3EA", owe: "#E0592A", oweBg: "#FCEAE1", settled: "#6B675F",
+  owed: "#17784D", owedBg: "#E3F3EA", owe: "#BA3E0B", oweBg: "#FCEAE1", settled: "#6B675F",
   accent: "#2F5BEA", danger: "#C8322B", warningBg: "#FFF4D6",
 };
 export type Colors = typeof light;
 const dark: Colors = {
   bg: "#0C0C0B", bgSubtle: "#141413", surface: "#1A1A18", surfaceRaised: "#22221F",
   border: "#2A2A27", borderStrong: "#3A3A36",
-  text: "#F3F0E8", textMuted: "#A39F96", textFaint: "#6E6A63",
+  text: "#F3F0E8", textMuted: "#A39F96", textFaint: "#8A857C",
   ink: "#F3F0E8", onInk: "#141413",
   owed: "#4CC38A", owedBg: "#12301F", owe: "#FF7A4D", oweBg: "#3A1C10", settled: "#A39F96",
   accent: "#6E8BFF", danger: "#FF6B62", warningBg: "#3A2E0E",
 };
 
+// Text-safe owe/owed (≥4.5:1 on paper and their -Bg fills, audit #9). Avatars keep the light pastels in both modes.
 export const pastels = ["#E8EEDB", "#F6E3D3", "#E1E7F5", "#F1E1EC", "#EFE8D2", "#DDEFEA"];
+// Same hues, ~18% on dark surface: covers and category tiles in dark mode.
+const pastelsDark = ["#2A3123", "#3A2C22", "#232A3A", "#352632", "#34301F", "#20332F"];
 
 export const fonts = {
   serif: "InstrumentSerif_400Regular",
+  serifItalic: "InstrumentSerif_400Regular_Italic",
   sans: "Inter_400Regular",
   sansSemi: "Inter_600SemiBold",
 };
@@ -44,4 +48,8 @@ export const radius = { sm: 8, md: 12, lg: 20, xl: 28, full: 9999 };
 
 export function useColors(): Colors {
   return useColorScheme() === "dark" ? dark : light;
+}
+
+export function usePastels(): string[] {
+  return useColorScheme() === "dark" ? pastelsDark : pastels;
 }

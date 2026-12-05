@@ -2,9 +2,9 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { Text } from "./Text";
 import { radius, useColors } from "./theme";
 
-type Props<T extends string> = { options: { value: T; label: string }[]; value: T; onChange: (v: T) => void; testID: string };
+type Props<T extends string> = { options: { value: T; label: string; a11y?: string }[]; value: T; onChange: (v: T) => void; testID: string };
 
-// testIDs: `${testID}-${value}` per option.
+// testIDs: `${testID}-${value}` per option. Selected pill = raised surface + hairline so it reads in dark mode.
 export function Segmented<T extends string>({ options, value, onChange, testID }: Props<T>) {
   const c = useColors();
   return (
@@ -16,11 +16,12 @@ export function Segmented<T extends string>({ options, value, onChange, testID }
             key={o.value}
             testID={`${testID}-${o.value}`}
             accessibilityRole="tab"
+            accessibilityLabel={o.a11y ?? o.label}
             accessibilityState={{ selected: on }}
             onPress={() => onChange(o.value)}
-            style={[styles.item, on && { backgroundColor: c.surface }]}
+            style={[styles.item, { borderColor: on ? c.borderStrong : "transparent" }, on && { backgroundColor: c.surfaceRaised }]}
           >
-            <Text variant="caption" color={on ? "text" : "textMuted"} style={{ fontWeight: "600" }}>{o.label}</Text>
+            <Text variant="caption" color={on ? "text" : "textMuted"} style={{ fontWeight: "600" }} numberOfLines={1}>{o.label}</Text>
           </Pressable>
         );
       })}
@@ -30,5 +31,5 @@ export function Segmented<T extends string>({ options, value, onChange, testID }
 
 const styles = StyleSheet.create({
   wrap: { flexDirection: "row", borderRadius: radius.full, padding: 4 },
-  item: { flex: 1, alignItems: "center", justifyContent: "center", height: 36, borderRadius: radius.full },
+  item: { flex: 1, alignItems: "center", justifyContent: "center", height: 36, borderRadius: radius.full, borderWidth: 1 },
 });

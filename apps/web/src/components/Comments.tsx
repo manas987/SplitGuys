@@ -5,6 +5,7 @@ import { ArrowUp, X } from "lucide-react";
 import { useState } from "react";
 import { relativeTime } from "../lib/format";
 import { cn } from "../lib/cn";
+import { toast } from "../lib/toast";
 import { Avatar } from "./Avatar";
 
 export function Comments({ expenseId, meId }: { expenseId: string; meId: string }) {
@@ -16,26 +17,26 @@ export function Comments({ expenseId, meId }: { expenseId: string; meId: string 
   const submit = () => {
     const content = text.trim();
     if (!content) return;
-    create.mutate({ expenseId, input: { content } }, { onSuccess: () => setText("") });
+    create.mutate({ expenseId, input: { content } }, { onSuccess: () => (setText(""), toast("Comment posted")) });
   };
 
   return (
     <section>
       <h3 className="micro mb-3 text-muted">Comments</h3>
-      {isLoading && <p className="text-[13px] text-faint">Loading…</p>}
-      {data?.length === 0 && <p className="text-[13px] text-faint">No comments yet.</p>}
+      {isLoading && <p className="text-[13px] text-muted">Loading…</p>}
+      {data?.length === 0 && <p className="text-[13px] text-muted">No comments yet.</p>}
       <ul className="space-y-3">
         {data?.map((c) => {
           if (c.kind === "system")
             return (
-              <li key={c.id} data-testid="comment-item" className="text-center text-[12px] text-faint">
+              <li key={c.id} data-testid="comment-item" className="text-center text-[12px] text-muted">
                 {c.content} · {relativeTime(c.createdAt)}
               </li>
             );
           const mine = c.user?.id === meId;
           return (
             <li key={c.id} data-testid="comment-item" className={cn("group flex items-end gap-2", mine && "flex-row-reverse")}>
-              {c.user && <Avatar user={c.user} size={24} />}
+              {c.user && !mine && <Avatar user={c.user} size={24} />}
               <div className={cn("max-w-[78%] rounded-[18px] px-3.5 py-2", mine ? "rounded-br-sm bg-ink text-on-ink" : "rounded-bl-sm bg-bg-subtle")}>
                 <p className={cn("text-[11px] font-semibold", mine ? "opacity-70" : "text-muted")}>
                   {mine ? "You" : c.user?.name} · {relativeTime(c.createdAt)}
@@ -43,7 +44,7 @@ export function Comments({ expenseId, meId }: { expenseId: string; meId: string 
                 <p className="whitespace-pre-wrap break-words text-[14px] leading-5">{c.content}</p>
               </div>
               {mine && (
-                <button aria-label="Delete comment" onClick={() => remove.mutate(c.id)} className="invisible rounded-full p-1 text-faint hover:text-danger group-hover:visible">
+                <button aria-label="Delete comment" onClick={() => remove.mutate(c.id)} className="invisible rounded-full p-1 text-muted hover:text-danger group-hover:visible group-focus-within:visible focus:visible">
                   <X className="size-3.5" />
                 </button>
               )}
@@ -53,26 +54,28 @@ export function Comments({ expenseId, meId }: { expenseId: string; meId: string 
       </ul>
       <form
         onSubmit={(e) => (e.preventDefault(), submit())}
-        className="mt-4 flex items-center gap-2 rounded-full border border-border bg-surface p-1.5 pl-4 shadow-1 focus-within:ring-2 focus-within:ring-accent"
+        className="sticky bottom-0 -mx-6 mt-4 border-t border-border bg-surface px-6 pb-[max(16px,env(safe-area-inset-bottom))] pt-3"
       >
-        <input
-          data-testid="comment-input"
-          value={text}
-          maxLength={1000}
-          onChange={(e) => setText(e.target.value)}
-          placeholder="Add a comment…"
-          aria-label="Add a comment"
-          className="min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-faint"
-        />
-        <button
-          data-testid="comment-submit"
-          type="submit"
-          aria-label="Post comment"
-          disabled={!text.trim() || create.isPending}
-          className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-accent text-white transition disabled:opacity-40"
-        >
-          <ArrowUp className="size-4" />
-        </button>
+        <div className="flex items-center gap-2 rounded-full border border-border bg-surface p-1 pl-4 shadow-1 focus-within:ring-2 focus-within:ring-accent">
+          <input
+            data-testid="comment-input"
+            value={text}
+            maxLength={1000}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="Add a comment…"
+            aria-label="Add a comment"
+            className="min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-muted"
+          />
+          <button
+            data-testid="comment-submit"
+            type="submit"
+            aria-label="Post comment"
+            disabled={!text.trim() || create.isPending}
+            className="hit inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-ink text-on-ink transition disabled:bg-bg-subtle disabled:text-muted"
+          >
+            <ArrowUp className="size-4" />
+          </button>
+        </div>
       </form>
     </section>
   );

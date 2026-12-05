@@ -26,3 +26,7 @@ export function paymentBody(
   if (minor <= 0n) return { ok: false, error: "Enter a valid amount" };
   return { ok: true, body: { groupId, fromUserId: d.fromUserId, toUserId: d.toUserId, amountMinor: String(minor), currencyCode: d.currencyCode, date } };
 }
+
+/** The debt a deep link (group balances row) asked for, if it is still outstanding. */
+export const pickDebt = (debts: Debt[], p: { from?: string; to?: string; currency?: string }): Debt | null =>
+  debts.find((d) => d.fromUserId === p.from && d.toUserId === p.to && d.currencyCode === p.currency) ?? null;

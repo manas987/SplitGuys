@@ -1,13 +1,15 @@
 import type { PublicUser } from "@repo/api-client";
-import { parseMoney, splitEqual } from "@repo/core";
-import { View } from "react-native";
-import { Chip, Input, Segmented, Sheet, Text } from "@/ui";
+import { Check } from "lucide-react-native";
+import { Pressable, View } from "react-native";
+import { Avatar, Input, Segmented, Sheet, Text, radius, useColors } from "@/ui";
 import { amountText } from "@/ui/amountFormat";
+import { splitPreview, switchSplit } from "./formState";
 import { leftover, type ExpenseForm, type SplitType } from "./splitForm";
 
-const MODES: { value: SplitType; label: string }[] = [
-  { value: "equal", label: "=" }, { value: "exact", label: "1.23" }, { value: "percent", label: "%" },
-  { value: "shares", label: "shares" }, { value: "adjustment", label: "+/−" },
+const MODES: { value: SplitType; label: string; a11y: string }[] = [
+  { value: "equal", label: "Equal", a11y: "Split equally" }, { value: "exact", label: "Exact", a11y: "Split by exact amounts" },
+  { value: "percent", label: "%", a11y: "Split by percentage" }, { value: "shares", label: "Shares", a11y: "Split by shares" },
+  { value: "adjustment", label: "Adjust", a11y: "Split equally with adjustments" },
 ];
 export const SPLIT_LABEL: Record<SplitType, string> = {
   equal: "Split equally", exact: "Split by amounts", percent: "Split by %", shares: "Split by shares", adjustment: "Split with adjustments",
@@ -15,45 +17,50 @@ export const SPLIT_LABEL: Record<SplitType, string> = {
 
 type Props = { visible: boolean; onClose: () => void; form: ExpenseForm; set: (p: Partial<ExpenseForm>) => void; people: PublicUser[] };
 
-function equalPreview(f: ExpenseForm): Map<string, bigint> {
-  try {
-    return f.included.length ? splitEqual(parseMoney(f.amount.trim(), f.currencyCode), f.included) : new Map();
-  } catch {
-    return new Map();
-  }
-}
-
+// One row layout for every mode: avatar · name · (computed amount) · trailing input with the unit as suffix.
 export function SplitSheet({ visible, onClose, form, set, people }: Props) {
+  const c = useColors();
   const left = leftover(form, "split");
-  const preview = equalPreview(form);
+  const preview = splitPreview(form);
+  const mode = form.splitType;
   const toggle = (id: string) =>
     set({ included: form.included.includes(id) ? form.included.filter((x) => x !== id) : [...form.included, id] });
-  const hint = { exact: "0.00", percent: "0", shares: "0", adjustment: "+0.00", equal: "" }[form.splitType];
+  const unit = mode === "shares" ? "sh" : mode === "percent" ? "%" : form.currencyCode;
   return (
-    <Sheet testID="split-sheet" visible={visible} onClose={onClose} title={SPLIT_LABEL[form.splitType]}
-      footer={left ? <Text testID="split-remaining" color={left.done ? "owed" : "owe"} style={{ textAlign: "center" }}>{left.text}</Text> : null}>
-      <Segmented testID="split-mode" value={form.splitType} onChange={(splitType) => set({ splitType, values: {} })} options={MODES} />
-      {people.map((p) => (
-        <View key={p.id} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-          {form.splitType === "equal" || form.splitType === "adjustment" ? (
-            <Chip testID={`split-include-${p.id}`} label={p.name} selected={form.included.includes(p.id)} onPress={() => toggle(p.id)} />
-          ) : (
-            <Text style={{ flex: 1 }}>{p.name}</Text>
-          )}
-          {form.splitType === "equal" ? (
-            <Text style={{ flex: 1, textAlign: "right" }} color="textMuted">
-              {preview.has(p.id) ? amountText(preview.get(p.id)!, form.currencyCode) : "—"}
-            </Text>
-          ) : form.splitType !== "adjustment" || form.included.includes(p.id) ? (
-            <View style={{ width: 130, marginLeft: "auto" }}>
-              <Input testID={`split-value-${p.id}`} label={form.splitType === "shares" ? "shares" : form.splitType === "percent" ? "%" : form.currencyCode}
-                value={form.values[p.id] ?? ""} placeholder={hint}
-                keyboardType={form.splitType === "shares" ? "number-pad" : form.splitType === "adjustment" ? "numbers-and-punctuation" : "decimal-pad"}
-                onChangeText={(v) => set({ values: { ...form.values, [p.id]: v } })} />
+    <Sheet testID="split-sheet" visible={visible} onClose={onClose} title={SPLIT_LABEL[mode]}
+      footer={left ? <Text testID="split-remaining" color={left.done ? "owed" : "danger"} style={{ textAlign: "center" }}>{left.text}</Text> : null}>
+      <Segmented testID="split-mode" value={mode} onChange={(t) => set(switchSplit(form, t))} options={MODES} />
+      {people.map((p) => {
+        const checkable = mode === "equal" || mode === "adjustment";
+        const on = form.included.includes(p.id);
+        const owed = preview.get(p.id);
+        return (
+          <View key={p.id} style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48 }}>
+            {checkable ? (
+              <Pressable testID={`split-include-${p.id}`} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={p.name} onPress={() => toggle(p.id)} hitSlop={8}
+                style={{ width: 24, height: 24, borderRadius: radius.sm, borderWidth: 2, borderColor: on ? c.ink : c.borderStrong, backgroundColor: on ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>
+                {on ? <Check color={c.onInk} size={16} /> : null}
+              </Pressable>
+            ) : null}
+            <Avatar id={p.id} name={p.name} size={32} />
+            <View style={{ flex: 1 }}>
+              <Text numberOfLines={1}>{p.name}</Text>
+              {mode !== "equal" && mode !== "exact" && owed !== undefined ? <Text variant="caption" color="textMuted">{amountText(owed, form.currencyCode)}</Text> : null}
             </View>
-          ) : null}
-        </View>
-      ))}
+            {mode === "equal" ? (
+              <Text color="textMuted">{owed !== undefined && on ? amountText(owed, form.currencyCode) : "—"}</Text>
+            ) : mode !== "adjustment" || on ? (
+              <View style={{ width: 128 }}>
+                <Input testID={`split-value-${p.id}`} label={`${p.name} (${unit})`} hideLabel value={form.values[p.id] ?? ""}
+                  placeholder={mode === "adjustment" ? "+0.00" : "0"} style={{ minHeight: 44 }}
+                  trailing={<Text variant="caption" color="textMuted">{unit}</Text>}
+                  keyboardType={mode === "shares" ? "number-pad" : mode === "adjustment" ? "numbers-and-punctuation" : "decimal-pad"}
+                  onChangeText={(v) => set({ values: { ...form.values, [p.id]: v } })} />
+              </View>
+            ) : null}
+          </View>
+        );
+      })}
     </Sheet>
   );
 }
