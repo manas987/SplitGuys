@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { AmountMinor, PageQuery } from "@repo/validator";
 import { z } from "zod";
 import { authed, makeUser, resetDb, resetRateLimits } from "../test/fixtures";
+import { pool } from "../db/client";
+import { clearSessionCookie } from "./cookies";
 import { notFound } from "./errors";
 import { route } from "./route";
 
@@ -104,6 +106,26 @@ describe("auth", () => {
       { headers: { cookie: "sw_session=x" } },
     );
     expect(await r.json()).toEqual({ user: null });
+  });
+  test("stale sw_session cookie (unknown, expired, revoked) → 401 that clears it", async () => {
+    const u = await makeUser();
+    const { cookie, token } = await authed(u);
+    const stale = async (c: string) => {
+      const r = await call(me, { headers: { cookie: c } });
+      expect(r.status).toBe(401);
+      expect(r.headers.get("set-cookie")).toBe(clearSessionCookie());
+    };
+    await stale("sw_session=bogus");
+    await pool().query("UPDATE sessions SET expires_at = now() - interval '1 second'");
+    await stale(cookie);
+    await pool().query("DELETE FROM sessions");
+    await stale(`sw_session=${token}`);
+  });
+  test("401 without a cookie, or via Bearer, sets no cookie", async () => {
+    expect((await call(me)).headers.get("set-cookie")).toBeNull();
+    const r = await call(me, { headers: { authorization: "Bearer nope" } });
+    expect(r.status).toBe(401);
+    expect(r.headers.get("set-cookie")).toBeNull();
   });
 });
 

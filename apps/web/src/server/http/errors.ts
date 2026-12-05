@@ -17,8 +17,8 @@ export class HttpError extends Error {
 
 export const badRequest = (message: string, details?: unknown) =>
   new HttpError(400, "VALIDATION_ERROR", message, details);
-export const unauthenticated = () =>
-  new HttpError(401, "UNAUTHENTICATED", "Authentication required");
+export const unauthenticated = (headers?: Record<string, string>) =>
+  new HttpError(401, "UNAUTHENTICATED", "Authentication required", undefined, headers);
 export const notFound = () => new HttpError(404, "NOT_FOUND", "Not found");
 export const conflict = (
   code:

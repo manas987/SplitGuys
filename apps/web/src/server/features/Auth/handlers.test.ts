@@ -3,6 +3,7 @@ import { POST as loginRoute } from "@/app/api/auth/login/route";
 import { POST as logoutRoute } from "@/app/api/auth/logout/route";
 import { POST as signupRoute } from "@/app/api/auth/signup/route";
 import { GET as meGet } from "@/app/api/me/route";
+import { clearSessionCookie } from "../../http/cookies";
 import { makeUser, resetDb, resetRateLimits } from "../../test/fixtures";
 import { call, errCode } from "../../test/http";
 
@@ -73,7 +74,14 @@ test("logout → 204, clears cookie, session gone; unauthenticated → 401", asy
   const cookie = s.headers.get("set-cookie")!.split(";")[0]!;
   const r = await call(logoutRoute, { method: "POST", as: { cookie } });
   expect(r.status).toBe(204);
-  expect(r.headers.get("set-cookie")).toContain("Max-Age=0");
+  expect(r.headers.get("set-cookie")).toBe(clearSessionCookie());
   expect((await call(meGet, { as: { cookie } })).status).toBe(401);
   expect((await call(logoutRoute, { method: "POST" })).status).toBe(401);
+});
+
+test("GET /api/me with a bogus sw_session → 401 + clearing Set-Cookie", async () => {
+  const r = await call(meGet, { as: { cookie: "sw_session=bogus" } });
+  expect(r.status).toBe(401);
+  expect(await errCode(r)).toBe("UNAUTHENTICATED");
+  expect(r.headers.get("set-cookie")).toBe(clearSessionCookie());
 });

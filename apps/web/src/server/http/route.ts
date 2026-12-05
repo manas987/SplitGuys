@@ -3,7 +3,8 @@ import type { z } from "zod";
 import { env } from "../env";
 import { checkOrigin } from "../security/origin";
 import { rateLimit } from "../security/rateLimit";
-import { resolveUser } from "./auth";
+import { resolveUser, sessionToken } from "./auth";
+import { SESSION_COOKIE, clearSessionCookie, readCookie } from "./cookies";
 import {
   HttpError,
   badRequest,
@@ -50,6 +51,12 @@ function limit(opt: RateLimitOpt, who: string) {
     });
 }
 
+/** The 401 came from a dead sw_session cookie (not a Bearer): clear it, or proxy.ts keeps bouncing /login → /dashboard. */
+function staleCookie(req: Request): Record<string, string> | undefined {
+  const cookie = readCookie(req.headers.get("cookie"), SESSION_COOKIE);
+  return cookie && sessionToken(req) === cookie ? { "set-cookie": clearSessionCookie() } : undefined;
+}
+
 async function readJson(req: Request): Promise<unknown> {
   if (!(req.headers.get("content-type") ?? "").startsWith("application/json"))
     throw new HttpError(
@@ -92,7 +99,7 @@ export function route<
       const rl = opts.rateLimit;
       if (rl && rl.per !== "user") limit(rl, clientKey(req));
       const user = opts.auth ? await resolveUser(req) : null;
-      if (opts.auth && !user) throw unauthenticated();
+      if (opts.auth && !user) throw unauthenticated(staleCookie(req));
       if (rl?.per === "user") limit(rl, user?.id ?? clientKey(req));
       const params = (await next?.params) ?? {};
       if (!Object.values(params).every((p) => UUID.test(p))) throw notFound(); // every §5 path param is a uuid
