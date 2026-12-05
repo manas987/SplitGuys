@@ -1,5 +1,5 @@
 import { useComments, useCreateComment, useDeleteComment } from "@repo/api-client/react";
-import { Send } from "lucide-react-native";
+import Send from "lucide-react-native/icons/send";
 import { useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import { relativeTime } from "@/features/dates";

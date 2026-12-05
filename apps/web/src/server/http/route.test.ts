@@ -1,11 +1,11 @@
-import { beforeEach, describe, expect, spyOn, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { AmountMinor, PageQuery } from "@repo/validator";
 import { z } from "zod";
 import { authed, makeUser, resetDb, resetRateLimits } from "../test/fixtures";
 import { pool } from "../db/client";
 import { clearSessionCookie } from "./cookies";
 import { notFound } from "./errors";
-import { route } from "./route";
+import { clientKey, route } from "./route";
 
 const ORIGIN = process.env.APP_ORIGIN!;
 const ID = "6f1c2a8e-3b4d-4e5f-9a6b-7c8d9e0f1a2b";
@@ -233,5 +233,30 @@ describe("rate limit", () => {
     expect((await call(h, { headers: { cookie: a.cookie } })).status).toBe(200);
     expect((await call(h, { headers: { cookie: a.cookie } })).status).toBe(429);
     expect((await call(h, { headers: { cookie: b.cookie } })).status).toBe(200);
+  });
+});
+
+describe("clientKey", () => {
+  const req = (xff?: string) => new Request("http://localhost/x", { headers: xff ? { "x-forwarded-for": xff } : {} });
+  afterEach(() => {
+    delete process.env.TRUST_PROXY;
+    (process.env as Record<string, string>).NODE_ENV = "test";
+  });
+  test("TRUST_PROXY: rightmost x-forwarded-for entry (the one our proxy appended), not the client-controlled first", () => {
+    process.env.TRUST_PROXY = "true";
+    expect(clientKey(req("1.1.1.1, 9.9.9.9"))).toBe("9.9.9.9");
+    expect(clientKey(req("2.2.2.2, 9.9.9.9"))).toBe("9.9.9.9");
+    expect(clientKey(req("8.8.8.8"))).toBe("8.8.8.8");
+    expect(clientKey(req())).toBe("local");
+  });
+  test("no TRUST_PROXY: one bucket; in production warns once", () => {
+    const warn = spyOn(console, "warn").mockImplementation(() => {});
+    expect(clientKey(req("1.1.1.1"))).toBe("local");
+    expect(warn).not.toHaveBeenCalled();
+    (process.env as Record<string, string>).NODE_ENV = "production";
+    clientKey(req());
+    clientKey(req());
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
   });
 });

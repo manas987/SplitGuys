@@ -1,11 +1,11 @@
 import type { Expense } from "@repo/validator/responses";
 import { type Db, withTx } from "../../db/client";
 import { loadExpenses } from "./expenseView";
-import { logExpenseActivity, requireVisible } from "./expenseWrite";
+import { checkEligibility, logExpenseActivity, requireWritable } from "./expenseWrite";
 
 /** Soft delete (works for payments too). Deleted expenses leave balances but stay listed. */
 export async function deleteExpense(db: Db, me: string, id: string): Promise<void> {
-  await requireVisible(db, id, me);
+  await requireWritable(db, id, me);
   await withTx(async (c) => {
     const { rowCount } = await c.query(
       "UPDATE expenses SET deleted_at = now(), deleted_by = $2 WHERE id = $1 AND deleted_at IS NULL",
@@ -15,9 +15,12 @@ export async function deleteExpense(db: Db, me: string, id: string): Promise<voi
   });
 }
 
+/** Re-checks eligibility: a participant who left the group/friendship meanwhile would owe again → 422. */
 export async function restoreExpense(db: Db, me: string, id: string): Promise<Expense> {
-  await requireVisible(db, id, me);
+  const e = await requireWritable(db, id, me);
   await withTx(async (c) => {
+    const shares = await c.query<{ user_id: string }>("SELECT user_id FROM expense_shares WHERE expense_id = $1", [id]);
+    await checkEligibility(c, me, e.groupId, shares.rows.map((r) => r.user_id));
     const { rowCount } = await c.query(
       "UPDATE expenses SET deleted_at = NULL, deleted_by = NULL WHERE id = $1 AND deleted_at IS NOT NULL",
       [id],

@@ -7,7 +7,7 @@ import { badRequest, notFound } from "../../http/errors";
 import { decodeCursor, toPage } from "../../http/pagination";
 import { areFriends, requireMember, visibleTo } from "../shared/access";
 import { loadExpenses } from "./expenseView";
-import { type ExpenseData, checkEligibility, logExpenseActivity, requireVisible, writeExpense } from "./expenseWrite";
+import { type ExpenseData, checkEligibility, logExpenseActivity, requireVisible, requireWritable, writeExpense } from "./expenseWrite";
 
 export { deleteExpense, restoreExpense } from "./lifecycle";
 
@@ -46,7 +46,7 @@ export async function createExpense(db: Db, me: string, i: Input): Promise<Expen
 
 /** Full replace. Not for payments. Eligibility is re-checked against the new group/participants. */
 export async function updateExpense(db: Db, me: string, id: string, i: Input): Promise<Expense> {
-  const old = await requireVisible(db, id, me);
+  const old = await requireWritable(db, id, me);
   if (old.isPayment) throw badRequest("Payments cannot be edited; delete and re-record instead");
   await withTx(async (c) => {
     const d = await prepare(c, me, i);

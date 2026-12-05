@@ -1,4 +1,5 @@
-import { ChevronLeft, ChevronRight } from "lucide-react-native";
+import ChevronLeft from "lucide-react-native/icons/chevron-left";
+import ChevronRight from "lucide-react-native/icons/chevron-right";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { MONTH_NAMES, monthGrid } from "@/features/dates";

@@ -1,7 +1,7 @@
 import type { Comment } from "@repo/validator/responses";
 import { type Db, withTx } from "../../db/client";
 import { notFound } from "../../http/errors";
-import { logExpenseActivity, requireVisible } from "../Expenses/expenseWrite";
+import { logExpenseActivity, requireVisible, requireWritable } from "../Expenses/expenseWrite";
 import { iso } from "../Expenses/expenseView";
 
 const SELECT = `SELECT c.id, c.expense_id AS "expenseId", c.kind, c.content, ${iso("c.created_at")} AS "createdAt",
@@ -19,7 +19,7 @@ export async function listComments(db: Db, me: string, expenseId: string): Promi
 }
 
 export async function createComment(db: Db, me: string, expenseId: string, content: string): Promise<Comment> {
-  await requireVisible(db, expenseId, me);
+  await requireWritable(db, expenseId, me);
   const id = await withTx(async (c) => {
     const { rows } = await c.query<{ id: string }>(
       "INSERT INTO comments (expense_id, user_id, kind, content) VALUES ($1, $2, 'user', $3) RETURNING id",

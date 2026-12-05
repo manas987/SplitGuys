@@ -38,7 +38,8 @@ export async function addMember(
 /** Removes a member (userId = me → leave). Blocked while their group balance is non-zero. */
 export async function removeMember(db: Db, me: string, groupId: string, userId: string): Promise<void> {
   await withTx(async (c) => {
-    await requireMember(c, groupId, me, true);
+    // Deleted groups' expenses are outside the ledger, so the balance check below can't be trusted → 404.
+    if ((await requireMember(c, groupId, me, true)).deletedAt) throw notFound();
     // In-flight expenses hold this row FOR SHARE (checkEligibility); the ledger below can't see them yet,
     // so refuse rather than remove someone about to owe. Once locked, new expenses wait and then see no row.
     const target = await c

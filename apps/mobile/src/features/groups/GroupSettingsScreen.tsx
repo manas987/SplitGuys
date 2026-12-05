@@ -1,6 +1,6 @@
 import { useAddMember, useDeleteGroup, useFriends, useGroup, useMe, useRemoveMember, useRestoreGroup, useUpdateGroup } from "@repo/api-client/react";
 import { router, useLocalSearchParams } from "expo-router";
-import { X } from "lucide-react-native";
+import X from "lucide-react-native/icons/x";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { errorMessage } from "@/features/format";

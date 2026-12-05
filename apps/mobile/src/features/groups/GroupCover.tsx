@@ -1,6 +1,11 @@
 import type { Group } from "@repo/api-client";
 import { router } from "expo-router";
-import { ArrowLeft, Heart, House, Plane, Settings, Shapes } from "lucide-react-native";
+import ArrowLeft from "lucide-react-native/icons/arrow-left";
+import Heart from "lucide-react-native/icons/heart";
+import House from "lucide-react-native/icons/house";
+import Plane from "lucide-react-native/icons/plane";
+import Settings from "lucide-react-native/icons/settings";
+import Shapes from "lucide-react-native/icons/shapes";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Halftone, IconButton, useColors, usePastels } from "@/ui";

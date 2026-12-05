@@ -5,6 +5,7 @@ export const EnvSchema = z.object({
   DATABASE_URL: z.string().min(1),
   APP_ORIGIN: z.url().default("http://localhost:3000"),
   RECEIPTS_DIR: z.string().min(1).default("./.data/receipts"),
+  MOBILE_RELEASES_DIR: z.string().min(1).default("../mobile/dist"),
   TRUST_PROXY: z
     .enum(["true", "false"])
     .default("false")

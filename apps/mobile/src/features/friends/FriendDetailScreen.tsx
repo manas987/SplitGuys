@@ -1,6 +1,6 @@
 import { useExpenses, useFriend, useMe, useRemoveFriend } from "@repo/api-client/react";
 import { router, useLocalSearchParams } from "expo-router";
-import { UserMinus } from "lucide-react-native";
+import UserMinus from "lucide-react-native/icons/user-minus";
 import { ActivityIndicator, FlatList, RefreshControl, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ExpenseRow } from "@/features/expenses/ExpenseRow";

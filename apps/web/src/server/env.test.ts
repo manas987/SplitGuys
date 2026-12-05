@@ -12,6 +12,7 @@ test("parses a full env and coerces TRUST_PROXY", () => {
     DATABASE_URL: "postgres://u:p@h:5432/db",
     APP_ORIGIN: "https://app.example",
     RECEIPTS_DIR: "/tmp/r",
+    MOBILE_RELEASES_DIR: "../mobile/dist",
     TRUST_PROXY: true,
   });
 });
@@ -20,6 +21,7 @@ test("defaults everything except DATABASE_URL", () => {
   const e = EnvSchema.parse({ DATABASE_URL: "postgres://x/y" });
   expect(e.APP_ORIGIN).toBe("http://localhost:3000");
   expect(e.RECEIPTS_DIR).toBe("./.data/receipts");
+  expect(e.MOBILE_RELEASES_DIR).toBe("../mobile/dist");
   expect(e.TRUST_PROXY).toBe(false);
 });
 

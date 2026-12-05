@@ -419,24 +419,26 @@ Page<T> = { items: T[]; nextCursor: string|null }
 | PATCH `/groups/:id` | member | `UpdateGroup` | 200 `GroupDetail` | activity `group_updated` |
 | DELETE `/groups/:id` · POST `/groups/:id/restore` | member | — | 204 / 200 `GroupDetail` | soft delete |
 | POST `/groups/:id/members` | member | `AddMember` | 201 `GroupDetail` | userId path: must be my friend (else 422); email path creates invited user + friendship with adder; 409 ALREADY_MEMBER |
-| DELETE `/groups/:id/members/:userId` | member | — | 204 | self = leave; 409 BALANCE_NOT_ZERO |
+| DELETE `/groups/:id/members/:userId` | member | — | 204 | self = leave; 409 BALANCE_NOT_ZERO; 404 on a deleted group (its expenses are outside the ledger) |
 | GET `/expenses` | yes | `ExpenseListQuery` | 200 `Page<Expense>` | group: member else 404; friend: must be friends else 404, expenses where both have shares; includes deleted (flagged) |
 | POST `/expenses` | yes | `ExpenseInput` | 201 `Expense` | see eligibility below; 422 SPLIT_INVALID |
 | GET `/expenses/:id` | visible | — | 200 `Expense` | |
-| PATCH `/expenses/:id` | visible | `ExpenseInput` (full replace) | 200 `Expense` | not for payments (400); eligibility re-checked against the **new** groupId/participants; writes system comment(s) for changed amount/description/date |
-| DELETE `/expenses/:id` · POST `/expenses/:id/restore` | visible | — | 204 / 200 `Expense` | soft delete / undelete (works for payments) |
+| PATCH `/expenses/:id` | writable | `ExpenseInput` (full replace) | 200 `Expense` | not for payments (400); eligibility re-checked against the **new** groupId/participants; writes system comment(s) for changed amount/description/date |
+| DELETE `/expenses/:id` · POST `/expenses/:id/restore` | writable | — | 204 / 200 `Expense` | soft delete / undelete (works for payments); restore re-checks eligibility of the current participants (422) |
 | POST `/payments` | yes | `PaymentInput` | 201 `Expense` | group: me + both parties members; no group: I'm from or to, and from/to are friends |
-| GET `/expenses/:id/comments` · POST | visible | `CreateComment` | 200 `Comment[]` / 201 `Comment` | oldest first, excludes deleted |
+| GET `/expenses/:id/comments` · POST | visible / writable | `CreateComment` | 200 `Comment[]` / 201 `Comment` | oldest first, excludes deleted |
 | DELETE `/comments/:id` | author | — | 204 | others' → 404 |
-| POST `/expenses/:id/receipt` | visible | multipart field `file` | 201 `{id,url}` | replaces existing; 413/415; 429 |
-| DELETE `/expenses/:id/receipt` | visible | — | 204 | |
+| POST `/expenses/:id/receipt` | writable | multipart field `file` | 201 `{id,url}` | replaces existing; 413/415; 429 |
+| DELETE `/expenses/:id/receipt` | writable | — | 204 | |
 | GET `/receipts/:id` | visible (via expense) | — | 200 image bytes | `Content-Type` from DB, `nosniff`, `Content-Disposition: inline`, `Cache-Control: private, max-age=3600` |
 | GET `/balances` | yes | — | 200 `Balances` | per currency, no conversion |
 | GET `/activity` | yes | `PageQuery` | 200 `Page<Activity>` | `visible_to @> ARRAY[$me]::uuid[]` |
 | GET `/health` | no | — | 200 `{ok:true}` | `SELECT 1` |
+| GET `/download/android` | no | — | 200 APK stream | newest APK in `MOBILE_RELEASES_DIR`, else 404; 20/10 min per client only when `TRUST_PROXY=true` (no limit otherwise: static file, and a shared bucket would lock everyone out) |
 
 Visibility & eligibility (enforced in services, tested in `security/authz.test.ts`):
 - Expense **visible** to user U ⇔ U has an `expense_shares` row for it, OR it has `group_id` and U is a current member of that group.
+- Expense **writable** by U ⇔ group expense: U is a current member of the group and the group is not deleted; non-group: U has a share. Else 404. (A removed member can still read, not change, old group expenses.)
 - Group expense create/update: actor is a member; every payer/participant is a current member.
 - Non-group expense create/update: actor must be a payer or participant; every other user must be the actor's friend. On save, missing friendships among all participants are created (Splitwise behaviour).
 - Activity `visible_to` = all users with shares in the expense ∪ current group members (group events: members; friend events: the pair).
@@ -544,7 +546,7 @@ Working tree & git: **one working tree, no worktrees, no agent branches.** Agent
 - **Cookie**: `sw_session`; `HttpOnly; SameSite=Lax; Path=/; Max-Age=2592000`; `Secure` when `APP_ORIGIN` starts with `https://`.
 - **CSRF / origin check** (`security/origin.ts`, applied by `route()` to every non-GET/HEAD request): if the request has an `Authorization: Bearer` header → skip (no ambient credential). Otherwise, if an `Origin` header is present it must equal `APP_ORIGIN`; if absent, reject when a `sw_session` cookie is present. Covers login CSRF too (signup/login from a foreign origin → 403) while letting mobile login (no Origin, no cookie) through. GET handlers never mutate. JSON routes require `Content-Type: application/json` (415).
 - **Authz**: every service function takes `actorId` and checks visibility/membership in the same SQL as the read (e.g. `JOIN group_members gm ON gm.group_id = e.group_id AND gm.user_id = $actor`). Non-visible → 404. Covered by `authz.test.ts` for every endpoint in §5, including IDOR cases: another user's expense/receipt/comment/group id, moving an expense into a group I'm not in, adding a non-friend as participant or group member.
-- **Rate limits** (`security/rateLimit.ts`, in-memory fixed window): client key = first `x-forwarded-for` entry **only when `TRUST_PROXY=true`**, else `"local"` (an untrusted header must not let attackers mint fresh buckets). Login 10/min per key and 5 failures/15 min per email; signup 10/hour per key; `POST /friends` and `POST /groups/:id/members` 60/hour per user (limits email probing); receipt upload 30/hour per user. `// ponytail: per-process memory; move to Postgres/Redis when running >1 instance`.
+- **Rate limits** (`security/rateLimit.ts`, in-memory fixed window): client key = **rightmost** `x-forwarded-for` entry (the one our proxy appended; earlier entries are client-controlled) **only when `TRUST_PROXY=true`**, else `"local"` (one shared bucket: fine for dev/test; logs a one-time warning when `NODE_ENV=production`). Login 10/min per key; failed logins: 5/15 min per (email, client key) so an attacker can't lock a victim out from elsewhere, plus a looser 50/hour per email from any clients to cap distributed guessing; signup 10/hour per key; `POST /friends` and `POST /groups/:id/members` 60/hour per user (limits email probing); receipt upload 30/hour per user. `// ponytail: per-process memory; move to Postgres/Redis when running >1 instance`.
 - **User enumeration**: login is uniform (above). Signup's 409 EMAIL_TAKEN and add-friend's `status` reveal whether an email is registered — accepted for MVP (Splitwise does the same), mitigated by the rate limits.
 - **Uploads**: reject before parsing if `Content-Length` is missing or > 5 MB + 64 KB (413), so `request.formData()` never buffers an unbounded body; then re-check `file.size ≤ 5 MB`. Detect type from magic bytes (`sniffImage.ts`: JPEG `FF D8 FF`, PNG `89 50 4E 47 0D 0A 1A 0A`, WebP `RIFF....WEBP`), ignore client-declared type/filename (415 otherwise). Storage key = `${randomUUID()}.${ext}` under `RECEIPTS_DIR` (resolved absolute, `mkdir -p` on first write); never derive paths from input. Served only through the auth-checked route with stored `Content-Type` and `X-Content-Type-Options: nosniff`.
 - **SQL**: only parameterized `pool.query(text, values)`; no string-built SQL with user data. Dynamic `ORDER BY`/columns come from whitelisted constants.
@@ -657,3 +659,5 @@ Sections, each a copy-pasteable block: **Prerequisites** (bun 1.3.9, Node 24, Do
 - TDD: red run must be observed and reported (no per-step commits).
 - Added §12 README spec and a full DoD using root scripts.
 - Phase 1a (BE): `expo install --check` against expo-router 58.0.35 required `react-native 0.88.1 → 0.88.2` and `react-native-screens ~4.30.1 → ~4.31.0`; applied via `expo install --fix`, then regenerated `bun.lock` from scratch to drop a stale nested screens 4.30.1 that failed expo-doctor's duplicate-native-module check. Font package versions recorded. validator/api-client use wildcard subpath exports (`"./*": "./src/*.ts"`, plus `./react`) so new files need no package.json edit after the freeze.
+- Security review (5f308f4): expense writes (edit/delete/restore/receipt/comment) need **writable** (current member of a non-deleted group, or a share for non-group) — removed members keep read-only access; restore re-runs eligibility; removing a member from a deleted group → 404 (zero-balance check was bypassable); rate-limit key uses the rightmost XFF entry behind a trusted proxy and warns in production without one; login lockout keyed on (email, client).
+- Re-review: login lockout adds a per-email ceiling (50 failures/hour, any client) on top of the 5/15 min per (email, client) lock; `GET /download/android`'s per-client limit applies only when `TRUST_PROXY=true` (without it the single shared bucket let 21 downloads lock everyone out; it's a static file).

@@ -1,7 +1,7 @@
 import { useLogout, useMe, useUpdateMe } from "@repo/api-client/react";
 import { CURRENCIES } from "@repo/core";
 import Constants from "expo-constants";
-import { ChevronRight } from "lucide-react-native";
+import ChevronRight from "lucide-react-native/icons/chevron-right";
 import { useState } from "react";
 import { Appearance, View } from "react-native";
 import { CurrencySheet } from "@/features/expenses/PickerSheets";

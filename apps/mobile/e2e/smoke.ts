@@ -1,5 +1,5 @@
-// Android smoke (spec §8). Assumes: emulator booted, dev build installed (`bun run android`),
-// Metro on :8190, API on :3000 with the seeded dev DB. Run: `bun run e2e:android`.
+// Android smoke (spec §8). Assumes: emulator booted, dev build (`bun run android`, Metro on :8190)
+// or release APK installed, API on :3000 with the seeded dev DB. Run: `bun run e2e:android`.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { adb, back, dumpUi, tap, type, waitFor, waitForAny } from "./adb";
 
@@ -32,9 +32,12 @@ const description = `Smoke taxi ${Date.now().toString(36)}`;
 
 await step("launch", async () => {
   adb("shell", "am", "force-stop", PKG);
-  // expo-dev-client deep link straight into the Metro bundle (skips the launcher screen).
-  adb("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d",
+  // Debug (dev-client) build: deep link straight into the Metro bundle (skips the launcher screen).
+  // Release build: embedded bundle, no dev scheme; just launch the activity.
+  const debuggable = new TextDecoder().decode(adb("shell", "dumpsys", "package", PKG)).includes("DEBUGGABLE");
+  if (debuggable) adb("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d",
     `exp+splitwise://expo-development-client/?url=${encodeURIComponent(METRO)}`, PKG);
+  else adb("shell", "am", "start", "-n", `${PKG}/.MainActivity`);
   // A persisted token from an earlier run lands on Home: sign out first.
   if ((await waitForAny(["login-email", "home-balance"], 180_000)) === "home-balance") {
     await tap("tab-account");

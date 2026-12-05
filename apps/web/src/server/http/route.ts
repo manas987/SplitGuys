@@ -21,6 +21,8 @@ type RateLimitOpt = {
   limit: number;
   windowMs: number;
   per?: "client" | "user";
+  /** Skip when TRUST_PROXY is off: a single shared "local" bucket would let anyone exhaust it for everyone. */
+  onlyBehindProxy?: boolean;
 };
 
 export type Ctx<A extends boolean, B extends Schema, Q extends Schema> = {
@@ -37,10 +39,18 @@ type NextCtx = { params: Promise<Record<string, string>> };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Rate-limit key: first x-forwarded-for entry only behind a trusted proxy, else one shared bucket. */
+let warnedNoProxy = false;
+/**
+ * Rate-limit key. TRUST_PROXY: the rightmost x-forwarded-for entry (appended by our proxy; earlier
+ * entries are client-controlled). Otherwise one shared "local" bucket (fine in dev/test; warns in production).
+ */
 export function clientKey(req: Request): string {
-  const xff = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return (env().TRUST_PROXY && xff) || "local";
+  if (env().TRUST_PROXY) return req.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() || "local";
+  if (process.env.NODE_ENV === "production" && !warnedNoProxy) {
+    warnedNoProxy = true;
+    console.warn("TRUST_PROXY is not set: all clients share one rate-limit bucket. Run behind a proxy and set TRUST_PROXY=true.");
+  }
+  return "local";
 }
 
 function limit(opt: RateLimitOpt, who: string) {
@@ -97,7 +107,7 @@ export function route<
           "Cross-origin request rejected",
         );
       const rl = opts.rateLimit;
-      if (rl && rl.per !== "user") limit(rl, clientKey(req));
+      if (rl && rl.per !== "user" && !(rl.onlyBehindProxy && !env().TRUST_PROXY)) limit(rl, clientKey(req));
       const user = opts.auth ? await resolveUser(req) : null;
       if (opts.auth && !user) throw unauthenticated(staleCookie(req));
       if (rl?.per === "user") limit(rl, user?.id ?? clientKey(req));

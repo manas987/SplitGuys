@@ -3,7 +3,8 @@ import { useCreateExpense, useUpdateExpense, useUploadReceipt } from "@repo/api-
 import { getCurrency } from "@repo/core";
 import { Image } from "expo-image";
 import { router, usePreventRemove } from "expo-router";
-import { Calendar, Paperclip } from "lucide-react-native";
+import Calendar from "lucide-react-native/icons/calendar";
+import Paperclip from "lucide-react-native/icons/paperclip";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import { shortDate } from "@/features/dates";

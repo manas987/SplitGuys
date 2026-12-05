@@ -1,7 +1,8 @@
 import { useFriends, useGroups } from "@repo/api-client/react";
 import { CATEGORIES, CURRENCIES } from "@repo/core";
 import { router } from "expo-router";
-import { Check, Search } from "lucide-react-native";
+import Check from "lucide-react-native/icons/check";
+import Search from "lucide-react-native/icons/search";
 import { useState } from "react";
 import { View } from "react-native";
 import { Button, Chip, Input, ListRow, Sheet, Text, useColors } from "@/ui";

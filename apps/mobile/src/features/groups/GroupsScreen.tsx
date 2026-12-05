@@ -1,6 +1,6 @@
 import { useGroups } from "@repo/api-client/react";
 import { router } from "expo-router";
-import { Plus } from "lucide-react-native";
+import Plus from "lucide-react-native/icons/plus";
 import { useState } from "react";
 import { View } from "react-native";
 import { balanceWords, errorMessage, nonZero } from "@/features/format";

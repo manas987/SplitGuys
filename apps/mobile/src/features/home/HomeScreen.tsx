@@ -1,7 +1,10 @@
 import type { Balances, Money } from "@repo/api-client";
 import { useBalances, useMe } from "@repo/api-client/react";
 import { router } from "expo-router";
-import { CircleCheck, ChevronDown, ChevronUp, Users } from "lucide-react-native";
+import CircleCheck from "lucide-react-native/icons/circle-check";
+import ChevronDown from "lucide-react-native/icons/chevron-down";
+import ChevronUp from "lucide-react-native/icons/chevron-up";
+import Users from "lucide-react-native/icons/users";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { errorMessage, nonZero } from "@/features/format";

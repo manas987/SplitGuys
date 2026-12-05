@@ -1,7 +1,8 @@
 import { isApiError } from "@repo/api-client";
 import { useLogin, useSignup } from "@repo/api-client/react";
 import { Link } from "expo-router";
-import { Eye, EyeOff } from "lucide-react-native";
+import Eye from "lucide-react-native/icons/eye";
+import EyeOff from "lucide-react-native/icons/eye-off";
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import { retryText } from "@/features/dates";

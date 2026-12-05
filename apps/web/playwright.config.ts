@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
-import { BASE_URL, authFile } from "./e2e/helpers";
+import { BASE_URL, E2E_APK, authFile } from "./e2e/helpers";
 
 const envFile = new URL(".env", import.meta.url);
 if (existsSync(envFile)) process.loadEnvFile(envFile);
@@ -31,6 +31,7 @@ export default defineConfig({
       DATABASE_URL: process.env.E2E_DATABASE_URL ?? "",
       APP_ORIGIN: BASE_URL,
       RECEIPTS_DIR: "./.data/receipts-e2e",
+      MOBILE_RELEASES_DIR: E2E_APK.dir,
     },
   },
 });

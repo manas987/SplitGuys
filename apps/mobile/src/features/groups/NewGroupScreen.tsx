@@ -1,6 +1,6 @@
 import { useCreateGroup, useFriends, useMe } from "@repo/api-client/react";
 import { router } from "expo-router";
-import { Check } from "lucide-react-native";
+import Check from "lucide-react-native/icons/check";
 import { useState } from "react";
 import { View } from "react-native";
 import { errorMessage } from "@/features/format";

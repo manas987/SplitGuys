@@ -1,5 +1,5 @@
 import type { PublicUser } from "@repo/api-client";
-import { Check } from "lucide-react-native";
+import Check from "lucide-react-native/icons/check";
 import { Pressable, View } from "react-native";
 import { Avatar, Input, Segmented, Sheet, Text, radius, useColors } from "@/ui";
 import { amountText } from "@/ui/amountFormat";

@@ -6,6 +6,9 @@ export const PASSWORD = "Password123!";
 export type SeedUser = "alice" | "bob" | "carol" | "dave";
 export const SEED_USERS: SeedUser[] = ["alice", "bob", "carol", "dave"];
 
+/** Fake release the e2e server serves (playwright.config MOBILE_RELEASES_DIR; written by global-setup). */
+export const E2E_APK = { dir: "./.data/mobile-releases-e2e", version: "9.8.7", fileName: "splitwise-9.8.7-arm64.apk", body: "PK fake apk" };
+
 export const authFile = (user: SeedUser) =>
   fileURLToPath(new URL(`../.data/e2e-auth/${user}.json`, import.meta.url));
 

@@ -42,6 +42,16 @@ export async function requireVisible(db: Db, expenseId: string, me: string): Pro
 }
 
 /**
+ * The expense if `me` may change it, else 404: group expense → I'm a current member of the
+ * (non-deleted) group; non-group → I have a share. Removed members keep read access only.
+ */
+export async function requireWritable(db: Db, expenseId: string, me: string): Promise<Visible> {
+  const e = await requireVisible(db, expenseId, me);
+  if (e.groupId && (await requireMember(db, e.groupId, me)).deletedAt) throw notFound();
+  return e;
+}
+
+/**
  * §5 eligibility. Group: I'm a member (else 404) and so is everyone involved (else 422).
  * Non-group: I'm involved and everyone else is my friend (else 422).
  * Call inside the write tx: involved membership rows are locked FOR SHARE so a concurrent

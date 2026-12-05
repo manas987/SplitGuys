@@ -3,7 +3,9 @@ import { queries, useApi, useCreatePayment, useMe } from "@repo/api-client/react
 import { toDecimalString } from "@repo/core";
 import { useQuery } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
-import { ArrowRight, Calendar, Check } from "lucide-react-native";
+import ArrowRight from "lucide-react-native/icons/arrow-right";
+import Calendar from "lucide-react-native/icons/calendar";
+import Check from "lucide-react-native/icons/check";
 import { useEffect, useState } from "react";
 import { TextInput, View } from "react-native";
 import { shortDate } from "@/features/dates";

@@ -1,6 +1,7 @@
 import { useDeleteExpense, useDeleteReceipt, useExpense, useMe, useRestoreExpense, useUploadReceipt } from "@repo/api-client/react";
 import { router, useLocalSearchParams } from "expo-router";
-import { Pencil, Trash2 } from "lucide-react-native";
+import Pencil from "lucide-react-native/icons/pencil";
+import Trash2 from "lucide-react-native/icons/trash";
 import { View } from "react-native";
 import { shortDate } from "@/features/dates";
 import { errorMessage } from "@/features/format";

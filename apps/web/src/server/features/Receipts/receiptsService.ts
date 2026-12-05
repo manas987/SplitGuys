@@ -3,7 +3,7 @@ import { type Db, withTx } from "../../db/client";
 import { HttpError, notFound } from "../../http/errors";
 import { sniffImageMime } from "../../security/sniffImage";
 import { deleteFile, readFile, saveFile } from "../../storage";
-import { requireVisible } from "../Expenses/expenseWrite";
+import { requireWritable } from "../Expenses/expenseWrite";
 import { visibleTo } from "../shared/access";
 
 export const MAX_RECEIPT_BYTES = 5 * 1024 * 1024;
@@ -13,7 +13,7 @@ export const tooLarge = () => new HttpError(413, "PAYLOAD_TOO_LARGE", "Receipt m
 
 /** Type comes from magic bytes only. Replaces any existing receipt (row + file). */
 export async function uploadReceipt(db: Db, me: string, expenseId: string, bytes: Uint8Array): Promise<Receipt> {
-  await requireVisible(db, expenseId, me);
+  await requireWritable(db, expenseId, me);
   if (bytes.byteLength > MAX_RECEIPT_BYTES) throw tooLarge();
   const mime = sniffImageMime(bytes);
   if (!mime) throw new HttpError(415, "UNSUPPORTED_MEDIA_TYPE", "Receipt must be a JPEG, PNG or WebP image");
@@ -40,7 +40,7 @@ export async function uploadReceipt(db: Db, me: string, expenseId: string, bytes
 }
 
 export async function removeReceipt(db: Db, me: string, expenseId: string): Promise<void> {
-  await requireVisible(db, expenseId, me);
+  await requireWritable(db, expenseId, me);
   const { rows } = await db.query<{ storage_key: string }>(
     "DELETE FROM receipts WHERE expense_id = $1 RETURNING storage_key",
     [expenseId],

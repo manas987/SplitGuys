@@ -1,5 +1,9 @@
 import { router, Tabs } from "expo-router";
-import { Activity, House, Plus, User, Users } from "lucide-react-native";
+import Activity from "lucide-react-native/icons/activity";
+import House from "lucide-react-native/icons/house";
+import Plus from "lucide-react-native/icons/plus";
+import User from "lucide-react-native/icons/user";
+import Users from "lucide-react-native/icons/users";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { fonts, radius, useColors } from "@/ui/theme";

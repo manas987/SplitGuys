@@ -1,6 +1,7 @@
 import { useFriends } from "@repo/api-client/react";
 import { router } from "expo-router";
-import { Search, UserPlus } from "lucide-react-native";
+import Search from "lucide-react-native/icons/search";
+import UserPlus from "lucide-react-native/icons/user-plus";
 import { useState } from "react";
 import { errorMessage } from "@/features/format";
 import { BalanceTrail } from "@/features/shared/BalanceTrail";

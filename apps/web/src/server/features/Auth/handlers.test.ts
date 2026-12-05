@@ -5,6 +5,7 @@ import { POST as signupRoute } from "@/app/api/auth/signup/route";
 import { GET as meGet } from "@/app/api/me/route";
 import { clearSessionCookie } from "../../http/cookies";
 import { makeUser, resetDb, resetRateLimits } from "../../test/fixtures";
+import { recordFailure } from "./handlers";
 import { call, errCode } from "../../test/http";
 
 beforeEach(async () => {
@@ -51,21 +52,52 @@ test("bad login → 401 INVALID_CREDENTIALS; foreign origin → 403", async () =
   expect(x.status).toBe(403);
 });
 
-test("5 failures per email lock the account for 15 min (even with the right password)", async () => {
+test("5 failures per (email, client) lock it for 15 min (even with the right password)", async () => {
   const u = await makeUser();
   for (let i = 0; i < 5; i++)
     expect((await call(loginRoute, { body: { email: u.email, password: "wrong-pass" } })).status).toBe(401);
   const r = await call(loginRoute, { body: { email: u.email, password: u.password } });
   expect(r.status).toBe(429);
   expect(r.headers.get("retry-after")).toBeTruthy();
-});
+}, 30_000);
+
+test("lockout is per (email, client): an attacker's failures don't lock the victim out", async () => {
+  process.env.TRUST_PROXY = "true";
+  try {
+    const u = await makeUser();
+    const from = (ip: string) => ({ "x-forwarded-for": ip });
+    for (let i = 0; i < 5; i++)
+      await call(loginRoute, { body: { email: u.email, password: "wrong-pass" }, headers: from("6.6.6.6") });
+    expect((await call(loginRoute, { body: { email: u.email, password: u.password }, headers: from("6.6.6.6") })).status).toBe(429);
+    expect((await call(loginRoute, { body: { email: u.email, password: u.password }, headers: from("7.7.7.7") })).status).toBe(200);
+  } finally {
+    delete process.env.TRUST_PROXY;
+  }
+}, 30_000);
+
+for (const trust of [false, true])
+  test(`per-email ceiling: 50 failures/hour from any clients lock the email (TRUST_PROXY=${trust})`, async () => {
+    if (trust) process.env.TRUST_PROXY = "true";
+    try {
+      const u = await makeUser();
+      const ok = () => call(loginRoute, { body: { email: u.email, password: u.password }, headers: { "x-forwarded-for": "8.8.8.8" } });
+      for (let i = 0; i < 49; i++) recordFailure(u.email, `10.0.0.${i}`);
+      expect((await ok()).status).toBe(200);
+      recordFailure(u.email, "10.0.1.1");
+      const r = await ok();
+      expect(r.status).toBe(429);
+      expect(r.headers.get("retry-after")).toBeTruthy();
+    } finally {
+      delete process.env.TRUST_PROXY;
+    }
+  }, 30_000);
 
 test("login is limited to 10/min per client key", async () => {
   for (let i = 0; i < 10; i++)
     await call(loginRoute, { body: { email: `n${i}@example.com`, password: "whatever1" } });
   const r = await call(loginRoute, { body: { email: "z@example.com", password: "whatever1" } });
   expect(r.status).toBe(429);
-});
+}, 30_000);
 
 test("logout → 204, clears cookie, session gone; unauthenticated → 401", async () => {
   const s = await call(signupRoute, {

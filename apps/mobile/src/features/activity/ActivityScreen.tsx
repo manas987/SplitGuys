@@ -1,7 +1,10 @@
 import type { Activity } from "@repo/api-client";
 import { useActivity, useGroups, useMe, useRestoreExpense } from "@repo/api-client/react";
 import { router } from "expo-router";
-import { HandCoins, MessageCircle, Receipt, Users } from "lucide-react-native";
+import HandCoins from "lucide-react-native/icons/hand-coins";
+import MessageCircle from "lucide-react-native/icons/message-circle";
+import Receipt from "lucide-react-native/icons/receipt";
+import Users from "lucide-react-native/icons/users";
 import { ActivityIndicator, RefreshControl, SectionList, View } from "react-native";
 import { groupByDay, relativeTime } from "@/features/dates";
 import { activityText, effectText, errorMessage } from "@/features/format";

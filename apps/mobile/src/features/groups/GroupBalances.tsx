@@ -1,7 +1,8 @@
 import type { GroupDetail } from "@repo/api-client";
 import { useUpdateGroup } from "@repo/api-client/react";
 import { router } from "expo-router";
-import { ArrowRight, ChevronRight } from "lucide-react-native";
+import ArrowRight from "lucide-react-native/icons/arrow-right";
+import ChevronRight from "lucide-react-native/icons/chevron-right";
 import { Switch, View } from "react-native";
 import { debtText, nonZero } from "@/features/format";
 import { Avatar, Card, ListRow, Text, useColors } from "@/ui";
