@@ -13,7 +13,7 @@
 - src/lib/ flat: api.ts (fetch + react-query hooks), env.ts (zod env), types.ts, cn.ts, useX.ts hooks.
 - alias @/* -> src/*. next.config: output standalone, transpilePackages for @repo/*.
 
-## Backend (Retromobi used separate Express — SPLITWISE DEVIATES: use Next.js route handlers in apps/web)
+## Backend (Retromobi used separate Express — SPLITGUYS DEVIATES: use Next.js route handlers in apps/web)
 Keep the layering per feature:
 - src/server/features/<Feature>/ : handlers.ts (thin, called by src/app/api/**/route.ts), <feature>Service.ts (logic, takes db pool first arg), schema re-exported from @repo/validator, co-located *.test.ts
 - src/server/db/: client.ts (pg Pool), migrate.ts, migrations/NNNN_name.sql (raw SQL, no ORM), seed.
@@ -32,7 +32,7 @@ Keep the layering per feature:
 
 ## Packages (@repo/*, "workspace:*", raw TS, main -> src/index.ts, no build)
 - @repo/validator: zod schemas, one file per domain src/schemas/, subpath exports (@repo/validator/expenses).
-- @repo/mobile-shared (Splitwise: maybe @repo/api-client + @repo/core): api client (ApiError, NetworkError, session), ui, theme.
+- @repo/mobile-shared (SplitGuys: maybe @repo/api-client + @repo/core): api client (ApiError, NetworkError, session), ui, theme.
 
 ## Testing
 - bun test everywhere (bun:test imports). Co-located x.test.ts. No __tests__ dirs.

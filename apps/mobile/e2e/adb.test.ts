@@ -4,7 +4,7 @@ import { parseUi, shellText } from "./adb";
 const XML = `<?xml version='1.0' encoding='UTF-8' standalone='yes' ?><hierarchy rotation="0">
 <node index="0" text="" resource-id="" class="android.widget.FrameLayout" bounds="[0,0][1080,2400]">
 <node index="0" text="alice@example.com" resource-id="login-email" class="android.widget.EditText" bounds="[48,600][1032,744]" />
-<node index="1" text="" resource-id="dev.splitwise.app:id/action_bar_root" class="android.widget.FrameLayout" bounds="[0,0][1080,100]"></node>
+<node index="1" text="" resource-id="dev.splitguys.app:id/action_bar_root" class="android.widget.FrameLayout" bounds="[0,0][1080,100]"></node>
 <node index="2" text="Smoke &amp; taxi" resource-id="expense-row-Smoke taxi" class="android.view.ViewGroup" bounds="[0,1000][1080,1101]" />
 </node></hierarchy>`;
 

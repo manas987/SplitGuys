@@ -61,6 +61,9 @@ test("known user → 204 and one email with the reset link; only the token hash 
   const [m, ...rest] = await mails();
   expect(rest).toEqual([]);
   expect(m!.to).toBe(u.email);
+  expect(m!.subject).toBe("Reset your SplitGuys password");
+  expect(m!.text).toContain("your SplitGuys account");
+  expect(`${m!.subject}${m!.text}${m!.html}`).not.toMatch(/splitwise/i);
   expect(m!.text).toContain(`${env().APP_ORIGIN}/reset-password?token=`);
   expect(m!.text).toContain("1 hour");
   expect(m!.text).toMatch(/didn't request/);

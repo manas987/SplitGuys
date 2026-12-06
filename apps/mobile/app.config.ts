@@ -21,7 +21,7 @@ ${domains}
 `;
 }
 
-const DEV_SCHEME = "exp+splitwise";
+const DEV_SCHEME = "exp+splitguys";
 
 // network_security_config.xml + moves the dev-client scheme out of the main (release) manifest into debug only.
 const withNetworkSecurity: ConfigPlugin = (config) => {
@@ -76,14 +76,14 @@ const withReleaseSigning: ConfigPlugin = (config) =>
   });
 
 const config: ExpoConfig = {
-  name: "Splitwise",
-  slug: "splitwise",
+  name: "SplitGuys",
+  slug: "splitguys",
   version: "1.0.0",
   orientation: "portrait",
-  scheme: "splitwise",
+  scheme: "splitguys",
   userInterfaceStyle: "automatic",
   android: {
-    package: "dev.splitwise.app",
+    package: "dev.splitguys.app",
     // Google Play: bump on EVERY upload (Play rejects a reused versionCode). See docs/play-store.md.
     versionCode: 1,
     // Auth tokens live in expo-secure-store; never back app data up.
@@ -97,15 +97,15 @@ const config: ExpoConfig = {
       "android.permission.USE_FINGERPRINT",
     ],
   },
-  ios: { bundleIdentifier: "dev.splitwise.app" },
+  ios: { bundleIdentifier: "dev.splitguys.app" },
   plugins: [
     "expo-router",
     "expo-secure-store",
     [
       "expo-image-picker",
       {
-        photosPermission: "Splitwise lets you attach a receipt photo to an expense.",
-        cameraPermission: "Splitwise uses the camera to photograph receipts.",
+        photosPermission: "SplitGuys lets you attach a receipt photo to an expense.",
+        cameraPermission: "SplitGuys uses the camera to photograph receipts.",
         microphonePermission: false,
       },
     ],

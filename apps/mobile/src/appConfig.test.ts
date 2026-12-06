@@ -7,3 +7,10 @@ test("Play release: versionCode set, AAB carries both 32- and 64-bit ARM", () =>
   const props = config.plugins!.find((p) => Array.isArray(p) && p[0] === "expo-build-properties") as [string, { android: { buildArchs: string[] } }];
   expect(props[1].android.buildArchs).toEqual(["armeabi-v7a", "arm64-v8a"]);
 });
+
+test("SplitGuys identity: name, scheme, slug, package, bundle id", () => {
+  expect(config).toMatchObject({ name: "SplitGuys", slug: "splitguys", scheme: "splitguys" });
+  expect(config.android?.package).toBe("dev.splitguys.app");
+  expect(config.ios?.bundleIdentifier).toBe("dev.splitguys.app");
+  expect(JSON.stringify(config.plugins)).not.toMatch(/splitwise/i);
+});

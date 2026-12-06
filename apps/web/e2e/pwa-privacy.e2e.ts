@@ -16,6 +16,7 @@ test("manifest is served with the install fields and its icons resolve", async (
 
 test("pages link the manifest and iPhone home-screen metadata", async ({ page, request }) => {
   await page.goto("/login");
+  await expect(page).toHaveTitle(/SplitGuys$/);
   await expect(page.locator('link[rel="manifest"]')).toHaveAttribute("href", "/manifest.webmanifest");
   const touch = await page.locator('link[rel="apple-touch-icon"]').getAttribute("href");
   expect((await request.get(touch!)).status()).toBe(200);

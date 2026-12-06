@@ -67,7 +67,7 @@ export function GroupSettingsScreen() {
       ) : null}
       <Text variant="micro" color="textMuted">Add by email</Text>
       <Input testID="group-add-email" label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
-      <Input testID="group-add-name" label="Name" hint="Needed if they aren't on Splitwise yet." value={name} onChangeText={setName} />
+      <Input testID="group-add-name" label="Name" hint="Needed if they aren't on SplitGuys yet." value={name} onChangeText={setName} />
       <Button testID="group-add-submit" label="Add member" variant="secondary" onPress={addEmail} disabled={!email.trim()} loading={add.isPending} />
       {err ? <Text testID="group-settings-error" color="danger">{errorMessage(err)}</Text> : null}
       <View style={{ height: 16 }} />

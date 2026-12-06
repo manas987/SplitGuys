@@ -8,8 +8,8 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "sw
 const serif = Instrument_Serif({ subsets: ["latin"], weight: "400", style: ["normal", "italic"], variable: "--font-instrument", display: "swap" });
 
 export const metadata: Metadata = {
-  title: { default: "Splitwise", template: "%s · Splitwise" },
-  description: "Split expenses with friends, calmly. An open-source Splitwise clone.",
+  title: { default: "SplitGuys", template: "%s · SplitGuys" },
+  description: "Split expenses with friends, calmly. Open source.",
   appleWebApp: { title: "SplitGuys", statusBarStyle: "default" }, // iPhone "Add to Home Screen"
   icons: { icon: "/icon-192.png", apple: "/apple-touch-icon.png" },
 };

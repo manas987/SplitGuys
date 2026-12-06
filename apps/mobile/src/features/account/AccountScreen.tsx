@@ -60,7 +60,7 @@ export function AccountScreen() {
       ) : null}
       <Button testID="account-signout" label="Sign out" variant="secondary" onPress={out} loading={logout.isPending} />
       {u ? <Button testID="account-delete" label="Delete account" variant="danger" onPress={() => router.push("/account/delete")} /> : null}
-      <Text variant="caption" color="textMuted" style={{ textAlign: "center" }}>Splitwise {Constants.expoConfig?.version ?? ""}</Text>
+      <Text variant="caption" color="textMuted" style={{ textAlign: "center" }}>SplitGuys {Constants.expoConfig?.version ?? ""}</Text>
       {confirm}
     </Screen>
   );

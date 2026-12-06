@@ -1,4 +1,4 @@
-# Splitwise (open-source clone)
+# SplitGuys (open-source Splitwise-style expense splitter)
 
 Web app + REST API (Next.js 16) and an Android app (Expo SDK 58) sharing one TypeScript domain core.
 

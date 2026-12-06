@@ -3,7 +3,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { adb, back, dumpUi, tap, type, waitFor, waitForAny } from "./adb";
 
-const PKG = "dev.splitwise.app";
+const PKG = "dev.splitguys.app";
 const METRO = process.env.METRO_URL ?? "http://10.0.2.2:8190";
 const ART = new URL("./artifacts/", import.meta.url).pathname;
 mkdirSync(ART, { recursive: true });
@@ -36,7 +36,7 @@ await step("launch", async () => {
   // Release build: embedded bundle, no dev scheme; just launch the activity.
   const debuggable = new TextDecoder().decode(adb("shell", "dumpsys", "package", PKG)).includes("DEBUGGABLE");
   if (debuggable) adb("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d",
-    `exp+splitwise://expo-development-client/?url=${encodeURIComponent(METRO)}`, PKG);
+    `exp+splitguys://expo-development-client/?url=${encodeURIComponent(METRO)}`, PKG);
   else adb("shell", "am", "start", "-n", `${PKG}/.MainActivity`);
   // A persisted token from an earlier run lands on Home: sign out first.
   if ((await waitForAny(["login-email", "home-balance"], 180_000)) === "home-balance") {

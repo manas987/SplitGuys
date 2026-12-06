@@ -51,7 +51,7 @@ export async function resetPassword(token: string, password: string): Promise<st
 
 export function resetEmail(to: string, link: string) {
   const text = [
-    "Someone asked to reset the password for your Splitwise account.",
+    "Someone asked to reset the password for your SplitGuys account.",
     "",
     `Reset it here (the link expires in 1 hour):`,
     link,
@@ -59,8 +59,8 @@ export function resetEmail(to: string, link: string) {
     "If you didn't request this, ignore this email; your password won't change.",
   ].join("\n");
   const html =
-    `<p>Someone asked to reset the password for your Splitwise account.</p>` +
+    `<p>Someone asked to reset the password for your SplitGuys account.</p>` +
     `<p><a href="${link}">Reset your password</a> (the link expires in 1 hour).</p>` +
     `<p>If you didn't request this, ignore this email; your password won't change.</p>`;
-  return { to, subject: "Reset your Splitwise password", text, html };
+  return { to, subject: "Reset your SplitGuys password", text, html };
 }

@@ -16,7 +16,7 @@ Android ships only through Google Play. How to build and sign the AAB is in [rel
 ## 2. Create the app
 
 - [ ] Play Console → **Create app**. Name: `SplitGuys`. Default language: English (US). Type: **App**. Price: **Free**. Accept the declarations.
-- [ ] The package name is fixed at the first upload and can never change. It will be `dev.splitguys.app` after the rename sweep. Make sure the sweep is done before the first upload.
+- [ ] The package name is fixed at the first upload and can never change. It is `dev.splitguys.app`.
 - [ ] Test and release → App integrity: keep **Play App Signing** on, so Google manages the app signing key. Our keystore is the upload key (see release-android.md).
 
 ## 3. Store listing (draft)

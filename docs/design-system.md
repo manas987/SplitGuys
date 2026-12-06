@@ -237,7 +237,7 @@ A pill at the bottom center (above the nav on mobile), `ink` bg, `on-ink` text, 
 - **Composer card** (`r-xl`, `shadow-2`): a description field (placeholder "What was it for?") with a category tile button on its left. Under it the **amount** in large serif with a leading currency pill ("INR ▾").
 - **Chip bar** below the card (Kora "Products ▾" style): `Paid by you ▾` · `Split equally ▾` · `Today ▾` · `Group ▾` · `📎 Receipt` · `Notes`. Each opens a sub-sheet/popover.
 - **Payer sheet:** a list of members with radio buttons, plus "Multiple people" which reveals amount inputs per person with a running "₹X left" footer.
-- **Split sheet:** a segmented control `= | 1.23 | % | shares` (equal / exact / percent / shares), the Splitwise convention, with text labels on web.
+- **Split sheet:** a segmented control `= | 1.23 | % | shares` (equal / exact / percent / shares), the convention of the original Splitwise app, with text labels on web.
   - Equal: a checkbox per member and the per-person amount on the right.
   - Exact/percent/shares: an inline numeric input per member. A sticky footer shows "₹120 of ₹500 left" turning `owed` when it balances and `owe` when it's over.
 - **Receipt:** a dashed `r-md` drop zone on web. On mobile the camera/library opens and the thumbnail shows in the chip.

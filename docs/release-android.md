@@ -7,7 +7,7 @@ The release build covers `armeabi-v7a` and `arm64-v8a`. It is minified with R8, 
 ## Prerequisites (once per machine)
 
 - Android Studio. Its bundled JDK is used: `export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"`.
-- The release keystore at `~/.android-keystores/splitwise-release.jks`. It is outside the repo and must never be committed: `*.jks` and `*.keystore` are in `.gitignore`.
+- The release keystore at `~/.android-keystores/splitwise-release.jks`. It is outside the repo and must never be committed: `*.jks` and `*.keystore` are in `.gitignore`. (The keystore file, alias and `SPLITWISE_*` property names predate the SplitGuys rename and are kept as-is.)
 - In `~/.gradle/gradle.properties` (chmod 600):
 
   ```properties
@@ -50,12 +50,12 @@ unset SPLITWISE_LOCAL_BUILD
 bunx expo prebuild --platform android --clean --no-install   # regenerate android/ from app.config.ts
 (cd android && ./gradlew bundleRelease)
 V=$(node -p "require('./package.json').version"); VC=$(grep -o 'versionCode [0-9]*' android/app/build.gradle | cut -d' ' -f2)
-mkdir -p dist && cp android/app/build/outputs/bundle/release/app-release.aab dist/splitwise-$V-$VC.aab
-jarsigner -verify -certs dist/splitwise-$V-$VC.aab | tail -1          # "jar verified."
-keytool -printcert -jarfile dist/splitwise-$V-$VC.aab | grep SHA256   # must match the upload cert above
+mkdir -p dist && cp android/app/build/outputs/bundle/release/app-release.aab dist/splitguys-$V-$VC.aab
+jarsigner -verify -certs dist/splitguys-$V-$VC.aab | tail -1          # "jar verified."
+keytool -printcert -jarfile dist/splitguys-$V-$VC.aab | grep SHA256   # must match the upload cert above
 ```
 
-Upload `dist/splitwise-$V-$VC.aab` in Play Console. `apps/mobile/dist` is gitignored.
+Upload `dist/splitguys-$V-$VC.aab` in Play Console. `apps/mobile/dist` is gitignored.
 
 ## Local test builds (emulator or real phone on your Wi-Fi)
 
@@ -73,7 +73,7 @@ export EXPO_PUBLIC_API_URL=http://192.168.1.17:3000 SPLITWISE_LOCAL_BUILD=1   # 
 bunx expo prebuild --platform android --clean --no-install
 grep 192.168.1.17 android/app/src/main/res/xml/network_security_config.xml   # host must be listed
 (cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a)
-adb uninstall dev.splitwise.app; adb install android/app/build/outputs/apk/release/app-release.apk
+adb uninstall dev.splitguys.app; adb install android/app/build/outputs/apk/release/app-release.apk
 bun e2e/smoke.ts
 ```
 

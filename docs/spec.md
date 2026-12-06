@@ -1,6 +1,6 @@
-# Splitwise clone — Build Spec (source of truth)
+# SplitGuys — Build Spec (source of truth)
 
-Read with: `docs/retromobi-blueprint.md` (conventions), `docs/splitwise-features.md` (product), `docs/design-system.md` (UI).
+Read with: `docs/retromobi-blueprint.md` (conventions), `docs/splitwise-features.md` (reference product research), `docs/design-system.md` (UI).
 Where this spec and those docs disagree, **this spec wins**. Changing the spec is the orchestrator's job, never an agent's.
 
 Global rules:
@@ -16,7 +16,7 @@ Global rules:
 ## 1. Folder tree
 
 ```
-Splitwise/
+Splitwise/   (repo folder; product is SplitGuys)
 ├── package.json  bun.lock  bunfig.toml  turbo.json  tsconfig.base.json  README.md   (prettier: defaults)
 ├── .gitignore  docker-compose.yml  docker/init-dbs.sql
 ├── scripts/check-file-size.ts            # exits 1 listing every source file > 300 lines
@@ -127,7 +127,7 @@ RECEIPTS_DIR=./.data/receipts
 BLOB_READ_WRITE_TOKEN=               # set = receipts in Vercel Blob (private store); blank = disk
 TRUST_PROXY=false                    # true on Vercel
 RESEND_API_KEY=                      # blank = no Resend
-MAIL_FROM=Splitwise <no-reply@example.com>
+MAIL_FROM=SplitGuys <no-reply@example.com>
 MAIL_OUTBOX_DIR=./.data/outbox       # unset in production = no outbox files
 NEXT_PUBLIC_PLAY_STORE_URL=          # Google Play badge on the download page; blank = none
 ```
@@ -470,7 +470,7 @@ Visibility & eligibility (enforced in services, tested in `security/authz.test.t
 - Expense **visible** to user U ⇔ U has an `expense_shares` row for it, OR it has `group_id` and U is a current member of that group.
 - Expense **writable** by U ⇔ group expense: U is a current member of the group and the group is not deleted; non-group: U has a share. Else 404. (A removed member can still read, not change, old group expenses.)
 - Group expense create/update: actor is a member; every payer/participant is a current member.
-- Non-group expense create/update: actor must be a payer or participant; every other user must be the actor's friend. On save, missing friendships among all participants are created (Splitwise behaviour).
+- Non-group expense create/update: actor must be a payer or participant; every other user must be the actor's friend. On save, missing friendships among all participants are created (same as the original Splitwise app).
 - Activity `visible_to` = all users with shares in the expense ∪ current group members (group events: members; friend events: the pair).
 
 Server flow for expense create: validate (zod) → eligibility → `computeShares` (core; SplitError → 422) → tx { insert expense, shares, activity(+`netByUser`) } → reload → `Expense`.
@@ -527,7 +527,7 @@ settle.tsx                  # presentation: 'modal'; params groupId|friendId
 - `env.ts`: zod-validates `EXPO_PUBLIC_API_URL` (URL, default `http://10.0.2.2:3000`).
 - Receipts: `expo-image-picker` → `FormData.append('file', {uri, name, type})`; display with `expo-image` `source={{ uri, headers: { Authorization } }}`.
 - Styling: `StyleSheet` + `src/ui/theme.ts`, `useColorScheme()` for dark. Split editor reuses `computeShares` from core. Every interactive element and key text has a `testID` (RN maps it to the Android resource-id used by the adb smoke): `login-email`, `login-password`, `login-submit`, `home-balance`, `tab-groups`, `group-row-<name>`, `fab-add`, `expense-description`, `expense-amount`, `expense-save`, `expense-row-<description>`.
-- `app.config.ts`: name "Splitwise", slug `splitwise`, scheme `splitwise`, android.package `dev.splitwise.app`, `userInterfaceStyle: 'automatic'`, plugins `expo-router`, `expo-secure-store`, `expo-image-picker` (photos/camera permission strings), `expo-font`. Scripts: `dev` (`expo start --port 8190`), `android` (`expo run:android --port 8190`), `check-types`, `lint`, `test` (`bun test src`), `e2e:android` (`bun e2e/smoke.ts`), `doctor` (`expo-doctor`).
+- `app.config.ts`: name "SplitGuys", slug `splitguys`, scheme `splitguys`, android.package / ios.bundleIdentifier `dev.splitguys.app`, `userInterfaceStyle: 'automatic'`, plugins `expo-router`, `expo-secure-store`, `expo-image-picker` (photos/camera permission strings), `expo-font`. Scripts: `dev` (`expo start --port 8190`), `android` (`expo run:android --port 8190`), `check-types`, `lint`, `test` (`bun test src`), `e2e:android` (`bun e2e/smoke.ts`), `doctor` (`expo-doctor`).
 
 ---
 
@@ -577,7 +577,7 @@ Working tree & git: **one working tree, no worktrees, no agent branches.** Agent
 - **CSRF / origin check** (`security/origin.ts`, applied by `route()` to every non-GET/HEAD request): if the request has an `Authorization: Bearer` header → skip (no ambient credential). Otherwise, if an `Origin` header is present it must equal `APP_ORIGIN`; if absent, reject when a `sw_session` cookie is present. Covers login CSRF too (signup/login from a foreign origin → 403) while letting mobile login (no Origin, no cookie) through. GET handlers never mutate. JSON routes require `Content-Type: application/json` (415).
 - **Authz**: every service function takes `actorId` and checks visibility/membership in the same SQL as the read (e.g. `JOIN group_members gm ON gm.group_id = e.group_id AND gm.user_id = $actor`). Non-visible → 404. Covered by `authz.test.ts` for every endpoint in §5, including IDOR cases: another user's expense/receipt/comment/group id, moving an expense into a group I'm not in, adding a non-friend as participant or group member.
 - **Rate limits** (`security/rateLimit.ts`, fixed window in Postgres `rate_limits` so every serverless instance shares it: one atomic `INSERT … ON CONFLICT DO UPDATE … RETURNING count`; expired rows swept at most once a minute per instance; failed-login counters are rows `login-fail:<email>|<client>` and `login-fail:<email>`): client key = **rightmost** `x-forwarded-for` entry (the one our proxy appended; earlier entries are client-controlled) **only when `TRUST_PROXY=true`**, else `"local"` (one shared bucket: fine for dev/test; logs a one-time warning when `NODE_ENV=production`). Login 10/min per key; failed logins: 5/15 min per (email, client key) so an attacker can't lock a victim out from elsewhere, plus a looser 50/hour per email from any clients to cap distributed guessing; signup 10/hour per key; `POST /friends` and `POST /groups/:id/members` 60/hour per user (limits email probing); receipt upload 30/hour per user; forgot-password 5/hour per key + 3/hour per email; reset-password 10/hour per key. On Vercel set `TRUST_PROXY=true` (its edge overwrites `x-forwarded-for` with the client IP).
-- **User enumeration**: login is uniform (above). Forgot-password always returns 204 and sends mail in `after()` from `next/server` once the response is out (Resend latency can't leak; Vercel keeps the function alive for it); known emails still cost one extra INSERT/DELETE before the 204 (`ponytail:` — queue it if that ever matters). Signup's 409 EMAIL_TAKEN and add-friend's `status` reveal whether an email is registered — accepted for MVP (Splitwise does the same), mitigated by the rate limits.
+- **User enumeration**: login is uniform (above). Forgot-password always returns 204 and sends mail in `after()` from `next/server` once the response is out (Resend latency can't leak; Vercel keeps the function alive for it); known emails still cost one extra INSERT/DELETE before the 204 (`ponytail:` — queue it if that ever matters). Signup's 409 EMAIL_TAKEN and add-friend's `status` reveal whether an email is registered — accepted for MVP (the original Splitwise app does the same), mitigated by the rate limits.
 - **Uploads**: reject before parsing if `Content-Length` is missing or > 5 MB + 64 KB (413), so `request.formData()` never buffers an unbounded body; then re-check `file.size ≤ 5 MB`. Detect type from magic bytes (`sniffImage.ts`: JPEG `FF D8 FF`, PNG `89 50 4E 47 0D 0A 1A 0A`, WebP `RIFF....WEBP`), ignore client-declared type/filename (415 otherwise). Storage key = `${randomUUID()}.${ext}`: under `RECEIPTS_DIR` on disk (resolved absolute, `mkdir -p` on first write), or Vercel Blob pathname `receipts/<key>` with `access: "private"` when `BLOB_READ_WRITE_TOKEN` is set (the blob URL never reaches clients; the route streams `get()`'s body); never derive paths from input. Served only through the auth-checked route with stored `Content-Type` and `X-Content-Type-Options: nosniff`.
 - **SQL**: only parameterized `pool.query(text, values)`; no string-built SQL with user data. Dynamic `ORDER BY`/columns come from whitelisted constants.
 - **Input**: every route body/query validated by zod before the service; services trust types, never client-supplied ids for authz.

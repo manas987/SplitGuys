@@ -1,6 +1,6 @@
 # Mobile UI audit (Expo / React Native, `apps/mobile`)
 
-Date: 2026-12-11. Device: Android emulator (Pixel-class phone, 1080x2400, 420 dpi, gesture navigation). Dev build `dev.splitwise.app`.
+Date: 2026-12-11. Device: Android emulator (Pixel-class phone, 1080x2400, 420 dpi, gesture navigation). Dev build `dev.splitwise.app` (package since renamed to `dev.splitguys.app`).
 Logged in as bob@example.com (alice was locked by the failed-login limiter), plus a freshly signed-up user for the empty states.
 Light mode, dark mode and 1.3x font scale were all checked.
 

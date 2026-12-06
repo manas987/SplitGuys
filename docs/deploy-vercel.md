@@ -45,7 +45,7 @@ Project → **Settings → Environment Variables** (Production; repeat for Previ
 | `APP_ORIGIN` | `https://<project>.vercel.app` (or your domain) | exact origin, no trailing slash; CSRF check + reset links + `Secure` cookies use it |
 | `TRUST_PROXY` | `true` | Vercel's edge sets `x-forwarded-for` to the client IP; without it all clients share one rate-limit bucket |
 | `RESEND_API_KEY` | from resend.com | without it (and `MAIL_FROM`) password-reset mail is dropped |
-| `MAIL_FROM` | e.g. `Splitwise <no-reply@yourdomain.com>` | domain must be verified in Resend |
+| `MAIL_FROM` | e.g. `SplitGuys <no-reply@yourdomain.com>` | domain must be verified in Resend |
 | `NEXT_PUBLIC_PLAY_STORE_URL` | Play listing URL, or leave unset | read at build time: redeploy after changing it |
 | `PG_POOL_MAX` | optional, default `5` | connections per function instance; keep small |
 

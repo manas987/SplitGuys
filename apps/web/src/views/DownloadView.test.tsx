@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { renderToStaticMarkup as html } from "react-dom/server";
 import { DownloadView } from "./DownloadView";
 
-const PLAY = "https://play.google.com/store/apps/details?id=app.splitwise.oss";
+const PLAY = "https://play.google.com/store/apps/details?id=dev.splitguys.app";
 
 test("Play URL set → Google Play button links to the store; no APK anywhere", () => {
   const out = html(<DownloadView playUrl={PLAY} />);

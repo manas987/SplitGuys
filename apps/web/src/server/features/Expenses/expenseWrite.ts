@@ -102,7 +102,7 @@ export async function writeExpense(c: Db, me: string, d: ExpenseData, id?: strin
      SELECT $1, unnest($2::uuid[]), unnest($3::bigint[]), unnest($4::bigint[])`,
     [id, d.shares.map((s) => s.userId), d.shares.map((s) => String(s.paidMinor)), d.shares.map((s) => String(s.owedMinor))],
   );
-  // Non-group expenses befriend every pair of participants (Splitwise behaviour).
+  // Non-group expenses befriend every pair of participants (as in the original Splitwise app).
   if (!d.groupId)
     await c.query(
       `INSERT INTO friendships (user_low, user_high) SELECT a, b FROM unnest($1::uuid[]) a, unnest($1::uuid[]) b
