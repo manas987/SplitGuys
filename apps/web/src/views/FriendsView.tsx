@@ -14,6 +14,7 @@ import { EmptyState } from "../components/EmptyState";
 import { PageHeader } from "../components/PageHeader";
 import { ErrorState, ListSkeleton } from "../components/States";
 import { Button } from "../components/ui/button";
+import { emailLine } from "../components/userLine";
 import { toast } from "../lib/toast";
 
 function Row({ f, friend }: { f: Friend; friend: boolean }) {
@@ -23,7 +24,7 @@ function Row({ f, friend }: { f: Friend; friend: boolean }) {
       <Avatar user={f.user} />
       <span className="min-w-0 flex-1">
         <span className="block truncate font-semibold">{f.user.name}</span>
-        <span className="block truncate text-[13px] text-muted">{friend ? f.user.email : "In your groups · not a friend yet"}{f.user.status === "invited" && " · invited"}</span>
+        <span className="block truncate text-[13px] text-muted">{friend ? emailLine(f.user) : `In your groups · not a friend yet${f.user.status === "invited" ? " · invited" : ""}`}</span>
       </span>
       <BalanceBadge balances={f.balances} className="min-w-0" />
     </>
@@ -33,7 +34,7 @@ function Row({ f, friend }: { f: Friend; friend: boolean }) {
   return (
     <div data-testid="friend-row" className="flex flex-wrap items-center gap-3 px-4 py-[14px]">
       {body}
-      <Button size="sm" variant="secondary" loading={add.isPending} onClick={() => add.mutate({ email: f.user.email }, { onSuccess: () => toast(`${f.user.name} added as a friend`) })}>Add</Button>
+      {f.user.status !== "deleted" && <Button size="sm" variant="secondary" loading={add.isPending} onClick={() => add.mutate({ email: f.user.email }, { onSuccess: () => toast(`${f.user.name} added as a friend`) })}>Add</Button>}
     </div>
   );
 }

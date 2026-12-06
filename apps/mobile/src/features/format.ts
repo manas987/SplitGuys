@@ -1,5 +1,5 @@
 // Pure display mappers. Sign convention everywhere: + = owed to me.
-import { isApiError, NetworkError, type Activity, type Debt, type Money } from "@repo/api-client";
+import { isApiError, NetworkError, type Activity, type Debt, type Money, type UserStatus } from "@repo/api-client";
 import { amountText, type AmountTone } from "@/ui/amountFormat";
 
 export function balanceWords(m: Money): string {
@@ -74,4 +74,10 @@ export function errorMessage(e: unknown): string | null {
   if (isApiError(e)) return e.message;
   if (e instanceof NetworkError) return "Can't reach the server. Check your connection.";
   return "Something went wrong";
+}
+
+// Subtitle for a person row. Deleted users carry a placeholder email (deleted+<id>@invalid): never show it.
+export function userMeta(u: { email: string; status: UserStatus }): string {
+  if (u.status === "deleted") return "Account deleted";
+  return u.status === "invited" ? `${u.email} · invited` : u.email;
 }

@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "next dev --port 3000",
     "build": "next build",
+    "vercel-build": "bun src/server/db/migrate.ts && next build",
     "start": "next start",
     "test": "bun test src",
     "check-types": "tsc --noEmit",
@@ -18,6 +19,7 @@
     "@repo/core": "workspace:*",
     "@repo/validator": "workspace:*",
     "@tanstack/react-query": "^5.107.1",
+    "@vercel/blob": "^2.9.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^1.57.0",

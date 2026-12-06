@@ -40,8 +40,9 @@
   color-scheme: light;
 }
 
+/* Dark mode is scoped to the signed-in app (AppShell renders [data-app]); public pages stay paper-light. */
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+  :root:has([data-app]):not([data-theme="light"]) {
     --bg: #0c0c0b;
     --bg-subtle: #141413;
     --surface: #1a1a18;
@@ -77,7 +78,7 @@
   }
 }
 
-[data-theme="dark"] {
+:root:has([data-app])[data-theme="dark"] {
   --bg: #0c0c0b;
   --bg-subtle: #141413;
   --surface: #1a1a18;

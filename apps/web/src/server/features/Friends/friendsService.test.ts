@@ -9,7 +9,7 @@ import { addFriend, getFriend, listFriends, removeFriend } from "./friendsServic
 
 beforeEach(async () => {
   await resetDb();
-  resetRateLimits();
+  await resetRateLimits();
 });
 const code = (e: unknown) => (e as HttpError).code;
 

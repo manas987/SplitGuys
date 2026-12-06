@@ -1,3 +1,5 @@
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, type Page } from "@playwright/test";
 
@@ -6,8 +8,21 @@ export const PASSWORD = "Password123!";
 export type SeedUser = "alice" | "bob" | "carol" | "dave";
 export const SEED_USERS: SeedUser[] = ["alice", "bob", "carol", "dave"];
 
-/** Fake release the e2e server serves (playwright.config MOBILE_RELEASES_DIR; written by global-setup). */
-export const E2E_APK = { dir: "./.data/mobile-releases-e2e", version: "9.8.7", fileName: "splitwise-9.8.7-arm64.apk", body: "PK fake apk" };
+/** The e2e server writes every email here as JSON (playwright.config MAIL_OUTBOX_DIR; cleared by global-setup). */
+export const OUTBOX_DIR = "./.data/outbox-e2e";
+const outboxPath = fileURLToPath(new URL(`../${OUTBOX_DIR}`, import.meta.url));
+
+/** Newest password-reset link mailed to `to`; polls because the server sends after responding. */
+export async function resetLinkFor(to: string): Promise<string> {
+  let link: string | undefined;
+  await expect.poll(() => {
+    if (!existsSync(outboxPath)) return undefined;
+    const mails = readdirSync(outboxPath).sort().map((f) => JSON.parse(readFileSync(join(outboxPath, f), "utf8")) as { to: string; text: string });
+    link = mails.filter((m) => m.to === to).at(-1)?.text.match(/https?:\/\/\S+\/reset-password\?token=\S+/)?.[0];
+    return link;
+  }, { timeout: 10_000 }).toBeTruthy();
+  return link!;
+}
 
 export const authFile = (user: SeedUser) =>
   fileURLToPath(new URL(`../.data/e2e-auth/${user}.json`, import.meta.url));

@@ -70,7 +70,9 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           </span>
         </Field>
         {mode === "login" && (
-          <p className="-mt-1 text-right text-[13px] text-muted" title="Password reset isn't available yet">Forgot password? Resets aren&apos;t available yet.</p>
+          <p className="-mt-1 text-right text-[13px]">
+            <Link href="/forgot-password" className="text-muted underline-offset-4 hover:text-text hover:underline">Forgot password?</Link>
+          </p>
         )}
         <FormError testId={`${mode}-error`}>{m.error && message(m.error, mode)}</FormError>
         <Button type="submit" size="lg" data-testid={`${mode}-submit`} loading={m.isPending || m.isSuccess} className="w-full" arrow>

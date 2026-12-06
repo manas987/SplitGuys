@@ -1,6 +1,5 @@
 // Shared harness for the authz*.test.ts matrix: calls exported route handlers directly.
 import { pool } from "../db/client";
-import { resetLoginFailures } from "../features/Auth/handlers";
 import {
   authed,
   makeExpense,
@@ -111,8 +110,7 @@ export const fileForm = (bytes: BlobPart, name = "r.png", type = "image/png") =>
  */
 export async function world() {
   await resetDb();
-  resetRateLimits();
-  resetLoginFailures();
+  await resetRateLimits();
   const a = await makeUser({ name: "Alice", email: "alice.victim@example.com" });
   const b = await makeUser({ name: "Mallory" });
   const c = await makeUser({ name: "Carol" });

@@ -1,9 +1,9 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { rmSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { request } from "@playwright/test";
-import { BASE_URL, E2E_APK, PASSWORD, SEED_USERS, authFile } from "./helpers";
+import { BASE_URL, OUTBOX_DIR, PASSWORD, SEED_USERS, authFile } from "./helpers";
 
 const webDir = fileURLToPath(new URL("..", import.meta.url));
 
@@ -12,10 +12,7 @@ export default async function globalSetup() {
   const url = process.env.E2E_DATABASE_URL;
   if (!url) throw new Error("E2E_DATABASE_URL missing (apps/web/.env)");
   const env = { ...process.env, DATABASE_URL: url, NODE_ENV: "test" as const, RECEIPTS_DIR: "./.data/receipts-e2e" };
-  const apkDir = join(webDir, E2E_APK.dir); // read per request by the server, so writing it after boot is fine
-  rmSync(apkDir, { recursive: true, force: true });
-  mkdirSync(apkDir, { recursive: true });
-  writeFileSync(join(apkDir, E2E_APK.fileName), E2E_APK.body);
+  rmSync(join(webDir, OUTBOX_DIR), { recursive: true, force: true });
 
   for (const script of ["src/server/db/migrate.ts", "src/server/db/seed.ts"]) {
     execFileSync("bun", [script], { cwd: webDir, env, stdio: "inherit" });

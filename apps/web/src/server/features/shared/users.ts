@@ -1,6 +1,6 @@
 import type { PublicUser, User } from "@repo/validator/responses";
 import type { Db } from "../../db/client";
-import { badRequest } from "../../http/errors";
+import { badRequest, notEligible } from "../../http/errors";
 
 export const USER_COLS = `id, email, name, status, default_currency AS "defaultCurrency"`;
 export const PUBLIC_COLS = "id, name, email, status";
@@ -28,6 +28,7 @@ export async function findOrInvite(
     `SELECT ${USER_COLS} FROM users WHERE email = $1`,
     [email],
   );
+  if (found.rows[0]?.status === "deleted") throw notEligible("This account was deleted");
   if (found.rows[0]) return found.rows[0];
   if (!name) throw badRequest("Name is required to invite a new user");
   const { rows } = await db.query<User>(

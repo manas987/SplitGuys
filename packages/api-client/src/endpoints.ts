@@ -2,8 +2,8 @@
 // so money is a decimal string; responses come back untouched (money stays a string).
 import type {
   Activity, AddFriend, AddMember, AuthResponse, Balances, Comment, CreateComment, CreateGroup, Expense,
-  ExpenseInput, ExpenseListQuery, Friend, FriendDetail, Group, GroupDetail, Health, Login, Page, PageQuery,
-  PaymentInput, Receipt, Signup, UpdateGroup, UpdateMe, User,
+  ExpenseInput, ExpenseListQuery, ForgotPassword, Friend, FriendDetail, Group, GroupDetail, Health, Login, Page, PageQuery,
+  DeleteAccount, PaymentInput, Receipt, ResetPassword, Signup, UpdateGroup, UpdateMe, User,
 } from "@repo/validator";
 import { createClient, type ClientOptions } from "./client.ts";
 
@@ -11,7 +11,10 @@ import { createClient, type ClientOptions } from "./client.ts";
 type In<T extends { _zod: { input: unknown } }> = T["_zod"]["input"];
 export type SignupInput = In<typeof Signup>;
 export type LoginInput = In<typeof Login>;
+export type ForgotPasswordInput = In<typeof ForgotPassword>;
+export type ResetPasswordInput = In<typeof ResetPassword>;
 export type UpdateMeInput = In<typeof UpdateMe>;
+export type DeleteAccountInput = In<typeof DeleteAccount>;
 export type AddFriendInput = In<typeof AddFriend>;
 export type CreateGroupInput = In<typeof CreateGroup>;
 export type UpdateGroupInput = In<typeof UpdateGroup>;
@@ -40,10 +43,16 @@ export function createApi(opts: ClientOptions) {
       signup: (body: SignupInput) => r<AuthResponse>("POST", "/auth/signup", { body }),
       login: (body: LoginInput) => r<AuthResponse>("POST", "/auth/login", { body }),
       logout: () => r<void>("POST", "/auth/logout"),
+      /** Always 204 (even for unknown emails). 429 RATE_LIMITED. */
+      forgotPassword: (body: ForgotPasswordInput) => r<void>("POST", "/auth/forgot-password", { body }),
+      /** 204; then log in. 400 INVALID_RESET_TOKEN (bad/used/expired) or VALIDATION_ERROR. 429. */
+      resetPassword: (body: ResetPasswordInput) => r<void>("POST", "/auth/reset-password", { body }),
     },
     me: {
       get: (signal?: AbortSignal) => r<User>("GET", "/me", { signal }),
       update: (body: UpdateMeInput) => r<User>("PATCH", "/me", { body }),
+      /** 204 + every session revoked. 401 INVALID_CREDENTIALS (wrong password), 409 BALANCES_NOT_SETTLED, 429. */
+      delete: (body: DeleteAccountInput) => r<void>("DELETE", "/me", { body }),
     },
     friends: {
       list: (signal?: AbortSignal) => r<Friend[]>("GET", "/friends", { signal }),

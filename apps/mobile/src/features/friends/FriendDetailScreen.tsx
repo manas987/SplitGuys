@@ -4,7 +4,7 @@ import UserMinus from "lucide-react-native/icons/user-minus";
 import { ActivityIndicator, FlatList, RefreshControl, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ExpenseRow } from "@/features/expenses/ExpenseRow";
-import { balanceWords, errorMessage, nonZero } from "@/features/format";
+import { balanceWords, errorMessage, nonZero, userMeta } from "@/features/format";
 import { BalancePill } from "@/features/shared/BalanceTrail";
 import { Avatar, Button, Card, Empty, ErrorState, Header, IconButton, ListRow, Loading, Text, space, toast, useColors, useConfirm } from "@/ui";
 
@@ -21,7 +21,7 @@ export function FriendDetailScreen() {
   // Fixed header: never scrolls under the status bar; destructive action lives here, not at the end of the feed.
   const top = (
     <View style={{ paddingHorizontal: space.xl, paddingBottom: space.sm }}>
-      <Header right={user ? (
+      <Header right={user && user.status !== "deleted" ? (
         <IconButton testID="friend-remove" label="Remove friend" onPress={() => ask({
           title: `Remove ${user.name}?`, message: "Shared expenses stay. You can add them again later.", confirmLabel: "Remove",
           onConfirm: () => remove.mutate(id, { onSuccess: () => { toast(`${user.name} removed`); router.back(); } }),
@@ -47,7 +47,7 @@ export function FriendDetailScreen() {
       <View style={{ alignItems: "center", gap: 8 }}>
         <Avatar id={user!.id} name={user!.name} size={88} />
         <Text variant="title1" testID="friend-name">{user!.name}</Text>
-        <Text variant="caption" color="textMuted">{user!.email}{user!.status === "invited" ? " · invited" : ""}</Text>
+        <Text variant="caption" color="textMuted">{userMeta(user!)}</Text>
         <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 6 }}>
           {nz.map((m) => (
             <BalancePill key={m.currencyCode} m={m} testID={`friend-balance-${m.currencyCode}`}
@@ -56,12 +56,12 @@ export function FriendDetailScreen() {
         </View>
         {!nz.length ? <Text color="settled" testID="friend-balance">All settled up</Text> : null}
       </View>
-      <View style={{ flexDirection: "row", gap: 8 }}>
+      {user!.status === "deleted" ? null : <View style={{ flexDirection: "row", gap: 8 }}>
         <View style={{ flex: 1 }}><Button testID="friend-settle" label="Settle up" variant="secondary" disabled={!nz.length}
           onPress={() => router.push({ pathname: "/settle", params: { friendId: id } })} /></View>
         <View style={{ flex: 1 }}><Button testID="friend-add-expense" label="Add expense"
           onPress={() => router.push({ pathname: "/expenses/new", params: { friendId: id } })} /></View>
-      </View>
+      </View>}
       {remove.error ? <Text color="danger" testID="friend-remove-error">{errorMessage(remove.error)}</Text> : null}
       {groups.length ? (
         <Card>

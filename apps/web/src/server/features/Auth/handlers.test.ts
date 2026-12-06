@@ -10,7 +10,7 @@ import { call, errCode } from "../../test/http";
 
 beforeEach(async () => {
   await resetDb();
-  resetRateLimits();
+  await resetRateLimits();
 });
 
 test("web signup → 201, httpOnly cookie, no token in body", async () => {
@@ -81,9 +81,9 @@ for (const trust of [false, true])
     try {
       const u = await makeUser();
       const ok = () => call(loginRoute, { body: { email: u.email, password: u.password }, headers: { "x-forwarded-for": "8.8.8.8" } });
-      for (let i = 0; i < 49; i++) recordFailure(u.email, `10.0.0.${i}`);
+      for (let i = 0; i < 49; i++) await recordFailure(u.email, `10.0.0.${i}`);
       expect((await ok()).status).toBe(200);
-      recordFailure(u.email, "10.0.1.1");
+      await recordFailure(u.email, "10.0.1.1");
       const r = await ok();
       expect(r.status).toBe(429);
       expect(r.headers.get("retry-after")).toBeTruthy();

@@ -47,6 +47,16 @@ await step("launch", async () => {
   }
 });
 
+await step("forgot-password", async () => {
+  // Unknown address: same confirmation as a real one (no enumeration), and dodges the 3/hour per-email limit.
+  await tap("login-forgot");
+  await type("forgot-email", `smoke-${Date.now().toString(36)}@example.com`);
+  await tap("forgot-submit");
+  await waitFor("forgot-sent");
+  await tap("forgot-back-to-login");
+  await waitFor("login-email");
+});
+
 await step("sign-in", async () => {
   await type("login-email", "alice@example.com");
   await type("login-password", "Password123!");
@@ -90,6 +100,41 @@ await step("sign-out", async () => {
   await tap("account-signout");
   await tap("confirm-ok");
   await waitFor("login-email");
+});
+
+// Account deletion with a throwaway user (unique email, so reruns never collide).
+const doomed = `smoke-del-${Date.now().toString(36)}@example.com`;
+
+await step("signup-throwaway", async () => {
+  await tap("login-to-signup");
+  await type("signup-name", "Smoke Delete");
+  await type("signup-email", doomed);
+  await type("signup-password", "Password123!");
+  await tap("signup-submit");
+  await waitFor("home-balance");
+});
+
+await step("delete-wrong-password", async () => {
+  await tap("tab-account");
+  await tap("account-delete");
+  await type("delete-password", "WrongPassword1!");
+  await tap("delete-submit");
+  await tap("confirm-ok");
+  await waitFor("delete-password-error"); // still signed in, on the delete screen
+});
+
+await step("delete-account", async () => {
+  await type("delete-password", "Password123!"); // a wrong attempt clears the field
+  await tap("delete-submit");
+  await tap("confirm-ok");
+  await waitFor("login-notice");
+});
+
+await step("deleted-login-fails", async () => {
+  await type("login-email", doomed);
+  await type("login-password", "Password123!");
+  await tap("login-submit");
+  await waitFor("login-password-error");
 });
 
 console.log(`android smoke passed; screenshots in ${ART}`);

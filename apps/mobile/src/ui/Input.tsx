@@ -24,7 +24,7 @@ export function Input({ label, error, hint, hideLabel, leading, trailing, style,
         />
         {trailing}
       </View>
-      {error ? <Text variant="caption" color="danger">{error}</Text> : hint ? <Text variant="caption" color="textMuted">{hint}</Text> : null}
+      {error ? <Text testID={`${rest.testID}-error`} variant="caption" color="danger">{error}</Text> : hint ? <Text variant="caption" color="textMuted">{hint}</Text> : null}
     </View>
   );
 }

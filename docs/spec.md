@@ -44,6 +44,7 @@ Splitwise/
 │   │       │   ├── (app)/layout.tsx (AppShell) dashboard/ activity/ expenses/ groups/ groups/[id]/
 │   │       │   │        groups/[id]/settings/ friends/ friends/[id]/ account/   (each page.tsx)
 │   │       │   └── api/ (see §5)  auth/signup/route.ts auth/login/route.ts auth/logout/route.ts
+│   │       │        auth/forgot-password/route.ts auth/reset-password/route.ts
 │   │       │        me/route.ts friends/route.ts friends/[userId]/route.ts groups/route.ts
 │   │       │        groups/[id]/route.ts groups/[id]/restore/route.ts groups/[id]/members/route.ts
 │   │       │        groups/[id]/members/[userId]/route.ts expenses/route.ts expenses/[id]/route.ts
@@ -57,10 +58,11 @@ Splitwise/
 │   │       ├── lib/        api.ts (web createApi instance) cn.ts useQueryParam.ts
 │   │       └── server/
 │   │           ├── env.ts env.test.ts
-│   │           ├── db/ client.ts migrate.ts seed.ts migrations/0001_init.sql fixtures/receipt.jpg
+│   │           ├── db/ client.ts migrate.ts seed.ts migrations/0001_init.sql 0002_password_resets.sql 0003_rate_limits.sql fixtures/receipt.jpg
 │   │           ├── http/ route.ts route.test.ts errors.ts auth.ts cookies.ts pagination.ts json.ts
 │   │           ├── security/ password.ts session.ts rateLimit.ts origin.ts sniffImage.ts authz.test.ts (+ tests)
-│   │           ├── storage.ts                  # local-disk receipts
+│   │           ├── storage.ts                  # receipts: Vercel Blob (private) if BLOB_READ_WRITE_TOKEN, else local disk
+│   │           ├── mail/ mail.ts mail.test.ts   # sendMail: Resend or JSON outbox (§9)
 │   │           ├── features/<Feature>/  handlers.ts <feature>Service.ts <feature>Service.test.ts
 │   │           │     Auth Me Friends Groups Expenses Payments Comments Receipts Balances Activity
 │   │           └── test/ preload.ts fixtures.ts envDrift.test.ts
@@ -116,12 +118,20 @@ Env files live **per app** (Next and bun test load `.env` from `apps/web`, Expo 
 `apps/web/.env.example` (copy to `apps/web/.env`; every `process.env` read in apps/web must appear here — `envDrift.test.ts`):
 ```
 DATABASE_URL=postgres://splitwise:splitwise@localhost:5435/splitwise
+DATABASE_URL_UNPOOLED=               # direct URL for migrations (Neon on Vercel); blank = DATABASE_URL
+PG_POOL_MAX=5                        # connections per instance
 TEST_DATABASE_URL=postgres://splitwise:splitwise@localhost:5435/splitwise_test
 E2E_DATABASE_URL=postgres://splitwise:splitwise@localhost:5435/splitwise_e2e
 APP_ORIGIN=http://localhost:3000
 RECEIPTS_DIR=./.data/receipts
-TRUST_PROXY=false
+BLOB_READ_WRITE_TOKEN=               # set = receipts in Vercel Blob (private store); blank = disk
+TRUST_PROXY=false                    # true on Vercel
+RESEND_API_KEY=                      # blank = no Resend
+MAIL_FROM=Splitwise <no-reply@example.com>
+MAIL_OUTBOX_DIR=./.data/outbox       # unset in production = no outbox files
+NEXT_PUBLIC_PLAY_STORE_URL=          # Google Play badge on the download page; blank = none
 ```
+Deploy: Vercel + Neon + Vercel Blob, see `docs/deploy-vercel.md`. `db/client.ts` pool: `max = PG_POOL_MAX`, `idleTimeoutMillis 10s`, TLS unless the host is localhost (an `sslmode` in the URL wins). `vercel-build` = migrate (against `DATABASE_URL_UNPOOLED || DATABASE_URL`, serialized by a pg advisory lock) then `next build`.
 Mobile: `src/env.ts` reads `EXPO_PUBLIC_API_URL`, defaulting to `http://10.0.2.2:3000` (Android emulator → host loopback), so no mobile `.env` is required. Physical device: `EXPO_PUBLIC_API_URL=http://<lan-ip>:3000 bun run android`.
 `docker-compose.yml`: `postgres:16-alpine`, user/pass/db `splitwise`, port `${DB_PORT:-5435}:5432`, healthcheck `pg_isready -U splitwise`, volume `splitwise_pgdata`, `./docker/init-dbs.sql` mounted into `/docker-entrypoint-initdb.d/` creates `splitwise_test` and `splitwise_e2e` (runs only on a fresh volume — README says `bun run db:down -v` to reset).
 
@@ -139,7 +149,7 @@ CREATE TABLE users (
   email            text NOT NULL CHECK (email = lower(email) AND char_length(email) <= 254),
   name             text NOT NULL CHECK (char_length(name) BETWEEN 1 AND 100),
   password_hash    text,                                     -- NULL = invited placeholder
-  status           text NOT NULL DEFAULT 'active' CHECK (status IN ('active','invited')),
+  status           text NOT NULL DEFAULT 'active' CHECK (status IN ('active','invited','deleted')),  -- 'deleted' added in 0004
   default_currency text NOT NULL DEFAULT 'USD' CHECK (default_currency ~ '^[A-Z]{3}$'),
   created_at       timestamptz NOT NULL DEFAULT now(),
   updated_at       timestamptz NOT NULL DEFAULT now(),
@@ -154,6 +164,22 @@ CREATE TABLE sessions (                  -- opaque bearer tokens; only the SHA-2
   expires_at timestamptz NOT NULL
 );
 CREATE INDEX sessions_user_idx ON sessions (user_id);
+
+-- 0002_password_resets.sql: one-time reset tokens (32 random bytes base64url); only the SHA-256 is stored
+CREATE TABLE password_resets (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  token_hash bytea NOT NULL UNIQUE, expires_at timestamptz NOT NULL,   -- created_at + 1 hour
+  used_at timestamptz, created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX password_resets_user_idx ON password_resets (user_id);
+
+-- 0003_rate_limits.sql: fixed-window counters shared by every instance (rate limits + login failures)
+CREATE TABLE rate_limits (key text PRIMARY KEY, reset_at timestamptz NOT NULL, count int NOT NULL);
+CREATE INDEX rate_limits_reset_at_idx ON rate_limits (reset_at);
+
+-- 0004_deleted_users.sql: users.status also allows 'deleted' (anonymized: name 'Deleted user',
+-- email 'deleted+<id>@invalid', no password)
 
 CREATE TABLE friendships (               -- one row per unordered pair
   user_low   uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -331,10 +357,11 @@ Error body: `{ "error": { "code": string, "message": string, "details"?: unknown
 | HTTP | code | when |
 |---|---|---|
 | 400 | `VALIDATION_ERROR` | zod failure (`details` = flattened issues); bad cursor |
+| 400 | `INVALID_RESET_TOKEN` | reset token unknown, used, superseded or expired |
 | 401 | `UNAUTHENTICATED` / `INVALID_CREDENTIALS` | no/expired/unknown token; bad login |
 | 403 | `CSRF_REJECTED` | origin check failed (§9) |
 | 404 | `NOT_FOUND` | missing **or not visible to you** (never 403 for membership — avoids leaking existence) |
-| 409 | `EMAIL_TAKEN`, `BALANCE_NOT_ZERO`, `ALREADY_MEMBER`, `ALREADY_FRIENDS` | conflicts |
+| 409 | `EMAIL_TAKEN`, `BALANCE_NOT_ZERO`, `BALANCES_NOT_SETTLED`, `ALREADY_MEMBER`, `ALREADY_FRIENDS` | conflicts |
 | 413 | `PAYLOAD_TOO_LARGE` | receipt > 5 MB |
 | 415 | `UNSUPPORTED_MEDIA_TYPE` | body not JSON on JSON routes; receipt not jpeg/png/webp by magic bytes |
 | 422 | `SPLIT_INVALID` (`details.reason` = SplitError code), `NOT_PARTICIPANT_ELIGIBLE` | semantic split errors; participant not a member/friend |
@@ -356,6 +383,7 @@ Email = z.email().max(254).transform(s => s.toLowerCase()); Name = z.string().tr
 Signup = z.object({ name: Name, email: Email, password: z.string().min(8).max(128), client: z.enum(['web','mobile']).default('web') });
 Login  = z.object({ email: Email, password: z.string().min(1).max(128), client: z.enum(['web','mobile']).default('web') });
 UpdateMe = z.object({ name: Name.optional(), defaultCurrency: CurrencyCode.optional() });
+ForgotPassword = z.object({ email: Email }); ResetPassword = z.object({ token: z.string().min(1).max(200), password: /* same as Signup */ });
 // friends.ts
 AddFriend = z.object({ email: Email, name: Name.optional() });   // unknown email → invited placeholder (name required then, else 400)
 // groups.ts
@@ -408,7 +436,10 @@ Page<T> = { items: T[]; nextCursor: string|null }
 | POST `/auth/signup` | no | `Signup` | 201 `{user, token?}` | web: sets cookie, no token; mobile: token in body. 409 EMAIL_TAKEN (active). 429 |
 | POST `/auth/login` | no | `Login` | 200 `{user, token?}` | 401 INVALID_CREDENTIALS (same message + timing for unknown email, invited user, wrong password). 429 |
 | POST `/auth/logout` | yes | — | 204 | deletes the session row, clears cookie |
+| POST `/auth/forgot-password` | no | `ForgotPassword` | 204 | always 204 (unknown/invited emails: nothing sent). Active user: deletes their earlier tokens, stores a new 1-hour token, emails `${APP_ORIGIN}/reset-password?token=…` after responding. 429 (5/hour per client, 3/hour per email) |
+| POST `/auth/reset-password` | no | `ResetPassword` | 204 | one tx: consume token, set password, delete **all** the user's sessions; then clears the email's login lockouts. No auto-login. 400 INVALID_RESET_TOKEN / VALIDATION_ERROR. 429 (10/hour per client) |
 | GET `/me` · PATCH `/me` | yes | `UpdateMe` | 200 `User` | |
+| DELETE `/me` | yes | `DeleteAccount` `{password}` | 204, clears `sw_session` | account deletion (Google Play). Re-auth: wrong password → 401 INVALID_CREDENTIALS, counted in the login lockout (locked → 429); 409 BALANCES_NOT_SETTLED unless every balance is zero (per group, and per person outside groups, every currency); 10/hour per user. One tx: leave every non-deleted group (`removeMemberIn`, logs `member_removed`), delete friendships/sessions/password_resets, anonymize the row (`status 'deleted'`, name "Deleted user", email `deleted+<id>@invalid`, no password). Expenses, shares, comments, receipts, activity stay. The old email is free: signup makes a fresh account; `findOrInvite` on a deleted row → 422 |
 | GET `/friends` | yes | — | 200 `Friend[]` | sorted by name |
 | POST `/friends` | yes | `AddFriend` | 201 `Friend` | creates invited user if unknown; 409 ALREADY_FRIENDS; adding self → 400 |
 | GET `/friends/:userId` | yes | — | 200 `FriendDetail` | 404 if not a friend |
@@ -434,7 +465,6 @@ Page<T> = { items: T[]; nextCursor: string|null }
 | GET `/balances` | yes | — | 200 `Balances` | per currency, no conversion |
 | GET `/activity` | yes | `PageQuery` | 200 `Page<Activity>` | `visible_to @> ARRAY[$me]::uuid[]` |
 | GET `/health` | no | — | 200 `{ok:true}` | `SELECT 1` |
-| GET `/download/android` | no | — | 200 APK stream | newest APK in `MOBILE_RELEASES_DIR`, else 404; 20/10 min per client only when `TRUST_PROXY=true` (no limit otherwise: static file, and a shared bucket would lock everyone out) |
 
 Visibility & eligibility (enforced in services, tested in `security/authz.test.ts`):
 - Expense **visible** to user U ⇔ U has an `expense_shares` row for it, OR it has `group_id` and U is a current member of that group.
@@ -546,14 +576,15 @@ Working tree & git: **one working tree, no worktrees, no agent branches.** Agent
 - **Cookie**: `sw_session`; `HttpOnly; SameSite=Lax; Path=/; Max-Age=2592000`; `Secure` when `APP_ORIGIN` starts with `https://`.
 - **CSRF / origin check** (`security/origin.ts`, applied by `route()` to every non-GET/HEAD request): if the request has an `Authorization: Bearer` header → skip (no ambient credential). Otherwise, if an `Origin` header is present it must equal `APP_ORIGIN`; if absent, reject when a `sw_session` cookie is present. Covers login CSRF too (signup/login from a foreign origin → 403) while letting mobile login (no Origin, no cookie) through. GET handlers never mutate. JSON routes require `Content-Type: application/json` (415).
 - **Authz**: every service function takes `actorId` and checks visibility/membership in the same SQL as the read (e.g. `JOIN group_members gm ON gm.group_id = e.group_id AND gm.user_id = $actor`). Non-visible → 404. Covered by `authz.test.ts` for every endpoint in §5, including IDOR cases: another user's expense/receipt/comment/group id, moving an expense into a group I'm not in, adding a non-friend as participant or group member.
-- **Rate limits** (`security/rateLimit.ts`, in-memory fixed window): client key = **rightmost** `x-forwarded-for` entry (the one our proxy appended; earlier entries are client-controlled) **only when `TRUST_PROXY=true`**, else `"local"` (one shared bucket: fine for dev/test; logs a one-time warning when `NODE_ENV=production`). Login 10/min per key; failed logins: 5/15 min per (email, client key) so an attacker can't lock a victim out from elsewhere, plus a looser 50/hour per email from any clients to cap distributed guessing; signup 10/hour per key; `POST /friends` and `POST /groups/:id/members` 60/hour per user (limits email probing); receipt upload 30/hour per user. `// ponytail: per-process memory; move to Postgres/Redis when running >1 instance`.
-- **User enumeration**: login is uniform (above). Signup's 409 EMAIL_TAKEN and add-friend's `status` reveal whether an email is registered — accepted for MVP (Splitwise does the same), mitigated by the rate limits.
-- **Uploads**: reject before parsing if `Content-Length` is missing or > 5 MB + 64 KB (413), so `request.formData()` never buffers an unbounded body; then re-check `file.size ≤ 5 MB`. Detect type from magic bytes (`sniffImage.ts`: JPEG `FF D8 FF`, PNG `89 50 4E 47 0D 0A 1A 0A`, WebP `RIFF....WEBP`), ignore client-declared type/filename (415 otherwise). Storage key = `${randomUUID()}.${ext}` under `RECEIPTS_DIR` (resolved absolute, `mkdir -p` on first write); never derive paths from input. Served only through the auth-checked route with stored `Content-Type` and `X-Content-Type-Options: nosniff`.
+- **Rate limits** (`security/rateLimit.ts`, fixed window in Postgres `rate_limits` so every serverless instance shares it: one atomic `INSERT … ON CONFLICT DO UPDATE … RETURNING count`; expired rows swept at most once a minute per instance; failed-login counters are rows `login-fail:<email>|<client>` and `login-fail:<email>`): client key = **rightmost** `x-forwarded-for` entry (the one our proxy appended; earlier entries are client-controlled) **only when `TRUST_PROXY=true`**, else `"local"` (one shared bucket: fine for dev/test; logs a one-time warning when `NODE_ENV=production`). Login 10/min per key; failed logins: 5/15 min per (email, client key) so an attacker can't lock a victim out from elsewhere, plus a looser 50/hour per email from any clients to cap distributed guessing; signup 10/hour per key; `POST /friends` and `POST /groups/:id/members` 60/hour per user (limits email probing); receipt upload 30/hour per user; forgot-password 5/hour per key + 3/hour per email; reset-password 10/hour per key. On Vercel set `TRUST_PROXY=true` (its edge overwrites `x-forwarded-for` with the client IP).
+- **User enumeration**: login is uniform (above). Forgot-password always returns 204 and sends mail in `after()` from `next/server` once the response is out (Resend latency can't leak; Vercel keeps the function alive for it); known emails still cost one extra INSERT/DELETE before the 204 (`ponytail:` — queue it if that ever matters). Signup's 409 EMAIL_TAKEN and add-friend's `status` reveal whether an email is registered — accepted for MVP (Splitwise does the same), mitigated by the rate limits.
+- **Uploads**: reject before parsing if `Content-Length` is missing or > 5 MB + 64 KB (413), so `request.formData()` never buffers an unbounded body; then re-check `file.size ≤ 5 MB`. Detect type from magic bytes (`sniffImage.ts`: JPEG `FF D8 FF`, PNG `89 50 4E 47 0D 0A 1A 0A`, WebP `RIFF....WEBP`), ignore client-declared type/filename (415 otherwise). Storage key = `${randomUUID()}.${ext}`: under `RECEIPTS_DIR` on disk (resolved absolute, `mkdir -p` on first write), or Vercel Blob pathname `receipts/<key>` with `access: "private"` when `BLOB_READ_WRITE_TOKEN` is set (the blob URL never reaches clients; the route streams `get()`'s body); never derive paths from input. Served only through the auth-checked route with stored `Content-Type` and `X-Content-Type-Options: nosniff`.
 - **SQL**: only parameterized `pool.query(text, values)`; no string-built SQL with user data. Dynamic `ORDER BY`/columns come from whitelisted constants.
 - **Input**: every route body/query validated by zod before the service; services trust types, never client-supplied ids for authz.
 - **Errors**: 500 responses never include stack/SQL; log with request id.
 - **Headers** (`next.config.ts` `headers()`): `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`. `// ponytail: no CSP yet; add nonce-based CSP before public deploy`.
-- **Secrets**: none needed beyond `DATABASE_URL` for MVP. `.env*` git-ignored except `.env.example`; `envDrift.test.ts` fails if apps/web reads an env var missing from `apps/web/.env.example`. Mobile only reads `EXPO_PUBLIC_*`.
+- **Password reset / mail** (`server/mail/mail.ts`, `sendMail({to, subject, text, html})`): Resend (`POST https://api.resend.com/emails`) when `RESEND_API_KEY` + `MAIL_FROM` are set, never under `NODE_ENV=test` unless a test injects `fetch`. Outside production every message is also written to `${MAIL_OUTBOX_DIR:-./.data/outbox}/<ms>-<uuid>.json` (dev + e2e read links there; the e2e prod build must set `MAIL_OUTBOX_DIR` explicitly); the console line names recipient/subject/file only, never the body. Production with no transport: warn once, drop. Reset tokens: 32 random bytes base64url, sha256 stored, 1 hour, single use, a new request deletes earlier tokens.
+- **Secrets**: `DATABASE_URL`, plus `RESEND_API_KEY` for real email. `.env*` git-ignored except `.env.example`; `envDrift.test.ts` fails if apps/web reads an env var missing from `apps/web/.env.example`. Mobile only reads `EXPO_PUBLIC_*`.
 - **Data exposure**: `PublicUser.email` is only returned for users who share a friendship/group with the actor (true by construction of the queries; asserted in authz tests). Never return `password_hash` or session hashes.
 
 ---
@@ -661,3 +692,7 @@ Sections, each a copy-pasteable block: **Prerequisites** (bun 1.3.9, Node 24, Do
 - Phase 1a (BE): `expo install --check` against expo-router 58.0.35 required `react-native 0.88.1 → 0.88.2` and `react-native-screens ~4.30.1 → ~4.31.0`; applied via `expo install --fix`, then regenerated `bun.lock` from scratch to drop a stale nested screens 4.30.1 that failed expo-doctor's duplicate-native-module check. Font package versions recorded. validator/api-client use wildcard subpath exports (`"./*": "./src/*.ts"`, plus `./react`) so new files need no package.json edit after the freeze.
 - Security review (5f308f4): expense writes (edit/delete/restore/receipt/comment) need **writable** (current member of a non-deleted group, or a share for non-group) — removed members keep read-only access; restore re-runs eligibility; removing a member from a deleted group → 404 (zero-balance check was bypassable); rate-limit key uses the rightmost XFF entry behind a trusted proxy and warns in production without one; login lockout keyed on (email, client).
 - Re-review: login lockout adds a per-email ceiling (50 failures/hour, any client) on top of the 5/15 min per (email, client) lock; `GET /download/android`'s per-client limit applies only when `TRUST_PROXY=true` (without it the single shared bucket let 21 downloads lock everyone out; it's a static file).
+- Forgot password: `password_resets` (0002), `POST /auth/forgot-password` (always 204, per-client + per-email limits, mail sent after the response) and `POST /auth/reset-password` (single tx: consume token, set password, revoke all sessions; clears login lockouts; no auto-login; 400 INVALID_RESET_TOKEN). Tiny `sendMail` (Resend via fetch or JSON outbox, no deps). Reset link uses existing `APP_ORIGIN` instead of a new `APP_URL` (same value: the web origin). api-client `auth.forgotPassword/resetPassword`, hooks `useForgotPassword`/`useResetPassword`.
+- Vercel deploy: receipts in a private Vercel Blob store when `BLOB_READ_WRITE_TOKEN` is set (disk otherwise), streamed through the auth-checked route; rate limits + login-failure counters moved from process memory to Postgres `rate_limits` (0003, atomic upsert, per-minute sweep) so serverless instances share them; forgot-password mail runs in `after()` from `next/server` (bare promises die on Vercel); pg pool sized by `PG_POOL_MAX` with TLS for non-local hosts; migrations run in `vercel-build` against `DATABASE_URL_UNPOOLED` under an advisory lock; added `NEXT_PUBLIC_PLAY_STORE_URL`; `docs/deploy-vercel.md`.
+- Account deletion (Play requirement): `DELETE /me {password}` anonymizes instead of deleting rows so others' history stays (0004 adds `status 'deleted'`); requires all balances settled (409 BALANCES_NOT_SETTLED); wrong password shares the login lockout; reuses `removeMemberIn` (removeMember's body, now callable inside a tx); `findOrInvite` refuses deleted rows. Validator `DeleteAccount`, `UserStatus` gains `'deleted'`; api-client `me.delete`, `useDeleteAccount` (clears the cache).
+- APK download feature removed (frontend): dropped `GET /download/android`, `MOBILE_RELEASES_DIR` and route()'s `onlyBehindProxy` rate-limit option (its only user).

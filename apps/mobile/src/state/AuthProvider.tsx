@@ -3,7 +3,7 @@ import { authReducer, type AuthState, initialAuth } from "./authReducer";
 import { queryClient } from "./queryClient";
 import { tokenStore } from "./tokenStore";
 
-type Auth = AuthState & { signIn: (token: string) => Promise<void>; signOut: () => Promise<void> };
+type Auth = AuthState & { signIn: (token: string) => Promise<void>; signOut: (notice?: string) => Promise<void> };
 
 const AuthContext = createContext<Auth | null>(null);
 
@@ -24,10 +24,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     dispatch({ type: "signIn", token });
   }, []);
 
-  const signOut = useCallback(async () => {
+  // notice: shown once on the login screen (e.g. after account deletion).
+  const signOut = useCallback(async (notice?: string) => {
     await tokenStore.clear();
     queryClient.clear();
-    dispatch({ type: "signOut" });
+    dispatch({ type: "signOut", notice });
   }, []);
 
   const value = useMemo(() => ({ ...state, signIn, signOut }), [state, signIn, signOut]);

@@ -2,8 +2,8 @@
 // Per-call callbacks (navigate, toast) go in `mutate(vars, { onSuccess })`.
 import { useMutation, useQueryClient, type QueryClient, type QueryKey } from "@tanstack/react-query";
 import type {
-  AddMemberInput, AddFriendInput, Api, CreateCommentInput, CreateGroupInput, ExpenseInputBody, LoginInput,
-  PaymentInputBody, ReceiptFile, SignupInput, UpdateGroupInput, UpdateMeInput,
+  AddMemberInput, AddFriendInput, Api, CreateCommentInput, CreateGroupInput, ExpenseInputBody, ForgotPasswordInput, LoginInput,
+  DeleteAccountInput, PaymentInputBody, ReceiptFile, ResetPasswordInput, SignupInput, UpdateGroupInput, UpdateMeInput,
 } from "../endpoints.ts";
 import { keys } from "../keys.ts";
 import type { AuthResponse } from "@repo/validator";
@@ -29,7 +29,11 @@ export const mutations = {
   signup: def((api, v: SignupInput) => api.auth.signup(v), signedIn),
   login: def((api, v: LoginInput) => api.auth.login(v), signedIn),
   logout: def((api, _: void) => api.auth.logout(), (qc) => qc.clear()),
+  forgotPassword: def((api, v: ForgotPasswordInput) => api.auth.forgotPassword(v), () => {}),
+  // Reset revokes every session, this device's included.
+  resetPassword: def((api, v: ResetPasswordInput) => api.auth.resetPassword(v), (qc) => qc.clear()),
   updateMe: def((api, v: UpdateMeInput) => api.me.update(v), invalidate(keys.me())),
+  deleteAccount: def((api, v: DeleteAccountInput) => api.me.delete(v), (qc) => qc.clear()),
 
   addFriend: def((api, v: AddFriendInput) => api.friends.add(v), friendsChanged),
   removeFriend: def((api, userId: string) => api.friends.remove(userId), friendsChanged),
@@ -95,7 +99,10 @@ function useNamed<N extends keyof Mutations>(name: N) {
 export const useSignup = () => useNamed("signup");
 export const useLogin = () => useNamed("login");
 export const useLogout = () => useNamed("logout");
+export const useForgotPassword = () => useNamed("forgotPassword");
+export const useResetPassword = () => useNamed("resetPassword");
 export const useUpdateMe = () => useNamed("updateMe");
+export const useDeleteAccount = () => useNamed("deleteAccount");
 export const useAddFriend = () => useNamed("addFriend");
 export const useRemoveFriend = () => useNamed("removeFriend");
 export const useCreateGroup = () => useNamed("createGroup");

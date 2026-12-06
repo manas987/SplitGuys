@@ -7,14 +7,8 @@ import { migrate } from "../db/migrate";
 import { hashPassword } from "../security/password";
 import { newSessionToken } from "../security/session";
 
-import { resetLoginFailures } from "../features/Auth/handlers";
-import { resetRateLimits as resetBuckets } from "../security/rateLimit";
-
-/** Clears rate-limit buckets and the per-email login-failure counter. */
-export function resetRateLimits(): void {
-  resetBuckets();
-  resetLoginFailures();
-}
+/** Clears every rate-limit bucket and login-failure counter (one rate_limits table). */
+export { resetRateLimits } from "../security/rateLimit";
 
 let migrated: Promise<unknown> | undefined;
 

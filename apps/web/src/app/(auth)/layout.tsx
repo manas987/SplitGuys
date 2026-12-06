@@ -25,7 +25,9 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
         <div className="mx-auto w-full max-w-[400px] px-5 py-10 lg:py-12">
           {children}
           <p className="mt-8 text-center text-[13px] text-muted">
-            <Link href="/download" className="underline-offset-4 hover:text-text hover:underline">Get the Android app</Link>
+            <Link href="/download" className="underline-offset-4 hover:text-text hover:underline">Get the app</Link>
+            <span aria-hidden className="mx-2">·</span>
+            <Link href="/privacy" className="underline-offset-4 hover:text-text hover:underline">Privacy</Link>
           </p>
         </div>
       </main>

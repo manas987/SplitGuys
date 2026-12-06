@@ -21,8 +21,6 @@ type RateLimitOpt = {
   limit: number;
   windowMs: number;
   per?: "client" | "user";
-  /** Skip when TRUST_PROXY is off: a single shared "local" bucket would let anyone exhaust it for everyone. */
-  onlyBehindProxy?: boolean;
 };
 
 export type Ctx<A extends boolean, B extends Schema, Q extends Schema> = {
@@ -42,7 +40,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 let warnedNoProxy = false;
 /**
  * Rate-limit key. TRUST_PROXY: the rightmost x-forwarded-for entry (appended by our proxy; earlier
- * entries are client-controlled). Otherwise one shared "local" bucket (fine in dev/test; warns in production).
+ * entries are client-controlled; on Vercel the edge overwrites the header with the client IP). Otherwise one shared "local" bucket (fine in dev/test; warns in production).
  */
 export function clientKey(req: Request): string {
   if (env().TRUST_PROXY) return req.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() || "local";
@@ -53,8 +51,8 @@ export function clientKey(req: Request): string {
   return "local";
 }
 
-function limit(opt: RateLimitOpt, who: string) {
-  const r = rateLimit(`${opt.name}:${who}`, opt);
+async function limit(opt: RateLimitOpt, who: string) {
+  const r = await rateLimit(`${opt.name}:${who}`, opt);
   if (!r.ok)
     throw new HttpError(429, "RATE_LIMITED", "Too many requests", undefined, {
       "Retry-After": String(r.retryAfterSec),
@@ -107,10 +105,10 @@ export function route<
           "Cross-origin request rejected",
         );
       const rl = opts.rateLimit;
-      if (rl && rl.per !== "user" && !(rl.onlyBehindProxy && !env().TRUST_PROXY)) limit(rl, clientKey(req));
+      if (rl && rl.per !== "user") await limit(rl, clientKey(req));
       const user = opts.auth ? await resolveUser(req) : null;
       if (opts.auth && !user) throw unauthenticated(staleCookie(req));
-      if (rl?.per === "user") limit(rl, user?.id ?? clientKey(req));
+      if (rl?.per === "user") await limit(rl, user?.id ?? clientKey(req));
       const params = (await next?.params) ?? {};
       if (!Object.values(params).every((p) => UUID.test(p))) throw notFound(); // every §5 path param is a uuid
       const body = opts.body ? opts.body.parse(await readJson(req)) : undefined;

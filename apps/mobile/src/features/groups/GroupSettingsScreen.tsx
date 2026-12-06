@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import X from "lucide-react-native/icons/x";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
-import { errorMessage } from "@/features/format";
+import { errorMessage, userMeta } from "@/features/format";
 import { Avatar, Button, Card, Chip, Header, Input, ListRow, Loading, Screen, Text, toast, useColors, useConfirm } from "@/ui";
 
 export function GroupSettingsScreen() {
@@ -24,7 +24,7 @@ export function GroupSettingsScreen() {
   if (!g.data) return <Screen><Header title="Group settings" /><Loading /></Screen>;
   const group = g.data;
   const memberIds = new Set(group.members.map((m) => m.id));
-  const candidates = (friends.data ?? []).filter((f) => !memberIds.has(f.user.id));
+  const candidates = (friends.data ?? []).filter((f) => !memberIds.has(f.user.id) && f.user.status !== "deleted");
   const err = add.error ?? remove.error ?? del.error ?? restore.error ?? rename.error;
   const added = (who: string) => toast(`${who} added to ${group.name}`);
   const addEmail = () =>
@@ -44,8 +44,8 @@ export function GroupSettingsScreen() {
       <Card>
         {group.members.map((m) => (
           <ListRow key={m.id} testID={`group-settings-member-${m.name}`} title={m.id === me ? `${m.name} (you)` : m.name}
-            meta={m.status === "invited" ? `${m.email} · invited` : m.email} leading={<Avatar id={m.id} name={m.name} size={36} />}
-            trailing={m.id === me ? null : (
+            meta={userMeta(m)} leading={<Avatar id={m.id} name={m.name} size={36} />}
+            trailing={m.id === me || m.status === "deleted" ? null : (
               <Pressable testID={`group-remove-${m.name}`} accessibilityRole="button" accessibilityLabel={`Remove ${m.name}`} hitSlop={10}
                 onPress={() => ask({ title: `Remove ${m.name}?`, message: "Only possible when their balance in this group is zero.", confirmLabel: "Remove",
                   onConfirm: () => remove.mutate({ groupId: id, userId: m.id }, { onSuccess: () => toast(`${m.name} removed`) }) })}>

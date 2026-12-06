@@ -2,19 +2,24 @@ import type { ExpoConfig } from "expo/config";
 import { type ConfigPlugin, withAndroidManifest, withAppBuildGradle, withDangerousMod } from "expo/config-plugins";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { releaseApiUrl } from "./src/env.ts";
+import { isLocalHost, releaseApiUrl } from "./src/env.ts";
 
-// Cleartext only for the emulator→host loopback and localhost; everything else must be https.
-// Keep in sync with CLEARTEXT_HOSTS in src/env.ts.
-const NETWORK_SECURITY_CONFIG = `<?xml version="1.0" encoding="utf-8"?>
+// Cleartext only for the emulator→host loopback, localhost (Metro in dev builds) and, for a local/LAN test build,
+// the http API host baked in at prebuild time. Everything else must be https. Allowed hosts: isLocalHost in src/env.ts.
+function networkSecurityConfig(apiUrl: string | undefined): string {
+  const hosts = new Set(["10.0.2.2", "localhost"]);
+  const url = apiUrl ? URL.parse(apiUrl) : null;
+  if (url?.protocol === "http:" && isLocalHost(url.hostname)) hosts.add(url.hostname);
+  const domains = [...hosts].map((h) => `    <domain includeSubdomains="false">${h}</domain>`).join("\n");
+  return `<?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
   <base-config cleartextTrafficPermitted="false" />
   <domain-config cleartextTrafficPermitted="true">
-    <domain includeSubdomains="false">10.0.2.2</domain>
-    <domain includeSubdomains="false">localhost</domain>
+${domains}
   </domain-config>
 </network-security-config>
 `;
+}
 
 const DEV_SCHEME = "exp+splitwise";
 
@@ -33,7 +38,7 @@ const withNetworkSecurity: ConfigPlugin = (config) => {
   return withDangerousMod(config, ["android", (cfg) => {
     const main = join(cfg.modRequest.platformProjectRoot, "app/src");
     mkdirSync(join(main, "main/res/xml"), { recursive: true });
-    writeFileSync(join(main, "main/res/xml/network_security_config.xml"), NETWORK_SECURITY_CONFIG);
+    writeFileSync(join(main, "main/res/xml/network_security_config.xml"), networkSecurityConfig(process.env.EXPO_PUBLIC_API_URL));
     const devFilter = `<activity android:name=".MainActivity"><intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="${DEV_SCHEME}"/></intent-filter></activity>`;
     for (const variant of ["debug", "debugOptimized"]) {
       const file = join(main, variant, "AndroidManifest.xml");
@@ -79,6 +84,8 @@ const config: ExpoConfig = {
   userInterfaceStyle: "automatic",
   android: {
     package: "dev.splitwise.app",
+    // Google Play: bump on EVERY upload (Play rejects a reused versionCode). See docs/play-store.md.
+    versionCode: 1,
     // Auth tokens live in expo-secure-store; never back app data up.
     allowBackup: false,
     blockedPermissions: [
@@ -107,13 +114,12 @@ const config: ExpoConfig = {
       "expo-build-properties",
       {
         android: {
-          // arm64 covers essentially all current phones and the Apple Silicon emulator.
-          buildArchs: ["arm64-v8a"],
+          // Shipped as an AAB: Play serves each phone only its own ABI, so 32-bit support costs no download size.
+          // Local APKs / dev: -PreactNativeArchitectures=arm64-v8a (expo run:android already builds the device ABI only).
+          buildArchs: ["armeabi-v7a", "arm64-v8a"],
           enableMinifyInReleaseBuilds: true,
           enableShrinkResourcesInReleaseBuilds: true,
           enablePngCrunchInReleaseBuilds: true,
-          // Compress .so files in the APK: ~2x smaller download; libs are extracted at install.
-          useLegacyPackaging: true,
           // All images go through expo-image; RN <Image> GIF/WebP (Fresco) support is dead weight.
           gifEnabled: false,
           webpEnabled: false,

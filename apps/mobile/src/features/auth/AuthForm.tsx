@@ -8,12 +8,14 @@ import { Pressable, View } from "react-native";
 import { retryText } from "@/features/dates";
 import { errorMessage } from "@/features/format";
 import { useAuth } from "@/state/AuthProvider";
-import { Button, Halftone, Header, Input, Screen, Text, fonts, useColors } from "@/ui";
+import { Button, Halftone, Header, Input, Screen, Text, fonts, radius, useColors } from "@/ui";
 
 // One form for both: signup adds the name field. Token goes to tokenStore via signIn.
 export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const c = useColors();
-  const { signIn } = useAuth();
+  const auth = useAuth();
+  const { signIn } = auth;
+  const notice = auth.status === "signedOut" ? auth.notice : undefined;
   const login = useLogin();
   const signup = useSignup();
   const m = mode === "login" ? login : signup;
@@ -63,6 +65,11 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
         <Text variant="display">Split it, <Text variant="display" style={{ fontFamily: fonts.serifItalic }}>calmly.</Text></Text>
       ) : <Text variant="display">Create your account</Text>}
       <Text color="textMuted">{mode === "login" ? "Log in to see who owes what." : "Track shared expenses with friends."}</Text>
+      {mode === "login" && notice ? (
+        <View testID="login-notice" accessibilityLiveRegion="polite" style={{ backgroundColor: c.bgSubtle, borderRadius: radius.md, padding: 16 }}>
+          <Text>{notice}</Text>
+        </View>
+      ) : null}
       {mode === "signup" ? <Input testID="signup-name" label="Name" value={name} onChangeText={setName} autoComplete="name" /> : null}
       <Input testID={`${p}-email`} label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" error={emailErr} />
       <Input
@@ -76,6 +83,11 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           </Pressable>
         }
       />
+      {mode === "login" ? (
+        <Link href={{ pathname: "/forgot-password", params: email.trim() ? { email: email.trim() } : {} }} testID="login-forgot" style={{ alignSelf: "flex-end", padding: 8 }}>
+          <Text variant="bodyStrong" color="textMuted" style={{ textDecorationLine: "underline" }}>Forgot password?</Text>
+        </Link>
+      ) : null}
     </Screen>
   );
 }

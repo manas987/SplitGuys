@@ -1,17 +1,33 @@
-import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
-import { loginFailureCount, recordFailure, resetLoginFailures } from "./handlers";
+import { beforeEach, expect, test } from "bun:test";
+import { pool } from "../../db/client";
+import { resetDb, resetRateLimits } from "../../test/fixtures";
+import { clearLoginFailures, recordFailure } from "./handlers";
 
-beforeEach(() => resetLoginFailures());
-afterEach(() => {
-  setSystemTime();
-  resetLoginFailures();
+beforeEach(async () => {
+  await resetDb();
+  await resetRateLimits();
 });
 
-test("expired failure entries are swept, so attacker-chosen emails can't grow the map forever", () => {
-  setSystemTime(new Date("2026-12-01T00:00:00Z"));
-  for (let i = 0; i <= 10_000; i++) recordFailure(`u${i}@example.com`, "local");
-  expect(loginFailureCount()).toBe(20_002);
-  setSystemTime(new Date("2026-12-01T01:01:00Z")); // past both windows (15 min, 1 h)
-  recordFailure("new@example.com", "local");
-  expect(loginFailureCount()).toBe(2);
+const keys = async () =>
+  (await pool().query<{ key: string }>("SELECT key FROM rate_limits ORDER BY key")).rows.map((r) => r.key);
+
+test("failures live in Postgres (shared by every instance): one pair row + one email row", async () => {
+  await recordFailure("a@example.com", "1.1.1.1");
+  await recordFailure("a@example.com", "2.2.2.2");
+  expect(await keys()).toEqual(["login-fail:a@example.com", "login-fail:a@example.com|1.1.1.1", "login-fail:a@example.com|2.2.2.2"]);
+  const { rows } = await pool().query("SELECT count FROM rate_limits WHERE key = 'login-fail:a@example.com'");
+  expect(rows[0].count).toBe(2);
+});
+
+test("clearLoginFailures drops that email's rows only (LIKE wildcards in emails are literal)", async () => {
+  await recordFailure("a_b@example.com", "local");
+  await recordFailure("axb@example.com", "local");
+  await recordFailure("a_b@example.com.evil", "local");
+  await clearLoginFailures("a_b@example.com");
+  expect(await keys()).toEqual([
+    "login-fail:a_b@example.com.evil",
+    "login-fail:a_b@example.com.evil|local",
+    "login-fail:axb@example.com",
+    "login-fail:axb@example.com|local",
+  ]);
 });

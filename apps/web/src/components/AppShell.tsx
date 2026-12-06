@@ -37,7 +37,8 @@ function Chrome() {
 
 export function AppShell({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-dvh md:pl-[72px] lg:pl-[248px]">
+    // data-app: dark mode applies only while this is on the page (globals.css :has([data-app])).
+    <div data-app className="min-h-dvh md:pl-[72px] lg:pl-[248px]">
       <Suspense fallback={null}>
         <Chrome />
       </Suspense>

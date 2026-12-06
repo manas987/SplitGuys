@@ -10,6 +10,9 @@ Names already in WEB's code are kept (`split-mode-*`, `split-value-*`, `split-in
 | `signup-name` `signup-email` `signup-password` `signup-submit` | /signup | success → `/dashboard` |
 | `login-email` `login-password` `login-submit` | /login | honours `?next=` |
 | `login-error` | /login | shown on 401 |
+| `forgot-email` `forgot-submit` `forgot-sent` `forgot-error` | /forgot-password | sent state is identical for unknown emails |
+| `reset-password` `reset-confirm` `reset-submit` `reset-done` `reset-invalid` `reset-error` | /reset-password | token stripped from URL on load |
+| `download-card` `download-play` / `download-play-soon` | /download | Play link only when NEXT_PUBLIC_PLAY_STORE_URL is set |
 | `account-signout` | /account | logout → `/login` |
 | `balance-hero` | /dashboard | always rendered (also when settled) |
 | `dashboard-balance-<CUR>` | /dashboard hero | one per currency; attr `data-minor` = signed `netMinor` |

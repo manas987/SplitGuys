@@ -22,7 +22,7 @@ export const unauthenticated = (headers?: Record<string, string>) =>
 export const notFound = () => new HttpError(404, "NOT_FOUND", "Not found");
 export const conflict = (
   code:
-    "EMAIL_TAKEN" | "BALANCE_NOT_ZERO" | "ALREADY_MEMBER" | "ALREADY_FRIENDS",
+    "EMAIL_TAKEN" | "BALANCE_NOT_ZERO" | "BALANCES_NOT_SETTLED" | "ALREADY_MEMBER" | "ALREADY_FRIENDS",
   message: string,
 ) => new HttpError(409, code, message);
 export const notEligible = (message: string) =>

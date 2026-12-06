@@ -6,9 +6,22 @@ export type Db = pg.Pool | pg.PoolClient;
 
 const g = globalThis as { __swPool?: pg.Pool };
 
+const LOCAL = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
+
+/**
+ * Serverless-friendly: a few connections per instance (use Neon's POOLED URL so many instances
+ * share pgbouncer), short idle timeout. TLS for remote hosts; sslmode in the URL still wins.
+ */
+export function poolConfig(url: string, max: number): pg.PoolConfig {
+  const u = new URL(url);
+  const ssl = u.searchParams.get("sslmode") === "require" || !LOCAL.has(u.hostname) ? true : undefined;
+  return { connectionString: url, max, idleTimeoutMillis: 10_000, ssl };
+}
+
 /** One pool per process, cached on globalThis so Next HMR doesn't leak pools. */
 export function pool(): pg.Pool {
-  return (g.__swPool ??= new pg.Pool({ connectionString: env().DATABASE_URL }));
+  const e = env();
+  return (g.__swPool ??= new pg.Pool(poolConfig(e.DATABASE_URL, e.PG_POOL_MAX)));
 }
 
 /** Runs fn in a transaction. Deferred constraint triggers fire at COMMIT, so their errors reject here. */

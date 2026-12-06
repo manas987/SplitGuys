@@ -3,9 +3,20 @@ import { z } from "zod";
 // Every key here must also be in apps/web/.env.example (envDrift.test.ts).
 export const EnvSchema = z.object({
   DATABASE_URL: z.string().min(1),
+  /** Direct (non-pgbouncer) URL for migrations; Neon's Vercel integration sets it. Falls back to DATABASE_URL. */
+  DATABASE_URL_UNPOOLED: z.string().optional(),
+  PG_POOL_MAX: z.coerce.number().int().min(1).default(5),
+  /** Set → receipts go to Vercel Blob (private store); unset → local disk under RECEIPTS_DIR. */
+  BLOB_READ_WRITE_TOKEN: z.string().optional(),
+  /** Google Play listing; read by the frontend (download page badge). Empty = no badge. */
+  NEXT_PUBLIC_PLAY_STORE_URL: z.union([z.literal(""), z.url()]).optional(),
   APP_ORIGIN: z.url().default("http://localhost:3000"),
   RECEIPTS_DIR: z.string().min(1).default("./.data/receipts"),
-  MOBILE_RELEASES_DIR: z.string().min(1).default("../mobile/dist"),
+  // Empty = unset (.env.example ships RESEND_API_KEY= blank).
+  RESEND_API_KEY: z.string().optional(),
+  MAIL_FROM: z.string().optional(),
+  /** Unset in production = no outbox files; otherwise defaults to ./.data/outbox (see mail/mail.ts). */
+  MAIL_OUTBOX_DIR: z.string().optional(),
   TRUST_PROXY: z
     .enum(["true", "false"])
     .default("false")

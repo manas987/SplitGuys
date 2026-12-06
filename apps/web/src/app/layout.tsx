@@ -10,12 +10,11 @@ const serif = Instrument_Serif({ subsets: ["latin"], weight: "400", style: ["nor
 export const metadata: Metadata = {
   title: { default: "Splitwise", template: "%s · Splitwise" },
   description: "Split expenses with friends, calmly. An open-source Splitwise clone.",
+  appleWebApp: { title: "SplitGuys", statusBarStyle: "default" }, // iPhone "Add to Home Screen"
+  icons: { icon: "/icon-192.png", apple: "/apple-touch-icon.png" },
 };
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#F7F5F0" },
-    { media: "(prefers-color-scheme: dark)", color: "#0C0C0B" },
-  ],
+  themeColor: "#F7F5F0", // public pages are always light; (app)/layout adds the dark variant
 };
 
 // Theme override (Account → Light/Dark/System) applied before paint to avoid a flash.

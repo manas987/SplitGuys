@@ -2,7 +2,9 @@ import { describe, expect, spyOn, test } from "bun:test";
 import { MutationObserver, QueryClient, type QueryKey } from "@tanstack/react-query";
 import { createApi } from "../endpoints.ts";
 import { fakeFetch, json } from "../testUtils.ts";
-import { mutations, mutationOptions, useCreateExpense, useLogout, useUpdateGroup } from "./mutations.ts";
+import {
+  mutations, mutationOptions, useCreateExpense, useDeleteAccount, useForgotPassword, useLogout, useResetPassword, useUpdateGroup,
+} from "./mutations.ts";
 
 // spec §6: expense/payment → expenses, balances, groups (prefix covers ['groups', id]), friends, activity
 const MONEY = [["expenses"], ["balances"], ["groups"], ["friends"], ["activity"]];
@@ -14,6 +16,7 @@ const file = new Blob(["x"], { type: "image/png" });
 type Name = keyof typeof mutations;
 const cases: [Name, unknown, string, string, QueryKey[]][] = [
   ["updateMe", { name: "A" }, "PATCH", "/api/me", [["me"]]],
+  ["forgotPassword", { email: "a@x.io" }, "POST", "/api/auth/forgot-password", []],
   ["addFriend", { email: "b@x.io" }, "POST", "/api/friends", [["friends"], ["balances"], ["activity"]]],
   ["removeFriend", "u1", "DELETE", "/api/friends/u1", [["friends"], ["balances"], ["activity"]]],
   ["createGroup", { name: "T" }, "POST", "/api/groups", [["groups"], ["balances"], ["activity"]]],
@@ -48,7 +51,7 @@ function setup(body: unknown = { user: { id: "u" } }) {
 
 describe("mutations", () => {
   test("every mutation is covered by this table", () => {
-    const tested = new Set([...cases.map((c) => c[0]), "signup", "login", "logout"]);
+    const tested = new Set([...cases.map((c) => c[0]), "signup", "login", "logout", "resetPassword", "deleteAccount"]);
     expect(Object.keys(mutations).filter((n) => !tested.has(n))).toEqual([]);
   });
 
@@ -92,6 +95,28 @@ describe("mutations", () => {
     expect(calls[0]!.url).toBe("/api/auth/logout");
     expect(qc.getQueryData(["me"])).toBeUndefined();
   });
+
+  test("resetPassword → POST /api/auth/reset-password and clears the cache (every session was revoked)", async () => {
+    const { qc, calls, run } = setup();
+    qc.setQueryData(["me"], { id: "u" });
+    await run("resetPassword", { token: "t", password: "pw123456" });
+    expect(calls[0]!.init.method).toBe("POST");
+    expect(calls[0]!.url).toBe("/api/auth/reset-password");
+    expect(JSON.parse(calls[0]!.init.body as string)).toEqual({ token: "t", password: "pw123456" });
+    expect(qc.getQueryData(["me"])).toBeUndefined();
+  });
+});
+
+describe("deleteAccount", () => {
+  test("→ DELETE /api/me with the password and clears the cache", async () => {
+    const { qc, calls, run } = setup();
+    qc.setQueryData(["me"], { id: "u" });
+    await run("deleteAccount", { password: "pw" });
+    expect(calls[0]!.init.method).toBe("DELETE");
+    expect(calls[0]!.url).toBe("/api/me");
+    expect(JSON.parse(calls[0]!.init.body as string)).toEqual({ password: "pw" });
+    expect(qc.getQueryData(["me"])).toBeUndefined();
+  });
 });
 
 // Compile-time only (never called): hook variables are inferred from the endpoint signatures.
@@ -103,4 +128,11 @@ export function _typeChecks() {
   // @ts-expect-error missing groupId
   useUpdateGroup().mutate({ input: {} });
   useLogout().mutate();
+  useForgotPassword().mutate({ email: "a@x.io" });
+  useResetPassword().mutate({ token: "t", password: "pw123456" });
+  // @ts-expect-error token required
+  useResetPassword().mutate({ password: "pw123456" });
+  useDeleteAccount().mutate({ password: "pw" });
+  // @ts-expect-error password required
+  useDeleteAccount().mutate({});
 }

@@ -2,20 +2,26 @@ import { expect, test } from "bun:test";
 import { renderToStaticMarkup as html } from "react-dom/server";
 import { DownloadView } from "./DownloadView";
 
-const release = { fileName: "splitwise-1.2.3-arm64.apk", version: "1.2.3", size: 34_603_008, sha256: "ab".repeat(32) };
+const PLAY = "https://play.google.com/store/apps/details?id=app.splitwise.oss";
 
-test("shows version, size, checksum and the download button", () => {
-  const out = html(<DownloadView release={release} />);
-  expect(out).toContain("1.2.3");
-  expect(out).toContain("33.0 MB");
-  expect(out).toContain("ab".repeat(32));
-  expect(out).toContain('href="/api/download/android"');
-  expect(out).toContain("Download for Android");
-  expect(out).toContain("unknown sources");
+test("Play URL set → Google Play button links to the store; no APK anywhere", () => {
+  const out = html(<DownloadView playUrl={PLAY} />);
+  expect(out.replace(/<[^>]+>/g, "")).toContain("SplitGuys on your phone");
+  expect(out).toContain(`href="${PLAY.replace(/&/g, "&amp;")}"`);
+  expect(out).toContain("Get it on Google Play");
+  expect(out).not.toMatch(/apk|sha-256|api\/download/i);
 });
 
-test("no build → calm empty state, no download link", () => {
-  const out = html(<DownloadView release={null} />);
-  expect(out).toContain('data-testid="download-empty"');
-  expect(out).not.toContain("/api/download/android");
+test("no Play URL → 'coming soon', no store link", () => {
+  const out = html(<DownloadView />);
+  expect(out).toContain("Android — coming soon to Google Play");
+  expect(out).not.toContain("play.google.com");
+  expect(out).not.toContain("Get it on Google Play");
+});
+
+test("iPhone copy points to Add to Home Screen; privacy linked", () => {
+  const out = html(<DownloadView />);
+  expect(out).toContain("Coming to the App Store later");
+  expect(out).toContain("Add to Home Screen");
+  expect(out).toContain('href="/privacy"');
 });

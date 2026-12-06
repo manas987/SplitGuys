@@ -4,7 +4,7 @@ import type { z } from "zod";
 import type { Payer, Split } from "./expenses";
 import type { GroupType } from "./groups";
 
-export type UserStatus = "active" | "invited";
+export type UserStatus = "active" | "invited" | "deleted";
 export type User = {
   id: string;
   email: string;
@@ -138,10 +138,12 @@ export type ErrorCode =
   | "VALIDATION_ERROR"
   | "UNAUTHENTICATED"
   | "INVALID_CREDENTIALS"
+  | "INVALID_RESET_TOKEN"
   | "CSRF_REJECTED"
   | "NOT_FOUND"
   | "EMAIL_TAKEN"
   | "BALANCE_NOT_ZERO"
+  | "BALANCES_NOT_SETTLED"
   | "ALREADY_MEMBER"
   | "ALREADY_FRIENDS"
   | "PAYLOAD_TOO_LARGE"

@@ -9,7 +9,7 @@ import { call, errCode } from "../../test/http";
 
 beforeEach(async () => {
   await resetDb();
-  resetRateLimits();
+  await resetRateLimits();
 });
 
 test("group routes: create 201, get/patch 200, members add 201 / remove 204, delete 204, restore 200", async () => {

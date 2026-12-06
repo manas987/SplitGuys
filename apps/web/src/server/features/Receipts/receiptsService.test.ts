@@ -25,7 +25,7 @@ afterAll(() => {
 });
 beforeEach(async () => {
   await resetDb();
-  resetRateLimits();
+  await resetRateLimits();
 });
 const fail = (p: Promise<unknown>) => p.then(() => "resolved", (e) => (e as HttpError).code);
 
@@ -40,7 +40,7 @@ test("upload → stored by magic bytes, replace removes the old file; get serves
   expect(await fail(getReceipt(pool(), a.id, r1.id))).toBe("NOT_FOUND");
   const got = await getReceipt(pool(), a.id, r2.id);
   expect(got.mimeType).toBe("image/png");
-  expect([...got.bytes]).toEqual([...PNG]);
+  expect([...(await new Response(got.bytes).bytes())]).toEqual([...PNG]);
   await removeReceipt(pool(), a.id, e.id);
   expect(readdirSync(dir)).toHaveLength(0);
   expect((await getExpense(pool(), a.id, e.id)).receipt).toBeNull();

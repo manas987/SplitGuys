@@ -3,7 +3,7 @@ import { router } from "expo-router";
 import Search from "lucide-react-native/icons/search";
 import UserPlus from "lucide-react-native/icons/user-plus";
 import { useState } from "react";
-import { errorMessage } from "@/features/format";
+import { errorMessage, userMeta } from "@/features/format";
 import { BalanceTrail } from "@/features/shared/BalanceTrail";
 import { Avatar, Card, Empty, ErrorState, Header, IconButton, Input, ListRow, Loading, Screen, useColors } from "@/ui";
 
@@ -11,7 +11,7 @@ export function FriendsScreen() {
   const c = useColors();
   const q = useFriends();
   const [search, setSearch] = useState("");
-  const list = (q.data ?? []).filter((f) => `${f.user.name} ${f.user.email}`.toLowerCase().includes(search.trim().toLowerCase()));
+  const list = (q.data ?? []).filter((f) => `${f.user.name} ${userMeta(f.user)}`.toLowerCase().includes(search.trim().toLowerCase()));
   const add = () => router.push("/friends/add");
   return (
     <Screen testID="friends-screen" refresh={{ refreshing: q.isRefetching, onRefresh: () => void q.refetch() }}>
@@ -22,7 +22,7 @@ export function FriendsScreen() {
         <Card>
           {list.map((f) => (
             <ListRow key={f.user.id} testID={`friend-row-${f.user.name}`} title={f.user.name}
-              meta={f.user.status === "invited" ? `${f.user.email} · invited` : f.user.email}
+              meta={userMeta(f.user)}
               leading={<Avatar id={f.user.id} name={f.user.name} />} onPress={() => router.push(`/friends/${f.user.id}`)}
               trailing={<BalanceTrail balances={f.balances} />} />
           ))}

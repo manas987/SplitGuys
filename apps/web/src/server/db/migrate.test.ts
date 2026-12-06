@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, test } from "bun:test";
+import pg from "pg";
 import { resetDb } from "../test/fixtures";
 import { type Db, pool, withTx } from "./client";
 import { migrate } from "./migrate";
@@ -25,7 +26,23 @@ test("migrate is idempotent and records applied files", async () => {
   const { rows } = await pool().query(
     "SELECT name FROM schema_migrations ORDER BY name",
   );
-  expect(rows.map((r) => r.name)).toEqual(["0001_init.sql"]);
+  expect(rows.map((r) => r.name)).toEqual(["0001_init.sql", "0002_password_resets.sql", "0003_rate_limits.sql", "0004_deleted_users.sql"]);
+});
+
+test("two concurrent migrators (e.g. overlapping deploys) don't collide: advisory lock", async () => {
+  const S = "mig_race";
+  await pool().query(`DROP SCHEMA IF EXISTS ${S} CASCADE; CREATE SCHEMA ${S}`);
+  const mk = () => new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 2, options: `-c search_path=${S}` });
+  const [a, b] = [mk(), mk()];
+  try {
+    const [ra, rb] = await Promise.all([migrate(a), migrate(b)]);
+    expect([...ra, ...rb].sort()).toEqual(["0001_init.sql", "0002_password_resets.sql", "0003_rate_limits.sql", "0004_deleted_users.sql"]);
+    expect((await a.query("SELECT count(*)::int AS n FROM schema_migrations")).rows[0].n).toBe(4);
+  } finally {
+    await a.end();
+    await b.end();
+    await pool().query(`DROP SCHEMA ${S} CASCADE`);
+  }
 });
 
 test("pg returns bigint columns as strings (no int8 type parser)", async () => {

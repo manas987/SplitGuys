@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { Activity } from "@repo/api-client";
-import { activityText, balanceWords, debtText, effectText, groupByMonth, isoDate, nonZero, payerSummary } from "./format";
+import { activityText, balanceWords, debtText, effectText, groupByMonth, isoDate, nonZero, payerSummary, userMeta } from "./format";
 
 const usd = (amountMinor: string) => ({ currencyCode: "USD", amountMinor });
 
@@ -73,4 +73,10 @@ test("errorMessage", async () => {
   expect(errorMessage(new NetworkError(new Error("x")))).toBe("Can't reach the server. Check your connection.");
   expect(errorMessage(new Error("boom"))).toBe("Something went wrong");
   expect(errorMessage(null)).toBeNull();
+});
+
+test("userMeta: deleted users never show their placeholder email; invited are marked", () => {
+  expect(userMeta({ email: "a@x.io", status: "active" })).toBe("a@x.io");
+  expect(userMeta({ email: "a@x.io", status: "invited" })).toBe("a@x.io · invited");
+  expect(userMeta({ email: "deleted+u1@invalid", status: "deleted" })).toBe("Account deleted");
 });

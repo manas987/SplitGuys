@@ -3,7 +3,7 @@
 import { useLogout, useMe, useUpdateMe } from "@repo/api-client/react";
 import { CURRENCIES } from "@repo/core";
 import { useRouter } from "next/navigation";
-import { Coins, ExternalLink, LogOut, Palette } from "lucide-react";
+import { Coins, ExternalLink, LogOut, Palette, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Avatar } from "../components/Avatar";
 import { Card, PageHeader, SectionLabel } from "../components/PageHeader";
@@ -12,6 +12,7 @@ import { Button } from "../components/ui/button";
 import { FormError, Input, Select } from "../components/ui/field";
 import { toast } from "../lib/toast";
 import { Segmented } from "../components/ui/segmented";
+import { DeleteAccountDialog } from "./DeleteAccountDialog";
 
 type Theme = "system" | "light" | "dark";
 function useTheme(): [Theme, (t: Theme) => void] {
@@ -42,6 +43,7 @@ export function AccountView() {
   const router = useRouter();
   const [theme, setTheme] = useTheme();
   const [name, setName] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   if (!me.data) return <ListSkeleton rows={3} />;
   const u = me.data;
@@ -106,6 +108,18 @@ export function AccountView() {
           <LogOut className="size-5" strokeWidth={1.75} /> Sign out
         </button>
       </Card>
+
+      <section>
+        <SectionLabel>Danger zone</SectionLabel>
+        <Card className="flex flex-wrap items-center gap-3 p-4">
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold">Delete account</span>
+            <span className="block text-[13px] text-muted">Permanently remove your account. You must be settled up first.</span>
+          </span>
+          <Button variant="danger" data-testid="account-delete" onClick={() => setDeleting(true)}><Trash2 className="size-4" /> Delete account</Button>
+        </Card>
+      </section>
+      {deleting && <DeleteAccountDialog onClose={() => setDeleting(false)} />}
     </div>
   );
 }

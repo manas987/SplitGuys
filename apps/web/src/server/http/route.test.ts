@@ -38,7 +38,7 @@ const err = async (r: Response) =>
 
 beforeEach(async () => {
   await resetDb();
-  resetRateLimits();
+  await resetRateLimits();
 });
 
 describe("serialization", () => {

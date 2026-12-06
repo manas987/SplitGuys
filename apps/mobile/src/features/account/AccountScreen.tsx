@@ -1,6 +1,7 @@
 import { useLogout, useMe, useUpdateMe } from "@repo/api-client/react";
 import { CURRENCIES } from "@repo/core";
 import Constants from "expo-constants";
+import { router } from "expo-router";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
 import { useState } from "react";
 import { Appearance, View } from "react-native";
@@ -58,6 +59,7 @@ export function AccountScreen() {
         </>
       ) : null}
       <Button testID="account-signout" label="Sign out" variant="secondary" onPress={out} loading={logout.isPending} />
+      {u ? <Button testID="account-delete" label="Delete account" variant="danger" onPress={() => router.push("/account/delete")} /> : null}
       <Text variant="caption" color="textMuted" style={{ textAlign: "center" }}>Splitwise {Constants.expoConfig?.version ?? ""}</Text>
       {confirm}
     </Screen>
