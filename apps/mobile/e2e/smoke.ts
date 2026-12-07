@@ -2,6 +2,7 @@
 // or release APK installed, API on :3000 with the seeded dev DB. Run: `bun run e2e:android`.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { adb, back, dumpUi, tap, type, waitFor, waitForAny } from "./adb";
+import { codeFor } from "./outbox";
 
 const PKG = "dev.splitguys.app";
 const METRO = process.env.METRO_URL ?? "http://10.0.2.2:8190";
@@ -39,28 +40,35 @@ await step("launch", async () => {
     `exp+splitguys://expo-development-client/?url=${encodeURIComponent(METRO)}`, PKG);
   else adb("shell", "am", "start", "-n", `${PKG}/.MainActivity`);
   // A persisted token from an earlier run lands on Home: sign out first.
-  if ((await waitForAny(["login-email", "home-balance"], 180_000)) === "home-balance") {
+  if ((await waitForAny(["auth-email", "home-balance"], 180_000)) === "home-balance") {
     await tap("tab-account");
     await tap("account-signout");
     await tap("confirm-ok");
-    await waitFor("login-email");
+    await waitFor("auth-email");
   }
 });
 
-await step("forgot-password", async () => {
-  // Unknown address: same confirmation as a real one (no enumeration), and dodges the 3/hour per-email limit.
-  await tap("login-forgot");
-  await type("forgot-email", `smoke-${Date.now().toString(36)}@example.com`);
-  await tap("forgot-submit");
-  await waitFor("forgot-sent");
-  await tap("forgot-back-to-login");
-  await waitFor("login-email");
-});
+/** Email → code (+ name for a new account), reading the code from the dev API's outbox. */
+async function signIn(email: string, name?: string) {
+  await type("auth-email", email);
+  const since = Date.now();
+  await tap("auth-submit");
+  await waitFor("auth-code");
+  await type("auth-code", await codeFor(email, since));
+  if (name) await type("auth-name", name);
+  await tap("auth-submit");
+}
 
-await step("sign-in", async () => {
-  await type("login-email", "alice@example.com");
-  await type("login-password", "Password123!");
-  await tap("login-submit");
+await step("sign-in-after-wrong-code", async () => {
+  await type("auth-email", "alice@example.com");
+  const since = Date.now();
+  await tap("auth-submit");
+  const code = await codeFor("alice@example.com", since);
+  await type("auth-code", code === "000000" ? "000001" : "000000");
+  await tap("auth-submit");
+  await waitFor("auth-code-error"); // a wrong code clears the field; the right one still works
+  await type("auth-code", code);
+  await tap("auth-submit");
 });
 
 await step("home-balances", () => waitFor("home-balance"));
@@ -99,42 +107,37 @@ await step("sign-out", async () => {
   await tap("tab-account");
   await tap("account-signout");
   await tap("confirm-ok");
-  await waitFor("login-email");
+  await waitFor("auth-email");
 });
 
 // Account deletion with a throwaway user (unique email, so reruns never collide).
 const doomed = `smoke-del-${Date.now().toString(36)}@example.com`;
 
 await step("signup-throwaway", async () => {
-  await tap("login-to-signup");
-  await type("signup-name", "Smoke Delete");
-  await type("signup-email", doomed);
-  await type("signup-password", "Password123!");
-  await tap("signup-submit");
+  await signIn(doomed, "Smoke Delete");
   await waitFor("home-balance");
 });
 
-await step("delete-wrong-password", async () => {
+await step("delete-wrong-code", async () => {
   await tap("tab-account");
   await tap("account-delete");
-  await type("delete-password", "WrongPassword1!");
+  const since = Date.now();
+  await tap("delete-send-code");
+  const code = await codeFor(doomed, since);
+  await type("delete-code", code === "000000" ? "000001" : "000000");
   await tap("delete-submit");
   await tap("confirm-ok");
-  await waitFor("delete-password-error"); // still signed in, on the delete screen
-});
-
-await step("delete-account", async () => {
-  await type("delete-password", "Password123!"); // a wrong attempt clears the field
+  await waitFor("delete-code-error"); // still signed in, on the delete screen
+  await type("delete-code", code); // a wrong attempt clears the field; the right code still works
   await tap("delete-submit");
   await tap("confirm-ok");
   await waitFor("login-notice");
 });
 
-await step("deleted-login-fails", async () => {
-  await type("login-email", doomed);
-  await type("login-password", "Password123!");
-  await tap("login-submit");
-  await waitFor("login-password-error");
+await step("deleted-email-is-new-again", async () => {
+  await type("auth-email", doomed);
+  await tap("auth-submit");
+  await waitFor("auth-name"); // the address is free: a brand-new account would be created
 });
 
 console.log(`android smoke passed; screenshots in ${ART}`);

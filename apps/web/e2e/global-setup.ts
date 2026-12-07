@@ -3,7 +3,7 @@ import { rmSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { request } from "@playwright/test";
-import { BASE_URL, OUTBOX_DIR, PASSWORD, SEED_USERS, authFile } from "./helpers";
+import { BASE_URL, OUTBOX_DIR, SEED_USERS, authFile, codeFor } from "./helpers";
 
 const webDir = fileURLToPath(new URL("..", import.meta.url));
 
@@ -20,8 +20,11 @@ export default async function globalSetup() {
 
   for (const user of SEED_USERS) {
     const ctx = await request.newContext({ baseURL: BASE_URL, extraHTTPHeaders: { Origin: BASE_URL } });
-    const res = await ctx.post("/api/auth/login", { data: { email: `${user}@example.com`, password: PASSWORD } });
-    if (!res.ok()) throw new Error(`login ${user} -> ${res.status()} ${await res.text()}`);
+    const email = `${user}@example.com`;
+    const started = await ctx.post("/api/auth/start", { data: { email } });
+    if (!started.ok()) throw new Error(`start ${user} -> ${started.status()} ${await started.text()}`);
+    const res = await ctx.post("/api/auth/verify", { data: { email, code: await codeFor(email) } });
+    if (!res.ok()) throw new Error(`verify ${user} -> ${res.status()} ${await res.text()}`);
     await ctx.storageState({ path: authFile(user) });
     await ctx.dispose();
   }

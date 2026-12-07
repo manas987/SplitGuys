@@ -7,11 +7,11 @@ const body = async (r: Response) =>
   ((await r.json()) as { error: Record<string, unknown> }).error;
 
 test("HttpError maps to its status and body", async () => {
-  const r = errorResponse(conflict("EMAIL_TAKEN", "Email already registered"));
+  const r = errorResponse(conflict("ALREADY_FRIENDS", "Already friends"));
   expect(r.status).toBe(409);
   expect(await body(r)).toEqual({
-    code: "EMAIL_TAKEN",
-    message: "Email already registered",
+    code: "ALREADY_FRIENDS",
+    message: "Already friends",
   });
   expect((await body(errorResponse(notFound()))).code).toBe("NOT_FOUND");
 });

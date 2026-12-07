@@ -2,17 +2,15 @@
 // so money is a decimal string; responses come back untouched (money stays a string).
 import type {
   Activity, AddFriend, AddMember, AuthResponse, Balances, Comment, CreateComment, CreateGroup, Expense,
-  ExpenseInput, ExpenseListQuery, ForgotPassword, Friend, FriendDetail, Group, GroupDetail, Health, Login, Page, PageQuery,
-  DeleteAccount, PaymentInput, Receipt, ResetPassword, Signup, UpdateGroup, UpdateMe, User,
+  ExpenseInput, ExpenseListQuery, Friend, FriendDetail, Group, GroupDetail, Health, Page, PageQuery,
+  AuthStart, DeleteAccount, PaymentInput, Receipt, UpdateGroup, VerifyCode, UpdateMe, User,
 } from "@repo/validator";
 import { createClient, type ClientOptions } from "./client.ts";
 
 // Same as z.input<T>, without importing zod (not an api-client dependency).
 type In<T extends { _zod: { input: unknown } }> = T["_zod"]["input"];
-export type SignupInput = In<typeof Signup>;
-export type LoginInput = In<typeof Login>;
-export type ForgotPasswordInput = In<typeof ForgotPassword>;
-export type ResetPasswordInput = In<typeof ResetPassword>;
+export type AuthStartInput = In<typeof AuthStart>;
+export type VerifyCodeInput = In<typeof VerifyCode>;
 export type UpdateMeInput = In<typeof UpdateMe>;
 export type DeleteAccountInput = In<typeof DeleteAccount>;
 export type AddFriendInput = In<typeof AddFriend>;
@@ -40,18 +38,16 @@ export function createApi(opts: ClientOptions) {
   return {
     client,
     auth: {
-      signup: (body: SignupInput) => r<AuthResponse>("POST", "/auth/signup", { body }),
-      login: (body: LoginInput) => r<AuthResponse>("POST", "/auth/login", { body }),
+      /** Mails a 6-digit code (10 min, 5 guesses). `newUser`: no account yet, so verify needs a name. 429. */
+      start: (body: AuthStartInput) => r<{ newUser: boolean }>("POST", "/auth/start", { body }),
+      /** Code → session (creates/claims the account). 400 INVALID_CODE, NAME_REQUIRED; 429. */
+      verify: (body: VerifyCodeInput) => r<AuthResponse>("POST", "/auth/verify", { body }),
       logout: () => r<void>("POST", "/auth/logout"),
-      /** Always 204 (even for unknown emails). 429 RATE_LIMITED. */
-      forgotPassword: (body: ForgotPasswordInput) => r<void>("POST", "/auth/forgot-password", { body }),
-      /** 204; then log in. 400 INVALID_RESET_TOKEN (bad/used/expired) or VALIDATION_ERROR. 429. */
-      resetPassword: (body: ResetPasswordInput) => r<void>("POST", "/auth/reset-password", { body }),
     },
     me: {
       get: (signal?: AbortSignal) => r<User>("GET", "/me", { signal }),
       update: (body: UpdateMeInput) => r<User>("PATCH", "/me", { body }),
-      /** 204 + every session revoked. 401 INVALID_CREDENTIALS (wrong password), 409 BALANCES_NOT_SETTLED, 429. */
+      /** Code from auth.start(own email). 204 + every session revoked. 400 INVALID_CODE, 409 BALANCES_NOT_SETTLED, 429. */
       delete: (body: DeleteAccountInput) => r<void>("DELETE", "/me", { body }),
     },
     friends: {

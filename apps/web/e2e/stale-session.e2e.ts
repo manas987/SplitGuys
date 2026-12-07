@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { BASE_URL, PASSWORD } from "./helpers";
+import { BASE_URL, signInUi } from "./helpers";
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -19,9 +19,7 @@ test("stale session cookie lands on /login once, no redirect loop, then login wo
   expect(navigations).toBeLessThan(5);
   expect((await context.cookies()).some((c) => c.name === "sw_session")).toBe(false);
 
-  await page.getByTestId("login-email").fill("alice@example.com");
-  await page.getByTestId("login-password").fill(PASSWORD);
-  await page.getByTestId("login-submit").click();
+  await signInUi(page, "dave@example.com");
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByTestId("balance-hero")).toBeVisible();
 });

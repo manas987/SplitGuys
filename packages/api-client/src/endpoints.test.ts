@@ -27,14 +27,12 @@ const payment = {
 
 // [label, call, method, path (after /api), JSON body sent]
 const cases: [string, (api: Api) => Promise<unknown>, string, string, unknown?][] = [
-  ["auth.signup", (a) => a.auth.signup({ name: "A", email: "a@x.io", password: "pw123456", client: "mobile" }), "POST", "/auth/signup", { name: "A", email: "a@x.io", password: "pw123456", client: "mobile" }],
-  ["auth.login", (a) => a.auth.login({ email: "a@x.io", password: "p" }), "POST", "/auth/login", { email: "a@x.io", password: "p" }],
+  ["auth.start", (a) => a.auth.start({ email: "a@x.io" }), "POST", "/auth/start", { email: "a@x.io" }],
+  ["auth.verify", (a) => a.auth.verify({ email: "a@x.io", code: "123456", name: "A", client: "mobile" }), "POST", "/auth/verify", { email: "a@x.io", code: "123456", name: "A", client: "mobile" }],
   ["auth.logout", (a) => a.auth.logout(), "POST", "/auth/logout"],
-  ["auth.forgotPassword", (a) => a.auth.forgotPassword({ email: "a@x.io" }), "POST", "/auth/forgot-password", { email: "a@x.io" }],
-  ["auth.resetPassword", (a) => a.auth.resetPassword({ token: "t", password: "pw123456" }), "POST", "/auth/reset-password", { token: "t", password: "pw123456" }],
+  ["me.delete", (a) => a.me.delete({ code: "123456" }), "DELETE", "/me", { code: "123456" }],
   ["me.get", (a) => a.me.get(), "GET", "/me"],
   ["me.update", (a) => a.me.update({ defaultCurrency: "EUR" }), "PATCH", "/me", { defaultCurrency: "EUR" }],
-  ["me.delete", (a) => a.me.delete({ password: "pw" }), "DELETE", "/me", { password: "pw" }],
   ["friends.list", (a) => a.friends.list(), "GET", "/friends"],
   ["friends.add", (a) => a.friends.add({ email: "b@x.io", name: "B" }), "POST", "/friends", { email: "b@x.io", name: "B" }],
   ["friends.get", (a) => a.friends.get(U), "GET", `/friends/${U}`],

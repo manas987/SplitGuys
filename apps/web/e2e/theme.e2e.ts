@@ -13,7 +13,7 @@ const look = (page: Page) => page.evaluate(() => {
 
 test.describe("signed out", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
-  for (const path of ["/", "/login", "/signup", "/forgot-password", "/reset-password", "/download", "/privacy", "/delete-account"]) {
+  for (const path of ["/", "/login", "/download", "/privacy", "/delete-account"]) {
     test(`${path} stays light under a dark preference`, async ({ page }) => {
       await page.goto(path);
       expect(await look(page)).toEqual({ html: PAPER, body: PAPER, scheme: "light" });

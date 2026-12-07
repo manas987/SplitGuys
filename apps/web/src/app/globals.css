@@ -153,6 +153,12 @@
     background: var(--bg);
     color: var(--text);
   }
+  /* Smooth in-page # jumps; data-scroll-behavior on <html> keeps Next route changes instant. */
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
   body {
     @apply bg-bg font-sans text-[15px] leading-[22px] text-text antialiased;
   }

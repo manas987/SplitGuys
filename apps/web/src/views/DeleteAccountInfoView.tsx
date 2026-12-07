@@ -18,14 +18,14 @@ export function DeleteAccountInfoView() {
           <H>How</H>
           <ul>
             <li>In the Android app or on the web, sign in and go to Account → Delete account.</li>
-            <li>Confirm with your password. Deletion is immediate and can&apos;t be undone.</li>
+            <li>Confirm with a code we email you. Deletion is immediate and can&apos;t be undone.</li>
             <li>You need to settle up with everyone first, so nobody is left with an open balance.</li>
           </ul>
           <Link href="/login?next=%2Faccount" className={buttonStyles({ variant: "danger-solid", className: "mt-2" })}>Sign in to delete</Link>
 
           <H>What&apos;s deleted</H>
           <ul>
-            <li>Your name, email address and password.</li>
+            <li>Your name and email address, and any pending sign-in code.</li>
             <li>Your sessions, friend connections and group memberships.</li>
             <li>Rate-limit records with your email address. Those keyed only by IP address expire within 1 hour.</li>
           </ul>

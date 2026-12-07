@@ -90,18 +90,6 @@ export function safeNext(next: string | null | undefined): string {
   }
 }
 
-type AuthFields = { name: string; email: string; password: string };
-/** Client-side checks mirroring the server's, shown inline under each field. */
-export function authProblems(mode: "login" | "signup", f: AuthFields): Partial<AuthFields> {
-  const out: Partial<AuthFields> = {};
-  if (mode === "signup" && !f.name.trim()) out.name = "Enter your name.";
-  if (!f.email.trim()) out.email = "Enter your email.";
-  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) out.email = "Enter a valid email address.";
-  if (!f.password) out.password = "Enter your password.";
-  else if (mode === "signup" && f.password.length < 8) out.password = "Use at least 8 characters.";
-  return out;
-}
-
 /** Activity money line: payments read paid/received (+ = I paid), comments carry no amount. */
 export function activityEffect(type: Activity["type"], amountMinor: string): { tone: "owed" | "owe"; word: string } | null {
   const v = BigInt(amountMinor);

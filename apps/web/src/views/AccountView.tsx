@@ -119,7 +119,7 @@ export function AccountView() {
           <Button variant="danger" data-testid="account-delete" onClick={() => setDeleting(true)}><Trash2 className="size-4" /> Delete account</Button>
         </Card>
       </section>
-      {deleting && <DeleteAccountDialog onClose={() => setDeleting(false)} />}
+      {deleting && <DeleteAccountDialog email={u.email} onClose={() => setDeleting(false)} />}
     </div>
   );
 }

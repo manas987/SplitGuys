@@ -4,7 +4,6 @@ import { ExpenseInput } from "@repo/validator";
 import type { User } from "@repo/validator/responses";
 import { pool, withTx } from "../db/client";
 import { migrate } from "../db/migrate";
-import { hashPassword } from "../security/password";
 import { newSessionToken } from "../security/session";
 
 /** Clears every rate-limit bucket and login-failure counter (one rate_limits table). */
@@ -21,27 +20,17 @@ export async function resetDb(): Promise<void> {
   await pool().query(`TRUNCATE ${rows.map((r) => r.t).join(", ")} CASCADE`);
 }
 
-export type TestUser = User & { password: string };
-
-const hashes = new Map<string, Promise<string>>(); // scrypt is slow; hash each password once
+export type TestUser = User;
 let seq = 0;
 
-export async function makeUser(
-  o: { name?: string; email?: string; password?: string } = {},
-): Promise<TestUser> {
+export async function makeUser(o: { name?: string; email?: string } = {}): Promise<TestUser> {
   const n = ++seq;
-  const password = o.password ?? "Password123!";
-  if (!hashes.has(password)) hashes.set(password, hashPassword(password));
   const { rows } = await pool().query(
-    `INSERT INTO users (name, email, password_hash) VALUES ($1, $2, $3)
+    `INSERT INTO users (name, email) VALUES ($1, $2)
      RETURNING id, email, name, status, default_currency AS "defaultCurrency"`,
-    [
-      o.name ?? `User ${n}`,
-      o.email ?? `user${n}@example.com`,
-      await hashes.get(password),
-    ],
+    [o.name ?? `User ${n}`, o.email ?? `user${n}@example.com`],
   );
-  return { ...rows[0], password };
+  return rows[0];
 }
 
 export async function makeFriends(

@@ -4,7 +4,6 @@ import { fileURLToPath } from "node:url";
 import { expect, type Page } from "@playwright/test";
 
 export const BASE_URL = "http://localhost:3100";
-export const PASSWORD = "Password123!";
 export type SeedUser = "alice" | "bob" | "carol" | "dave";
 export const SEED_USERS: SeedUser[] = ["alice", "bob", "carol", "dave"];
 
@@ -12,16 +11,22 @@ export const SEED_USERS: SeedUser[] = ["alice", "bob", "carol", "dave"];
 export const OUTBOX_DIR = "./.data/outbox-e2e";
 const outboxPath = fileURLToPath(new URL(`../${OUTBOX_DIR}`, import.meta.url));
 
-/** Newest password-reset link mailed to `to`; polls because the server sends after responding. */
-export async function resetLinkFor(to: string): Promise<string> {
-  let link: string | undefined;
-  await expect.poll(() => {
-    if (!existsSync(outboxPath)) return undefined;
-    const mails = readdirSync(outboxPath).sort().map((f) => JSON.parse(readFileSync(join(outboxPath, f), "utf8")) as { to: string; text: string });
-    link = mails.filter((m) => m.to === to).at(-1)?.text.match(/https?:\/\/\S+\/reset-password\?token=\S+/)?.[0];
-    return link;
-  }, { timeout: 10_000 }).toBeTruthy();
-  return link!;
+type Mail = { to: string; text: string; createdAt: string };
+const outbox = (): Mail[] =>
+  existsSync(outboxPath) ? readdirSync(outboxPath).sort().map((f) => JSON.parse(readFileSync(join(outboxPath, f), "utf8")) as Mail) : [];
+
+/**
+ * The sign-in code in the newest mail to `to` sent after `since` (ms). Polls: the server mails after responding.
+ * Plain loop (not expect.poll) so global-setup can use it too.
+ */
+export async function codeFor(to: string, since = 0): Promise<string> {
+  for (let i = 0; i < 100; i++) {
+    const m = outbox().filter((x) => x.to === to && Date.parse(x.createdAt) >= since).at(-1);
+    const code = m?.text.match(/\b(\d{6})\b/)?.[1];
+    if (code) return code;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  throw new Error(`no sign-in code mailed to ${to}`);
 }
 
 export const authFile = (user: SeedUser) =>
@@ -90,4 +95,15 @@ export async function expectBalance(page: Page, userId: string, currency: string
   const sel = `[data-testid="group-balance-${userId}-${currency}"]`;
   if (minor === "0") await expect(page.locator(`${sel}:not([data-minor="0"])`)).toHaveCount(0);
   else await expect(page.locator(sel)).toHaveAttribute("data-minor", minor);
+}
+
+/** Signs in through the /login UI: email → emailed code (+ name when the account is new). */
+export async function signInUi(page: Page, email: string, name?: string) {
+  const since = Date.now();
+  await page.getByTestId("auth-email").fill(email);
+  await page.getByTestId("auth-submit").click();
+  const code = await codeFor(email, since);
+  await page.getByTestId("auth-code").fill(code);
+  if (name) await page.getByTestId("auth-name").fill(name);
+  await page.getByTestId("auth-submit").click();
 }

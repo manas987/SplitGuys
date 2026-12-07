@@ -9,10 +9,8 @@ import { addMember, createGroup } from "../features/Groups/groupsService";
 import { createPayment } from "../features/Payments/paymentsService";
 import { uploadReceipt } from "../features/Receipts/receiptsService";
 import { befriend } from "../features/shared/access";
-import { hashPassword } from "../security/password";
 import { deleteFile } from "../storage";
 
-export const SEED_PASSWORD = "Password123!";
 
 export async function seed(db: pg.Pool): Promise<void> {
   if (process.env.NODE_ENV === "production") throw new Error("refusing to seed in production");
@@ -23,12 +21,11 @@ export async function seed(db: pg.Pool): Promise<void> {
   );
   await db.query(`TRUNCATE ${tables.map((r) => r.t).join(", ")} CASCADE`);
 
-  const hash = await hashPassword(SEED_PASSWORD);
   const u: Record<string, string> = {};
   for (const [name, currency] of [["Alice", "INR"], ["Bob", "USD"], ["Carol", "USD"], ["Dave", "USD"]] as const) {
     const { rows } = await db.query<{ id: string }>(
-      "INSERT INTO users (email, name, password_hash, default_currency) VALUES ($1, $2, $3, $4) RETURNING id",
-      [`${name.toLowerCase()}@example.com`, name, hash, currency],
+      "INSERT INTO users (email, name, default_currency) VALUES ($1, $2, $3) RETURNING id",
+      [`${name.toLowerCase()}@example.com`, name, currency],
     );
     u[name.toLowerCase()] = rows[0]!.id;
   }
@@ -76,6 +73,6 @@ export async function seed(db: pg.Pool): Promise<void> {
 if (import.meta.main) {
   const { pool } = await import("./client");
   await seed(pool());
-  console.log("seeded: alice|bob|carol|dave@example.com /", SEED_PASSWORD);
+  console.log("seeded: alice|bob|carol|dave@example.com (sign in with the emailed code: see .data/outbox)");
   await pool().end();
 }

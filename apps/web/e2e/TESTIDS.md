@@ -7,11 +7,8 @@ Names already in WEB's code are kept (`split-mode-*`, `split-value-*`, `split-in
 
 | testid | where | notes |
 |---|---|---|
-| `signup-name` `signup-email` `signup-password` `signup-submit` | /signup | success → `/dashboard` |
-| `login-email` `login-password` `login-submit` | /login | honours `?next=` |
+| `auth-email` `auth-submit` `auth-code` `auth-name` `auth-error` `auth-resend` `auth-back` | /login | email → code (+ name when `newUser`); honours `?next=`; `/signup` redirects here |
 | `login-error` | /login | shown on 401 |
-| `forgot-email` `forgot-submit` `forgot-sent` `forgot-error` | /forgot-password | sent state is identical for unknown emails |
-| `reset-password` `reset-confirm` `reset-submit` `reset-done` `reset-invalid` `reset-error` | /reset-password | token stripped from URL on load |
 | `download-card` `download-play` / `download-play-soon` | /download | Play link only when NEXT_PUBLIC_PLAY_STORE_URL is set |
 | `account-signout` | /account | logout → `/login` |
 | `balance-hero` | /dashboard | always rendered (also when settled) |
@@ -51,7 +48,7 @@ Names already in WEB's code are kept (`split-mode-*`, `split-value-*`, `split-in
 
 ## Mobile (resource-id via `testID`)
 
-Spec §7: `login-email` `login-password` `login-submit` `home-balance` `tab-groups` `group-row-<name>` `fab-add`
+Spec §7: `auth-email` `auth-submit` `auth-code` `auth-name` `home-balance` `tab-groups` `group-row-<name>` `fab-add`
 `expense-description` `expense-amount` `expense-save` `expense-row-<description>`.
 Plus: `tab-account`, `account-signout` (exist), and **`group-add-expense`** (add button on group detail →
 `expenses/new?groupId=`; the tab FAB isn't visible on the stacked group screen). New-expense default: equal split

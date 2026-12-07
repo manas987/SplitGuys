@@ -26,7 +26,7 @@ export function AccountScreen() {
   const u = me.data;
   const cur = CURRENCIES.find((x) => x.code === u?.defaultCurrency);
   // Server logout is best effort; the local token is cleared either way.
-  const out = () => ask({ title: "Sign out?", message: "You'll need your password to sign back in.", confirmLabel: "Sign out",
+  const out = () => ask({ title: "Sign out?", message: "You'll get a new code by email to sign back in.", confirmLabel: "Sign out",
     onConfirm: () => logout.mutate(undefined, { onSettled: () => void signOut() }) });
   const saveName = () => {
     const n = name?.trim();

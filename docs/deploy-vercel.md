@@ -49,9 +49,9 @@ Project → **Settings → Environment Variables** (Production; repeat for Previ
 | `DATABASE_URL` | set by Neon | pooled |
 | `DATABASE_URL_UNPOOLED` | set by Neon | direct, migrations only |
 | `BLOB_READ_WRITE_TOKEN` | set by Blob | required on Vercel |
-| `APP_ORIGIN` | `https://<project>.vercel.app` (or your domain) | exact origin, no trailing slash; CSRF check + reset links + `Secure` cookies use it |
+| `APP_ORIGIN` | `https://<project>.vercel.app` (or your domain) | exact origin, no trailing slash; CSRF check + `Secure` cookies use it |
 | `TRUST_PROXY` | `true` | Vercel's edge sets `x-forwarded-for` to the client IP; without it all clients share one rate-limit bucket |
-| `RESEND_API_KEY` | from resend.com | without it (and `MAIL_FROM`) password-reset mail is dropped |
+| `RESEND_API_KEY` | from resend.com | **required**: without it (and `MAIL_FROM`) sign-in codes are dropped and nobody can sign in |
 | `MAIL_FROM` | e.g. `SplitGuys <no-reply@yourdomain.com>` | domain must be verified in Resend |
 | `NEXT_PUBLIC_PLAY_STORE_URL` | Play listing URL, or leave unset | read at build time: redeploy after changing it |
 | `PG_POOL_MAX` | optional, default `5` | connections per function instance; keep small |
@@ -77,12 +77,12 @@ separate Neon branch, from your machine: `DATABASE_URL=<branch direct url> bun r
 ## 7. First deploy and verify
 
 1. **Deployments → Redeploy** (or push to the production branch). In the build log expect
-   `applied: 0001_init.sql, 0002_password_resets.sql, 0003_rate_limits.sql` (later: `up to date`).
+   `applied: 0001_init.sql … 0005_email_first_auth.sql` (later: `up to date`).
 2. `curl https://<project>.vercel.app/api/health` → 200.
 3. In the browser: sign up, log in, add an expense, upload a receipt and open it (served from
    `/api/receipts/<id>`; the Blob dashboard shows `receipts/<uuid>.jpg`, private).
-4. Forgot password → the email arrives (check Resend's log if not).
-5. Wrong password 5× → 429 with `Retry-After` (counters live in `rate_limits`, shared across instances).
+4. Sign in with your real email → the 6-digit code arrives (check Resend's log if not).
+5. Request 6 codes in an hour from one browser → 429 with `Retry-After` (counters live in `rate_limits`, shared across instances).
 6. Mobile app: build with `EXPO_PUBLIC_API_URL=https://<project>.vercel.app`.
 
 ## Local production-ish check

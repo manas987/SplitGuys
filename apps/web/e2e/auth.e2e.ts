@@ -1,16 +1,20 @@
 import { expect, test } from "@playwright/test";
-import { PASSWORD, uniq } from "./helpers";
+import { codeFor, signInUi, uniq } from "./helpers";
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
-test("signup, logout, protected redirect, login with next", async ({ page }) => {
-  const email = `${uniq("signup").replace(/\s/g, "-")}@e2e.test`;
+test("new email: code + name creates the account; sign out; protected redirect; sign back in with a code", async ({ page }) => {
+  const email = `${uniq("new").replace(/\s/g, "-")}@e2e.test`;
 
-  await page.goto("/signup");
-  await page.getByTestId("signup-name").fill("Erik Tester");
-  await page.getByTestId("signup-email").fill(email);
-  await page.getByTestId("signup-password").fill(PASSWORD);
-  await page.getByTestId("signup-submit").click();
+  await page.goto("/login");
+  await expect(page.getByText("No passwords")).toBeVisible();
+  await expect(page.locator('input[type="password"]')).toHaveCount(0);
+  await page.getByTestId("auth-email").fill(email);
+  await page.getByTestId("auth-submit").click();
+  await expect(page.getByTestId("auth-name")).toBeVisible(); // new: asks for a name
+  await page.getByTestId("auth-code").fill(await codeFor(email));
+  await page.getByTestId("auth-name").fill("Erik Tester");
+  await page.getByTestId("auth-submit").click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByTestId("balance-hero")).toBeVisible();
 
@@ -20,19 +24,35 @@ test("signup, logout, protected redirect, login with next", async ({ page }) => 
 
   await page.goto("/dashboard");
   await expect(page).toHaveURL(/\/login\?next=%2Fdashboard/);
-
-  await page.getByTestId("login-email").fill(email);
-  await page.getByTestId("login-password").fill(PASSWORD);
-  await page.getByTestId("login-submit").click();
+  await page.getByTestId("auth-email").fill(email);
+  const since = Date.now();
+  await page.getByTestId("auth-submit").click();
+  await expect(page.getByTestId("auth-code")).toBeVisible();
+  await expect(page.getByTestId("auth-name")).toHaveCount(0); // existing: code only
+  await page.getByTestId("auth-code").fill(await codeFor(email, since));
+  await page.getByTestId("auth-submit").click();
   await expect(page).toHaveURL(/\/dashboard$/);
-  await expect(page.getByTestId("balance-hero")).toBeVisible();
 });
 
-test("wrong password shows an error and stays on login", async ({ page }) => {
+test("wrong code shows an error and stays on login", async ({ page }) => {
   await page.goto("/login");
-  await page.getByTestId("login-email").fill("alice@example.com");
-  await page.getByTestId("login-password").fill("not-the-password");
-  await page.getByTestId("login-submit").click();
-  await expect(page.getByTestId("login-error")).toBeVisible();
+  await page.getByTestId("auth-email").fill("bob@example.com");
+  const since = Date.now();
+  await page.getByTestId("auth-submit").click();
+  const code = await codeFor("bob@example.com", since);
+  await page.getByTestId("auth-code").fill(code === "000000" ? "000001" : "000000");
+  await page.getByTestId("auth-submit").click();
+  await expect(page.getByTestId("auth-error")).toHaveText("That code is wrong or has expired.");
   await expect(page).toHaveURL(/\/login/);
+});
+
+test("/signup redirects to /login", async ({ page }) => {
+  await page.goto("/signup");
+  await expect(page).toHaveURL(/\/login$/);
+});
+
+test("signInUi helper works for seed users", async ({ page }) => {
+  await page.goto("/login");
+  await signInUi(page, "carol@example.com");
+  await expect(page).toHaveURL(/\/dashboard$/);
 });

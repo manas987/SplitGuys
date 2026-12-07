@@ -22,15 +22,15 @@ export function PrivacyView() {
           <H>What we collect</H>
           <ul>
             <li>Your name and email address.</li>
-            <li>Your password, stored only as a salted password hash — never in plain text.</li>
+            <li>One-time sign-in codes we email you (we store only a hash; each expires after 10 minutes). We never ask for a password.</li>
             <li>What you and your friends add: groups, expenses, payments, comments and friend lists.</li>
             <li>Receipt photos you choose to upload.</li>
             <li>Session tokens that keep you signed in (we store only a hash; sessions expire after 30 days).</li>
-            <li>Your IP address and the email you sign in with, kept in short-lived rate-limit records (up to 1 hour) to stop password guessing and abuse.</li>
+            <li>Your IP address and the email you sign in with, kept in short-lived rate-limit records to stop code guessing and abuse: up to 1 hour, or 24 hours for a count of wrong codes entered for an email.</li>
           </ul>
 
           <H>Why</H>
-          <p>Only to provide the service: show who owes what, keep your shared ledger in sync, and send account emails such as password-reset links.</p>
+          <p>Only to provide the service: show who owes what, keep your shared ledger in sync, and email you sign-in codes.</p>
           <p>No advertising, no third-party analytics or tracking, and we don&apos;t sell or share your data for marketing.</p>
 
           <H>Who else handles it</H>
@@ -39,7 +39,7 @@ export function PrivacyView() {
             <li>Vercel — hosting.</li>
             <li>Neon — the database that stores your account and ledger.</li>
             <li>Vercel Blob — storage for receipt photos.</li>
-            <li>Resend — sending emails such as password-reset links.</li>
+            <li>Resend — sending sign-in code emails.</li>
           </ul>
           <p>People in your groups can see the expenses, comments and receipts in those groups, and your name and email.</p>
 
@@ -47,7 +47,7 @@ export function PrivacyView() {
           <p>The Android app asks for camera or photo access only when you attach a receipt. Nothing is uploaded unless you pick or take a photo.</p>
 
           <H>How long we keep it</H>
-          <p>We keep your data while your account exists. Password-reset links expire after 1 hour; rate-limit records (IP address, email) after at most 1 hour.</p>
+          <p>We keep your data while your account exists. Sign-in codes expire after 10 minutes; rate-limit records after at most 1 hour (IP address, email), or 24 hours (wrong-code counts per email).</p>
           <p>You can delete your account yourself in the app or on the web: Account → Delete account (you&apos;ll need to be settled up first).
             Shared expense history stays in other people&apos;s ledgers, shown as &ldquo;Deleted user&rdquo;.{" "}
             <Link href="/delete-account" className="font-semibold underline underline-offset-4">How account deletion works</Link>.</p>

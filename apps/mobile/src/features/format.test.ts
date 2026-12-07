@@ -69,7 +69,7 @@ test("payerSummary", () => {
 test("errorMessage", async () => {
   const { ApiError, NetworkError } = await import("@repo/api-client");
   const { errorMessage } = await import("./format");
-  expect(errorMessage(new ApiError(401, "INVALID_CREDENTIALS", "Invalid email or password"))).toBe("Invalid email or password");
+  expect(errorMessage(new ApiError(400, "INVALID_CODE", "That code is wrong or has expired"))).toBe("That code is wrong or has expired");
   expect(errorMessage(new NetworkError(new Error("x")))).toBe("Can't reach the server. Check your connection.");
   expect(errorMessage(new Error("boom"))).toBe("Something went wrong");
   expect(errorMessage(null)).toBeNull();

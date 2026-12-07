@@ -2,9 +2,9 @@ import { expect, test } from "bun:test";
 import { ApiError, NetworkError } from "@repo/api-client";
 import { deleteAccountError } from "./deleteAccount";
 
-test("wrong password is an inline field error, not a sign-out", () => {
-  expect(deleteAccountError(new ApiError(401, "INVALID_CREDENTIALS", "Invalid email or password"))).toEqual({ password: "That password isn't right." });
-  expect(deleteAccountError(new ApiError(400, "VALIDATION_ERROR", "Invalid input"))).toEqual({ password: "Enter your password." });
+test("wrong code is an inline field error, not a sign-out", () => {
+  expect(deleteAccountError(new ApiError(400, "INVALID_CODE", "x"))).toEqual({ code: "That code is wrong or has expired. Send a new one." });
+  expect(deleteAccountError(new ApiError(400, "VALIDATION_ERROR", "Invalid input"))).toEqual({ code: "Enter the 6-digit code." });
 });
 
 test("unsettled balances point the user to settle up first", () => {

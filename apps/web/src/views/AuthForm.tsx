@@ -1,90 +1,109 @@
 "use client";
-// Login + signup share this form. Redirect target comes from ?next= via safeNext (no open redirect).
-// Validation is ours (noValidate): inline errors under each field on blur and submit, never browser bubbles.
+// Passwordless sign-in, one page: email → 6-digit code (+ name the first time) → signed in.
+// Redirect target is ?next= via safeNext (no open redirect). Validation is ours (noValidate): inline errors.
 import { isApiError } from "@repo/api-client";
-import { useLogin, useSignup } from "@repo/api-client/react";
-import Link from "next/link";
+import { useAuthStart, useVerifyCode } from "@repo/api-client/react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
 import { Button } from "../components/ui/button";
 import { Field, FormError, Input } from "../components/ui/field";
-import { authProblems, safeNext } from "../lib/format";
+import { safeNext } from "../lib/format";
 
-function message(e: unknown, mode: "login" | "signup") {
-  if (isApiError(e, "INVALID_CREDENTIALS")) return "That email and password don't match.";
-  if (isApiError(e, "EMAIL_TAKEN")) return "An account with this email already exists.";
-  if (isApiError(e, "RATE_LIMITED")) return "Too many attempts. Wait a minute and try again.";
-  if (isApiError(e, "VALIDATION_ERROR")) return mode === "signup" ? "Check your details: passwords need at least 8 characters." : "Enter your email and password.";
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export const wait = (sec?: number) =>
+  !sec ? "in a little while" : sec < 60 ? `in ${sec} seconds` : `in ${Math.ceil(sec / 60)} minutes`;
+
+export function authMessage(e: unknown): string | undefined {
+  if (!e) return undefined;
+  if (isApiError(e, "INVALID_CODE")) return "That code is wrong or has expired.";
+  if (isApiError(e, "NAME_REQUIRED")) return "Enter your name.";
+  if (isApiError(e, "RATE_LIMITED")) return `Too many attempts. Try again ${wait(e.retryAfterSec)}.`;
+  if (isApiError(e, "VALIDATION_ERROR")) return "Check your details and try again.";
   return "Couldn't reach the server. Try again.";
 }
 
-type Key = "name" | "email" | "password";
-
-export function AuthForm({ mode }: { mode: "login" | "signup" }) {
+export function AuthForm() {
   const router = useRouter();
   const next = safeNext(useSearchParams().get("next"));
-  const login = useLogin();
-  const signup = useSignup();
-  const m = mode === "login" ? login : signup;
-  const [fields, setFields] = useState({ name: "", email: "", password: "" });
-  const [touched, setTouched] = useState<Partial<Record<Key, boolean>>>({});
-  const [show, setShow] = useState(false);
-  const problems = authProblems(mode, fields);
-  const err = (k: Key) => (touched[k] ? problems[k] : undefined);
-  const bind = (k: Key) => ({
-    value: fields[k],
-    onChange: (e: React.ChangeEvent<HTMLInputElement>) => setFields({ ...fields, [k]: e.target.value }),
-    onBlur: () => fields[k] && setTouched({ ...touched, [k]: true }),
-    "aria-invalid": Boolean(err(k)),
-  });
-  const done = { onSuccess: () => router.replace(next) };
+  const [email, setEmail] = useState("");
+  const [code, setCode] = useState("");
+  const [name, setName] = useState("");
+  const [problem, setProblem] = useState<string>();
+  const start = useAuthStart();
+  const verify = useVerifyCode();
+  const addr = email.trim().toLowerCase();
+  const [sent, setSent] = useState<{ newUser: boolean }>(); // kept across resends (mutation data resets)
+  const newUser = sent?.newUser ?? false;
+
+  const send = () => {
+    verify.reset();
+    setCode("");
+    start.mutate({ email: addr }, { onSuccess: setSent });
+  };
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setProblem(undefined);
+    if (!sent) {
+      if (!EMAIL_RE.test(addr)) return setProblem(addr ? "Enter a valid email address." : "Enter your email.");
+      return send();
+    }
+    if (!/^\d{6}$/.test(code)) return setProblem("Enter the 6-digit code.");
+    if (newUser && !name.trim()) return setProblem("Enter your name.");
+    verify.mutate({ email: addr, code, name: newUser ? name.trim() : undefined, client: "web" }, { onSuccess: () => router.replace(next) });
+  };
+  const err = authMessage(verify.error ?? start.error);
 
   return (
     <div>
-      <h2 className="font-serif text-[40px] leading-[44px] tracking-[-0.01em]">{mode === "login" ? "Welcome back." : "Create your account."}</h2>
-      <p className="mt-2 text-muted">{mode === "login" ? "Sign in to see who owes what." : "Free, open source, and calm about money."}</p>
-      <form
-        noValidate
-        className="mt-8 space-y-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          setTouched({ name: true, email: true, password: true });
-          if (Object.keys(problems).length) return;
-          const { name, email, password } = fields;
-          if (mode === "login") login.mutate({ email: email.trim(), password, client: "web" }, done);
-          else signup.mutate({ name: name.trim(), email: email.trim(), password, client: "web" }, done);
-        }}
-      >
-        {mode === "signup" && (
-          <Field label="Name" error={err("name")}><Input data-testid="signup-name" autoComplete="name" maxLength={100} {...bind("name")} /></Field>
+      {!sent ? (
+        <>
+          <h2 className="font-serif text-[40px] leading-[44px] tracking-[-0.01em]">Welcome.</h2>
+          <p className="mt-2 text-muted">Sign in or create your account with just your email. No passwords.</p>
+        </>
+      ) : (
+        <>
+          <button type="button" data-testid="auth-back" onClick={() => { setSent(undefined); start.reset(); verify.reset(); setProblem(undefined); }}
+            className="mb-6 text-[14px] font-semibold text-muted hover:text-text">← Use a different email</button>
+          <h2 className="font-serif text-[40px] leading-[44px] tracking-[-0.01em]">Check your email.</h2>
+          <p className="mt-2 text-muted">
+            We sent a 6-digit code to <span className="font-semibold text-text">{addr}</span>. It expires in 10 minutes.
+          </p>
+        </>
+      )}
+      <form noValidate className="mt-8 space-y-4" onSubmit={submit}>
+        {!sent ? (
+          <Field label="Email" error={problem}>
+            <Input data-testid="auth-email" type="email" inputMode="email" autoComplete="email" autoFocus value={email}
+              aria-invalid={Boolean(problem)} onChange={(e) => setEmail(e.target.value)} />
+          </Field>
+        ) : (
+          <>
+            <input type="email" autoComplete="username" value={addr} readOnly hidden />
+            <Field label="Code" error={!newUser || code.length < 6 ? problem : undefined}>
+              <Input data-testid="auth-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} autoFocus value={code}
+                className="text-center font-mono text-[22px] tracking-[0.4em]" onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} />
+            </Field>
+            {newUser && (
+              <Field label="Your name" hint="New here: this is how friends will see you." error={code.length === 6 ? problem : undefined}>
+                <Input data-testid="auth-name" autoComplete="name" maxLength={100} value={name} onChange={(e) => setName(e.target.value)} />
+              </Field>
+            )}
+          </>
         )}
-        <Field label="Email" error={err("email")}><Input data-testid={`${mode}-email`} type="email" inputMode="email" autoComplete="email" {...bind("email")} /></Field>
-        <Field label="Password" error={err("password")} hint={mode === "signup" ? "At least 8 characters." : undefined}>
-          <span className="relative block">
-            <Input data-testid={`${mode}-password`} type={show ? "text" : "password"} maxLength={128} autoComplete={mode === "login" ? "current-password" : "new-password"} className="pr-12" {...bind("password")} />
-            <button type="button" onClick={() => setShow(!show)} aria-label={show ? "Hide password" : "Show password"} aria-pressed={show}
-              className="absolute right-1 top-1/2 inline-flex size-10 -translate-y-1/2 items-center justify-center rounded-full text-muted hover:text-text">
-              {show ? <EyeOff className="size-[18px]" /> : <Eye className="size-[18px]" />}
+        <FormError testId="auth-error">{err}</FormError>
+        <Button type="submit" size="lg" data-testid="auth-submit" loading={start.isPending || verify.isPending || verify.isSuccess} className="w-full" arrow>
+          {!sent ? "Continue" : newUser ? "Create account" : "Sign in"}
+        </Button>
+        {sent && (
+          <p className="text-center text-[14px] text-muted">
+            Didn&apos;t get it?{" "}
+            <button type="button" data-testid="auth-resend" disabled={start.isPending} onClick={send} className="font-semibold text-text underline-offset-4 hover:underline">
+              Send a new code
             </button>
-          </span>
-        </Field>
-        {mode === "login" && (
-          <p className="-mt-1 text-right text-[13px]">
-            <Link href="/forgot-password" className="text-muted underline-offset-4 hover:text-text hover:underline">Forgot password?</Link>
           </p>
         )}
-        <FormError testId={`${mode}-error`}>{m.error && message(m.error, mode)}</FormError>
-        <Button type="submit" size="lg" data-testid={`${mode}-submit`} loading={m.isPending || m.isSuccess} className="w-full" arrow>
-          {mode === "login" ? "Sign in" : "Create account"}
-        </Button>
       </form>
-      <p className="mt-6 text-center text-[14px] text-muted">
-        {mode === "login" ? "New here? " : "Already have an account? "}
-        <Link href={mode === "login" ? `/signup${next !== "/dashboard" ? `?next=${encodeURIComponent(next)}` : ""}` : "/login"} className="font-semibold text-text underline-offset-4 hover:underline">
-          {mode === "login" ? "Create an account" : "Sign in"}
-        </Link>
-      </p>
     </div>
   );
 }

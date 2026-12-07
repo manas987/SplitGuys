@@ -9,7 +9,7 @@ const KEYS = ["RESEND_API_KEY", "MAIL_FROM", "MAIL_OUTBOX_DIR", "NODE_ENV"] as c
 const saved: Record<string, string | undefined> = {};
 const penv = process.env as Record<string, string | undefined>; // NODE_ENV is typed read-only
 let dir: string;
-const msg = { to: "a@example.com", subject: "Hi", text: "plain", html: "<p>hi</p>" };
+const msg = { to: "a@friends.io", subject: "Hi", text: "plain", html: "<p>hi</p>" };
 const outbox = () => readdirSync(dir).map((f) => JSON.parse(readFileSync(join(dir, f), "utf8")));
 const stubFetch = () => mock(async (_url: string, _init: RequestInit) => new Response("{}", { status: 200 }));
 
@@ -47,9 +47,19 @@ test("Resend configured + injected fetch → POSTs to Resend with the right head
   expect(init.method).toBe("POST");
   expect(init.headers).toEqual({ authorization: "Bearer re_test", "content-type": "application/json" });
   expect(JSON.parse(init.body as string)).toEqual({
-    from: "App <no-reply@example.com>", to: ["a@example.com"], subject: "Hi", text: "plain", html: "<p>hi</p>",
+    from: "App <no-reply@example.com>", to: ["a@friends.io"], subject: "Hi", text: "plain", html: "<p>hi</p>",
   });
   expect(outbox()).toHaveLength(1);
+});
+
+test("reserved, undeliverable recipients (RFC 2606: example.com/.test/.invalid…) never go to Resend, only the outbox", async () => {
+  process.env.RESEND_API_KEY = "re_test";
+  process.env.MAIL_FROM = "App <no-reply@friends.io>";
+  const f = stubFetch();
+  for (const to of ["alice@example.com", "x@sub.example.org", "m1@e2e.test", "deleted+1@invalid", "a@foo.example"])
+    await sendMail({ ...msg, to }, { fetch: f as unknown as typeof fetch });
+  expect(f).not.toHaveBeenCalled();
+  expect(outbox()).toHaveLength(5);
 });
 
 test("Resend error status rejects", async () => {

@@ -8,6 +8,9 @@ import { env } from "../env";
 
 export type Mail = { to: string; subject: string; text: string; html: string };
 
+/** RFC 2606/6761 reserved names: never deliverable, so never worth a Resend call (seed and e2e users live here). */
+const RESERVED = /@(?:[^@]+\.)?(?:example\.(?:com|net|org)|[^@.]+\.(?:test|example|invalid|localhost)|invalid|localhost)$/i;
+
 let warned = false;
 export const resetMailWarning = () => void (warned = false);
 
@@ -16,7 +19,7 @@ export async function sendMail(m: Mail, opts: { fetch?: typeof fetch } = {}): Pr
   const e = env();
   const prod = process.env.NODE_ENV === "production";
   const send = opts.fetch ?? (process.env.NODE_ENV === "test" ? undefined : fetch);
-  const resend = e.RESEND_API_KEY && e.MAIL_FROM && send;
+  const resend = e.RESEND_API_KEY && e.MAIL_FROM && send && !RESERVED.test(m.to);
   const dir = e.MAIL_OUTBOX_DIR || (prod ? undefined : "./.data/outbox");
 
   if (dir) {

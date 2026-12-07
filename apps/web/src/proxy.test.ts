@@ -21,10 +21,6 @@ test("everything else passes through", () => {
   expect(proxy(req("/")).headers.get("location")).toBeNull();
 });
 
-test("password reset pages work even with a (possibly stale) session cookie", () => {
-  for (const p of ["/forgot-password", "/reset-password?token=abc"]) {
-    expect(proxy(req(p, "sw_session=stale")).headers.get("location")).toBeNull();
-  }
-  expect(config.matcher).not.toContain("/reset-password");
-  expect(config.matcher).not.toContain("/forgot-password");
+test("/signup is gone from the proxy (the page just redirects to /login)", () => {
+  expect(config.matcher).not.toContain("/signup");
 });

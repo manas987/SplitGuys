@@ -1,41 +1,42 @@
 import { expect, test } from "@playwright/test";
-import { BASE_URL, PASSWORD, api, uniq } from "./helpers";
+import { BASE_URL, api, codeFor, signInUi, uniq } from "./helpers";
 
-async function openDelete(page: import("@playwright/test").Page, password: string) {
+/** Account → Delete → email me a code → enter it (`wrong` sends a different 6 digits). */
+async function openDelete(page: import("@playwright/test").Page, email: string, wrong = false) {
   await page.goto("/account");
   await page.getByTestId("account-delete").click();
-  await page.getByTestId("delete-password").fill(password);
+  const since = Date.now();
+  await page.getByTestId("delete-send-code").click();
+  const code = await codeFor(email, since);
+  await page.getByTestId("delete-code").fill(wrong ? (code === "000000" ? "000001" : "000000") : code);
   await page.getByTestId("delete-submit").click();
+  return code;
 }
 
 test.describe("fresh user", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
-  test("wrong password keeps you signed in; right password deletes and lands on a calm notice", async ({ page }) => {
+  test("wrong code keeps you signed in; right code deletes and lands on a calm notice", async ({ page }) => {
     const email = `${uniq("del").replace(/\s/g, "-")}@e2e.test`;
-    await page.goto("/signup");
-    await page.getByTestId("signup-name").fill("Delete Me");
-    await page.getByTestId("signup-email").fill(email);
-    await page.getByTestId("signup-password").fill(PASSWORD);
-    await page.getByTestId("signup-submit").click();
+    await page.goto("/login");
+    await signInUi(page, email, "Delete Me");
     await expect(page).toHaveURL(/\/dashboard$/);
 
-    await openDelete(page, "not-my-password");
-    await expect(page.getByTestId("delete-error")).toHaveText("That password isn't right.");
+    const code = await openDelete(page, email, true);
+    await expect(page.getByTestId("delete-error")).toHaveText("That code is wrong or has expired. Send a new one.");
     await expect(page).toHaveURL(/\/account$/);
     expect((await api<{ email: string }>(page, "GET", "/me")).email).toBe(email); // still signed in
 
-    await page.getByTestId("delete-password").fill(PASSWORD);
+    await page.getByTestId("delete-code").fill(code);
     await page.getByTestId("delete-submit").click();
     await expect(page).toHaveURL(`${BASE_URL}/?deleted=1`);
     await expect(page.getByTestId("deleted-notice")).toContainText("Your account was deleted");
     expect((await page.context().cookies()).some((c) => c.name === "sw_session")).toBe(false);
 
-    await page.goto("/login");
-    await page.getByTestId("login-email").fill(email);
-    await page.getByTestId("login-password").fill(PASSWORD);
-    await page.getByTestId("login-submit").click();
-    await expect(page.getByTestId("login-error")).toBeVisible();
+    await page.goto("/login"); // the address is free again: signing in asks for a name (a brand-new account)
+    await page.getByTestId("auth-email").fill(email);
+    await page.getByTestId("auth-submit").click();
+    await expect(page.getByTestId("auth-name")).toBeVisible();
   });
 
   test("/delete-account explains deletion publicly", async ({ page }) => {
@@ -50,7 +51,7 @@ test.describe("fresh user", () => {
 test("seeded user with balances is told to settle up first", async ({ page }) => {
   const b = await api<{ totals: { netMinor: string }[] }>(page, "GET", "/balances");
   expect(b.totals.some((t) => t.netMinor !== "0")).toBe(true); // guard: alice must have open balances
-  await openDelete(page, PASSWORD);
+  await openDelete(page, "alice@example.com");
   await expect(page.getByTestId("delete-error")).toContainText("Settle up with everyone before deleting your account.");
   await page.getByTestId("delete-settle-link").click();
   await expect(page).toHaveURL(/\/dashboard$/);

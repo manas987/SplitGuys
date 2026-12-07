@@ -137,11 +137,10 @@ export type Health = { ok: true };
 export type ErrorCode =
   | "VALIDATION_ERROR"
   | "UNAUTHENTICATED"
-  | "INVALID_CREDENTIALS"
-  | "INVALID_RESET_TOKEN"
+  | "INVALID_CODE"
+  | "NAME_REQUIRED"
   | "CSRF_REJECTED"
   | "NOT_FOUND"
-  | "EMAIL_TAKEN"
   | "BALANCE_NOT_ZERO"
   | "BALANCES_NOT_SETTLED"
   | "ALREADY_MEMBER"

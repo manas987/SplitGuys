@@ -2,7 +2,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 const APP = ["/dashboard", "/activity", "/expenses", "/groups", "/friends", "/account"];
-const AUTH = ["/login", "/signup"];
+const AUTH = ["/login"];
 const under = (path: string, roots: string[]) => roots.some((r) => path === r || path.startsWith(`${r}/`));
 
 export function proxy(req: NextRequest) {
@@ -18,5 +18,5 @@ export function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/activity/:path*", "/expenses/:path*", "/groups/:path*", "/friends/:path*", "/account/:path*", "/login", "/signup"],
+  matcher: ["/dashboard/:path*", "/activity/:path*", "/expenses/:path*", "/groups/:path*", "/friends/:path*", "/account/:path*", "/login"],
 };

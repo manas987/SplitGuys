@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
-  activityEffect, activityText, authProblems, avatarTint, balanceTone, dayLabel, initials, monthLabel, relativeTime, safeNext, sortBalances,
+  activityEffect, activityText, avatarTint, balanceTone, dayLabel, initials, monthLabel, relativeTime, safeNext, sortBalances,
 } from "./format";
 
 test("balanceTone: sign → tone + words", () => {
@@ -78,14 +78,6 @@ test("activityEffect: payments use paid/received wording, comments show no amoun
   expect(activityEffect("expense_created", "-1")).toEqual({ tone: "owe", word: "You owe " });
   expect(activityEffect("comment_created", "600000")).toBeNull();
   expect(activityEffect("expense_created", "0")).toBeNull();
-});
-
-test("authProblems: inline messages instead of browser bubbles (audit #17)", () => {
-  expect(authProblems("signup", { name: "", email: "not-an-email", password: "short" })).toEqual({
-    name: "Enter your name.", email: "Enter a valid email address.", password: "Use at least 8 characters.",
-  });
-  expect(authProblems("login", { name: "", email: "a@b.co", password: "x" })).toEqual({});
-  expect(authProblems("login", { name: "", email: "", password: "" })).toEqual({ email: "Enter your email.", password: "Enter your password." });
 });
 
 test("activityText names the added member and quotes the comment (audit #59)", () => {

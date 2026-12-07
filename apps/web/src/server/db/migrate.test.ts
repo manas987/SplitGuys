@@ -7,7 +7,7 @@ import { migrate } from "./migrate";
 const insertUser = async (email: string) =>
   (
     await pool().query<{ id: string }>(
-      "INSERT INTO users (email, name, password_hash) VALUES ($1, 'U', 'x') RETURNING id",
+      "INSERT INTO users (email, name) VALUES ($1, 'U') RETURNING id",
       [email],
     )
   ).rows[0]!.id;
@@ -26,7 +26,7 @@ test("migrate is idempotent and records applied files", async () => {
   const { rows } = await pool().query(
     "SELECT name FROM schema_migrations ORDER BY name",
   );
-  expect(rows.map((r) => r.name)).toEqual(["0001_init.sql", "0002_password_resets.sql", "0003_rate_limits.sql", "0004_deleted_users.sql"]);
+  expect(rows.map((r) => r.name)).toEqual(["0001_init.sql", "0002_password_resets.sql", "0003_rate_limits.sql", "0004_deleted_users.sql", "0005_email_first_auth.sql"]);
 });
 
 test("two concurrent migrators (e.g. overlapping deploys) don't collide: advisory lock", async () => {
@@ -36,8 +36,8 @@ test("two concurrent migrators (e.g. overlapping deploys) don't collide: advisor
   const [a, b] = [mk(), mk()];
   try {
     const [ra, rb] = await Promise.all([migrate(a), migrate(b)]);
-    expect([...ra, ...rb].sort()).toEqual(["0001_init.sql", "0002_password_resets.sql", "0003_rate_limits.sql", "0004_deleted_users.sql"]);
-    expect((await a.query("SELECT count(*)::int AS n FROM schema_migrations")).rows[0].n).toBe(4);
+    expect([...ra, ...rb].sort()).toEqual(["0001_init.sql", "0002_password_resets.sql", "0003_rate_limits.sql", "0004_deleted_users.sql", "0005_email_first_auth.sql"]);
+    expect((await a.query("SELECT count(*)::int AS n FROM schema_migrations")).rows[0].n).toBe(5);
   } finally {
     await a.end();
     await b.end();
@@ -113,15 +113,12 @@ describe("row constraints", () => {
     await insertUser("a@x.io");
     await expect(insertUser("a@x.io")).rejects.toThrow(/users_email_key/);
   });
-  test("invited users have no password; active users must", async () => {
-    await expect(
-      pool().query(
-        "INSERT INTO users (email, name, status) VALUES ('i@x.io','I','active')",
-      ),
-    ).rejects.toThrow();
-    await pool().query(
-      "INSERT INTO users (email, name, status) VALUES ('i@x.io','I','invited')",
-    );
+  test("passwordless: no password column, no reset table; one live code per email", async () => {
+    const cols = await pool().query("SELECT 1 FROM information_schema.columns WHERE table_name = 'users' AND column_name = 'password_hash'");
+    expect(cols.rowCount).toBe(0);
+    expect((await pool().query("SELECT to_regclass('password_resets') AS t")).rows[0].t).toBeNull();
+    await pool().query("INSERT INTO email_codes (email, code_hash, expires_at) VALUES ('a@x.io', '\\x01', now())");
+    await expect(pool().query("INSERT INTO email_codes (email, code_hash, expires_at) VALUES ('a@x.io', '\\x02', now())")).rejects.toThrow();
   });
   test("friendships are stored ordered", async () => {
     const [x, y] = [

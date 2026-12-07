@@ -7,7 +7,7 @@ let redirecting = false; // parallel 401s must not each navigate; the page unloa
 export function toLogin() {
   if (typeof window === "undefined" || redirecting) return;
   const { pathname, search } = window.location;
-  if (pathname === "/login" || pathname === "/signup") return;
+  if (pathname === "/login") return;
   redirecting = true;
   window.location.replace(`/login?next=${encodeURIComponent(pathname + search)}`);
 }

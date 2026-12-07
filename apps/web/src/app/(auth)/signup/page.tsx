@@ -1,7 +1,6 @@
-import { Suspense } from "react";
-import { SignupView } from "../../../views/SignupView";
+import { redirect } from "next/navigation";
 
-export const metadata = { title: "Create account" };
+/** One sign-in page now (email + code); old links land there. */
 export default function Page() {
-  return <Suspense><SignupView /></Suspense>;
+  redirect("/login");
 }

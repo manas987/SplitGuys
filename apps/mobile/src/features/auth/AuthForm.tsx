@@ -1,31 +1,29 @@
 import { isApiError } from "@repo/api-client";
-import { useLogin, useSignup } from "@repo/api-client/react";
-import { Link } from "expo-router";
-import Eye from "lucide-react-native/icons/eye";
-import EyeOff from "lucide-react-native/icons/eye-off";
+import { useAuthStart, useVerifyCode } from "@repo/api-client/react";
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import { retryText } from "@/features/dates";
 import { errorMessage } from "@/features/format";
 import { useAuth } from "@/state/AuthProvider";
-import { Button, Halftone, Header, Input, Screen, Text, fonts, radius, useColors } from "@/ui";
+import { Button, Halftone, Input, Screen, Text, fonts, radius, useColors } from "@/ui";
 
-// One form for both: signup adds the name field. Token goes to tokenStore via signIn.
-export function AuthForm({ mode }: { mode: "login" | "signup" }) {
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// Passwordless: email → emailed 6-digit code (+ name the first time) → token to tokenStore via signIn.
+export function AuthForm() {
   const c = useColors();
   const auth = useAuth();
-  const { signIn } = auth;
   const notice = auth.status === "signedOut" ? auth.notice : undefined;
-  const login = useLogin();
-  const signup = useSignup();
-  const m = mode === "login" ? login : signup;
-  const [name, setName] = useState("");
+  const start = useAuthStart();
+  const verify = useVerifyCode();
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [show, setShow] = useState(false);
+  const [code, setCode] = useState("");
+  const [name, setName] = useState("");
+  const [sent, setSent] = useState<{ newUser: boolean }>(); // kept across resends
   const [lockedUntil, setLockedUntil] = useState(0);
-  const p = mode; // testID prefix
-  const valid = email.trim() && password && (mode === "login" || (name.trim() && password.length >= 8));
+  const addr = email.trim().toLowerCase();
+  const newUser = sent?.newUser ?? false;
+  const m = sent ? verify : start;
 
   // Rate limited: disable submit until Retry-After passes.
   const limited = isApiError(m.error, "RATE_LIMITED") ? m.error : null;
@@ -37,57 +35,67 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
     return () => clearTimeout(t);
   }, [limited]);
 
-  const submit = () => {
-    const onSuccess = (r: { token?: string }) => (r.token ? signIn(r.token) : undefined);
-    if (mode === "login") login.mutate({ email: email.trim(), password, client: "mobile" }, { onSuccess });
-    else signup.mutate({ name: name.trim(), email: email.trim(), password, client: "mobile" }, { onSuccess });
+  const send = () => {
+    verify.reset();
+    setCode("");
+    start.mutate({ email: addr }, { onSuccess: setSent });
   };
-  // Errors sit on the field they belong to; the CTA is a sticky footer so nothing jumps.
+  const valid = !sent ? EMAIL_RE.test(addr) : /^\d{6}$/.test(code) && (!newUser || name.trim().length > 0);
+  const submit = () => {
+    if (!sent) return send();
+    verify.mutate(
+      { email: addr, code, name: newUser ? name.trim() : undefined, client: "mobile" },
+      { onSuccess: (r) => (r.token ? auth.signIn(r.token) : undefined), onError: (e) => { if (isApiError(e, "INVALID_CODE")) setCode(""); } },
+    );
+  };
   const msg = limited ? `${errorMessage(limited)} ${retryText(limited.retryAfterSec)}.` : errorMessage(m.error);
-  const emailErr = isApiError(m.error, "EMAIL_TAKEN") ? msg! : undefined;
-  const passErr = m.error && !emailErr ? msg! : undefined;
 
   return (
-    <Screen testID={`${p}-screen`}
+    <Screen testID="login-screen"
       footer={
         <View style={{ gap: 12 }}>
-          {mode === "signup" && password && password.length < 8 ? <Text testID="signup-password-hint" variant="caption" color="textMuted" style={{ textAlign: "center" }}>Password needs at least 8 characters ({password.length}/8)</Text> : null}
-          <Button testID={`${p}-submit`} label={mode === "login" ? "Log in" : "Sign up"} onPress={submit} disabled={!valid || lockedUntil > 0} loading={m.isPending} />
-          <Link href={mode === "login" ? "/signup" : "/login"} testID={mode === "login" ? "login-to-signup" : "signup-to-login"} style={{ alignSelf: "center", padding: 8 }}>
-            <Text color="textMuted">{mode === "login" ? "New here? " : "Already have an account? "}
-              <Text variant="bodyStrong" style={{ textDecorationLine: "underline" }}>{mode === "login" ? "Create an account" : "Log in"}</Text>
-            </Text>
-          </Link>
+          <Button testID="auth-submit" label={!sent ? "Continue" : newUser ? "Create account" : "Log in"} onPress={submit}
+            disabled={!valid || lockedUntil > 0} loading={m.isPending} />
+          {sent ? (
+            <Pressable testID="auth-resend" accessibilityRole="button" onPress={send} disabled={start.isPending} style={{ alignSelf: "center", padding: 8 }}>
+              <Text color="textMuted">Didn't get it? <Text variant="bodyStrong" style={{ textDecorationLine: "underline" }}>Send a new code</Text></Text>
+            </Pressable>
+          ) : null}
         </View>
       }>
-      {mode === "signup" ? <Header testID="signup-back" /> : <Halftone height={240} opacity={0.75} />}
-      {mode === "login" ? (
-        <Text variant="display">Split it, <Text variant="display" style={{ fontFamily: fonts.serifItalic }}>calmly.</Text></Text>
-      ) : <Text variant="display">Create your account</Text>}
-      <Text color="textMuted">{mode === "login" ? "Log in to see who owes what." : "Track shared expenses with friends."}</Text>
-      {mode === "login" && notice ? (
+      <Halftone height={sent ? 120 : 240} opacity={0.75} />
+      {!sent ? (
+        <>
+          <Text variant="display">Split it, <Text variant="display" style={{ fontFamily: fonts.serifItalic }}>calmly.</Text></Text>
+          <Text color="textMuted">Log in or create your account with just your email. No passwords.</Text>
+        </>
+      ) : (
+        <>
+          <Pressable testID="auth-back" accessibilityRole="button" onPress={() => { setSent(undefined); start.reset(); verify.reset(); }} hitSlop={10}>
+            <Text variant="bodyStrong" color="textMuted">← Use a different email</Text>
+          </Pressable>
+          <Text variant="display">Check your email</Text>
+          <Text color="textMuted">We sent a 6-digit code to <Text variant="bodyStrong">{addr}</Text>. It expires in 10 minutes.</Text>
+        </>
+      )}
+      {notice && !sent ? (
         <View testID="login-notice" accessibilityLiveRegion="polite" style={{ backgroundColor: c.bgSubtle, borderRadius: radius.md, padding: 16 }}>
           <Text>{notice}</Text>
         </View>
       ) : null}
-      {mode === "signup" ? <Input testID="signup-name" label="Name" value={name} onChangeText={setName} autoComplete="name" /> : null}
-      <Input testID={`${p}-email`} label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" error={emailErr} />
-      <Input
-        testID={`${p}-password`} label="Password" value={password} onChangeText={setPassword} secureTextEntry={!show}
-        autoComplete={mode === "login" ? "password" : "new-password"}
-        hint={mode === "signup" ? "At least 8 characters" : undefined} error={passErr}
-        onSubmitEditing={valid ? submit : undefined}
-        trailing={
-          <Pressable testID={`${p}-password-toggle`} accessibilityRole="button" accessibilityLabel={show ? "Hide password" : "Show password"} hitSlop={10} onPress={() => setShow(!show)}>
-            {show ? <EyeOff color={c.textMuted} size={20} /> : <Eye color={c.textMuted} size={20} />}
-          </Pressable>
-        }
-      />
-      {mode === "login" ? (
-        <Link href={{ pathname: "/forgot-password", params: email.trim() ? { email: email.trim() } : {} }} testID="login-forgot" style={{ alignSelf: "flex-end", padding: 8 }}>
-          <Text variant="bodyStrong" color="textMuted" style={{ textDecorationLine: "underline" }}>Forgot password?</Text>
-        </Link>
-      ) : null}
+      {!sent ? (
+        <Input testID="auth-email" label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address"
+          autoComplete="email" error={m.error ? (msg ?? undefined) : undefined} onSubmitEditing={valid ? submit : undefined} />
+      ) : (
+        <>
+          <Input testID="auth-code" label="Code" value={code} onChangeText={(t) => setCode(t.replace(/\D/g, "").slice(0, 6))}
+            keyboardType="number-pad" autoComplete="one-time-code" maxLength={6} error={m.error ? (msg ?? undefined) : undefined}
+            onSubmitEditing={valid ? submit : undefined} />
+          {newUser ? (
+            <Input testID="auth-name" label="Your name" hint="New here: this is how friends will see you." value={name} onChangeText={setName} autoComplete="name" />
+          ) : null}
+        </>
+      )}
     </Screen>
   );
 }

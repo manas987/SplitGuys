@@ -62,7 +62,7 @@ The Medium Phone emulator produces 1080 × 2400 images, which meet the spec. Cap
 
 - [ ] **Privacy policy**: `https://<domain>/privacy`.
 - [ ] **Ads**: No ads.
-- [ ] **App access**: Login is required. Give reviewers a demo account, for example a seeded user on the production server, along with its email and password. **TODO**: create one.
+- [ ] **App access**: Login is required. Sign-in is by emailed code, so reviewers can't receive one for a demo address. **TODO (needs a decision)**: give reviewers a real inbox you control (e.g. a shared Gmail) and its password in the review notes, or ask us to add a review-only account.
 - [ ] **Content rating**: fill in the IARC questionnaire. Category: Utility/Productivity. Answer No to violence, sexual content, gambling and controlled substances. Users can talk to each other only through expense comments within groups, so answer Yes to "users can interact" if asked. The expected rating is Everyone / PEGI 3.
 - [ ] **Target audience**: 18+. This avoids the Families policy, and the app is for adults sharing costs.
 - [ ] **News app**: No. **Government app**: No. **Financial features**: none of the regulated ones (no loans, payments or crypto). The app only *records* who paid what, and no money moves through it.
@@ -75,14 +75,14 @@ Does the app collect or share user data? **Yes, it collects. It does not share**
 | Data type | Collected | Purpose | Optional? |
 |---|---|---|---|
 | Personal info → **Name** | Yes | App functionality, Account management | Required |
-| Personal info → **Email address** | Yes | App functionality, Account management (login, password reset email) | Required |
+| Personal info → **Email address** | Yes | App functionality, Account management (sign-in codes by email) | Required |
 | Financial info → **Other financial info** (expenses, amounts and payments the user enters) | Yes | App functionality | Required to use the app |
 | Photos and videos → **Photos** (receipt images the user chooses to attach) | Yes | App functionality | Optional |
 | Messages → **Other in-app messages** (expense comments) | Yes | App functionality | Optional |
 
 - Processed ephemerally? No: the data is stored on our server.
 - **Encrypted in transit**: Yes. All API traffic is https, and the release build refuses cleartext.
-- **Users can request deletion**: Yes. In the app: Account → Delete account (password confirmation, available once settled up). On the web: `https://<domain>/delete-account`, which is the **deletion URL** to enter in this form. Deletion removes the name, email, receipts, and group and friend memberships. Shared expenses stay, with the user shown as "Deleted user", so other people's balances stay correct. Say this in the privacy policy too.
+- **Users can request deletion**: Yes. In the app: Account → Delete account (confirmed with an emailed code, available once settled up). On the web: `https://<domain>/delete-account`, which is the **deletion URL** to enter in this form. Deletion removes the name, email, receipts, and group and friend memberships. Shared expenses stay, with the user shown as "Deleted user", so other people's balances stay correct. Say this in the privacy policy too.
 - Not collected: location, contacts, device IDs, analytics, crash logs, app activity.
 
 ## 6. Closed testing (required before production)

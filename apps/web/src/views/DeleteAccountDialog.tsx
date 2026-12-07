@@ -1,20 +1,20 @@
 "use client";
-// Account → Delete account: password-confirmed, irreversible. Success clears the session and lands on /?deleted=1.
+// Account → Delete account: confirmed with an emailed code, irreversible. Success clears the session and lands on /?deleted=1.
 import { isApiError } from "@repo/api-client";
-import { useDeleteAccount } from "@repo/api-client/react";
+import { useAuthStart, useDeleteAccount } from "@repo/api-client/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "../components/ui/button";
 import { Dialog } from "../components/ui/dialog";
 import { Field, Input } from "../components/ui/field";
-import { wait } from "./ForgotPasswordView";
+import { wait } from "./AuthForm";
 
 export function deleteMessage(e: unknown): { text: string; settle?: true } {
-  if (isApiError(e, "INVALID_CREDENTIALS")) return { text: "That password isn't right." };
+  if (isApiError(e, "INVALID_CODE")) return { text: "That code is wrong or has expired. Send a new one." };
   if (isApiError(e, "BALANCES_NOT_SETTLED")) return { text: "Settle up with everyone before deleting your account.", settle: true };
   if (isApiError(e, "RATE_LIMITED")) return { text: `Too many attempts. Try again ${wait(e.retryAfterSec)}.` };
-  if (isApiError(e, "VALIDATION_ERROR")) return { text: "Enter your password." };
+  if (isApiError(e, "VALIDATION_ERROR")) return { text: "Enter the 6-digit code." };
   return { text: "Couldn't reach the server. Try again." };
 }
 
@@ -27,11 +27,13 @@ export const DeleteConsequences = () => (
   </ul>
 );
 
-export function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
+export function DeleteAccountDialog({ email, onClose }: { email: string; onClose: () => void }) {
   const del = useDeleteAccount();
   const router = useRouter();
-  const [password, setPassword] = useState("");
-  const msg = del.error && deleteMessage(del.error);
+  const send = useAuthStart();
+  const [code, setCode] = useState("");
+  const err = del.error ?? send.error;
+  const msg = err && deleteMessage(err);
 
   return (
     <Dialog open onClose={onClose} title="Delete your account?" width={400} testId="delete-dialog">
@@ -40,14 +42,21 @@ export function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
         className="space-y-5 px-6 pb-6 pt-1"
         onSubmit={(e) => {
           e.preventDefault();
-          if (password) del.mutate({ password }, { onSuccess: () => router.replace("/?deleted=1") });
+          if (code.length === 6) del.mutate({ code }, { onSuccess: () => router.replace("/?deleted=1") });
         }}
       >
         <DeleteConsequences />
-        <Field label="Your password">
-          <Input data-testid="delete-password" type="password" autoComplete="current-password" maxLength={128} autoFocus
-            value={password} onChange={(e) => setPassword(e.target.value)} aria-invalid={Boolean(msg)} />
-        </Field>
+        {!send.isSuccess ? (
+          <Button data-testid="delete-send-code" variant="ghost" className="w-full" loading={send.isPending}
+            onClick={() => send.mutate({ email })}>
+            Email me a confirmation code
+          </Button>
+        ) : (
+          <Field label="Code" hint={`Sent to ${email}. It expires in 10 minutes.`}>
+            <Input data-testid="delete-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} autoFocus
+              value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} aria-invalid={Boolean(msg)} />
+          </Field>
+        )}
         {msg && (
           <p role="alert" data-testid="delete-error" className="rounded-md bg-danger-bg px-4 py-2.5 text-[13px] text-danger">
             {msg.text}
@@ -56,7 +65,7 @@ export function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
         )}
         <div className="flex justify-end gap-2">
           <Button variant="ghost" onClick={onClose}>Cancel</Button>
-          <Button type="submit" variant="danger-solid" data-testid="delete-submit" disabled={!password} loading={del.isPending || del.isSuccess}>Delete account</Button>
+          <Button type="submit" variant="danger-solid" data-testid="delete-submit" disabled={code.length !== 6} loading={del.isPending || del.isSuccess}>Delete account</Button>
         </div>
       </form>
     </Dialog>

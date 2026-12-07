@@ -66,7 +66,7 @@ export function LandingView({ deleted }: { deleted?: boolean }) {
         </nav>
         <div className="flex items-center gap-2 justify-self-end">
           <Link href="/login" className="inline-flex h-10 items-center rounded-full px-3 font-semibold hover:bg-bg-subtle sm:px-4">Sign in</Link>
-          <Link href="/signup" className="inline-flex h-10 items-center rounded-full bg-ink px-5 font-semibold text-on-ink transition hover:opacity-90">Get started</Link>
+          <Link href="/login" className="inline-flex h-10 items-center rounded-full bg-ink px-5 font-semibold text-on-ink transition hover:opacity-90">Get started</Link>
         </div>
       </header>
 
@@ -79,7 +79,7 @@ export function LandingView({ deleted }: { deleted?: boolean }) {
           <p className="mx-auto mt-6 max-w-xl text-[17px] leading-[26px] text-muted">
             A calm, open-source ledger for trips, flats and dinners. Add what you spent, see who owes whom, settle up when you&apos;re ready.
           </p>
-          <Link href="/signup" data-testid="landing-cta" className="mt-10 inline-flex h-14 items-center gap-3 rounded-full bg-ink pl-7 pr-2 text-[17px] font-semibold text-on-ink transition hover:opacity-90 active:scale-[.97]">
+          <Link href="/login" data-testid="landing-cta" className="mt-10 inline-flex h-14 items-center gap-3 rounded-full bg-ink pl-7 pr-2 text-[17px] font-semibold text-on-ink transition hover:opacity-90 active:scale-[.97]">
             Start splitting
             <span className="inline-flex size-10 items-center justify-center rounded-full bg-on-ink text-ink"><ArrowRight className="size-5" /></span>
           </Link>
@@ -89,7 +89,7 @@ export function LandingView({ deleted }: { deleted?: boolean }) {
 
       <SplitPreview />
 
-      <section id="how" className="mx-auto grid max-w-[1200px] gap-4 px-5 py-20 md:grid-cols-3 md:px-8">
+      <section id="how" className="scroll-mt-24 mx-auto grid max-w-[1200px] gap-4 px-5 py-20 md:grid-cols-3 md:px-8">
         {FEATURES.map(([t, b], i) => (
           <div key={t} className="rounded-lg border border-border bg-surface p-6">
             <p className="font-serif text-[40px] leading-none text-muted" aria-hidden>0{i + 1}</p>

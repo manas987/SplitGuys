@@ -2,7 +2,6 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { login } from "../features/Auth/authService";
 import { getFriend } from "../features/Friends/friendsService";
 import { groupDetail } from "../features/Groups/groupsService";
 import { resetDb } from "../test/fixtures";
@@ -38,9 +37,7 @@ const nets = async (name: string, currency: string) => {
   return out;
 };
 
-test("demo users log in with Password123!; erin is an invited placeholder", async () => {
-  for (const u of ["alice", "bob", "carol", "dave"])
-    expect((await login(pool(), { email: `${u}@example.com`, password: "Password123!" })).user.status).toBe("active");
+test("demo users are active (they sign in with emailed codes); erin is an invited placeholder", async () => {
   const { rows } = await pool().query("SELECT status, default_currency FROM users WHERE email IN ('erin@example.com', 'alice@example.com') ORDER BY email");
   expect(rows).toEqual([{ status: "active", default_currency: "INR" }, { status: "invited", default_currency: "USD" }]);
 });

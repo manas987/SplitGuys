@@ -8,10 +8,10 @@ import { DeletedNotice } from "./LandingView";
 const err = (status: number, code: string, retry?: number) => new ApiError(status, code, code, undefined, retry);
 
 test("delete errors map to calm, specific copy", () => {
-  expect(deleteMessage(err(401, "INVALID_CREDENTIALS"))).toEqual({ text: "That password isn't right." });
+  expect(deleteMessage(err(400, "INVALID_CODE"))).toEqual({ text: "That code is wrong or has expired. Send a new one." });
   expect(deleteMessage(err(409, "BALANCES_NOT_SETTLED"))).toEqual({ text: "Settle up with everyone before deleting your account.", settle: true });
   expect(deleteMessage(err(429, "RATE_LIMITED", 90))).toEqual({ text: "Too many attempts. Try again in 2 minutes." });
-  expect(deleteMessage(err(400, "VALIDATION_ERROR"))).toEqual({ text: "Enter your password." });
+  expect(deleteMessage(err(400, "VALIDATION_ERROR"))).toEqual({ text: "Enter the 6-digit code." });
   expect(deleteMessage(new Error("offline"))).toEqual({ text: "Couldn't reach the server. Try again." });
 });
 
