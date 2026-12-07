@@ -1,6 +1,8 @@
 import type { Viewport } from "next";
+import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import { AppShell } from "../../components/AppShell";
+import { SIDEBAR_COOKIE } from "../../components/nav";
 
 export const viewport: Viewport = {
   themeColor: [
@@ -9,6 +11,7 @@ export const viewport: Viewport = {
   ],
 };
 
-export default function AppLayout({ children }: { children: ReactNode }) {
-  return <AppShell>{children}</AppShell>;
+export default async function AppLayout({ children }: { children: ReactNode }) {
+  const collapsed = (await cookies()).get(SIDEBAR_COOKIE)?.value === "collapsed";
+  return <AppShell collapsed={collapsed}>{children}</AppShell>;
 }

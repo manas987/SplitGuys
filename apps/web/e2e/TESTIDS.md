@@ -44,6 +44,9 @@ Names already in WEB's code are kept (`split-mode-*`, `split-value-*`, `split-in
 | `receipt-image` | drawer | `<img src="/api/receipts/<id>">` |
 | `activity-item` | /activity | attr `data-type` = activity type; text includes expense description / group name |
 | `activity-restore` | inside `expense_deleted` item | |
+| `sidebar-toggle` | Sidebar header (≥lg) | `aria-expanded`, `aria-label` "Collapse sidebar"/"Expand sidebar"; Cmd/Ctrl+B; state in `sg_sidebar` cookie |
+| `sidebar-add-expense` | Sidebar | accessible name "Add expense" (icon-only when collapsed) |
+| `sidebar-lists` | Sidebar | GROUPS/FRIENDS sub-lists; hidden when collapsed / at md |
 | `not-found` | `not-found.tsx` | rendered for missing / not-visible group URLs |
 
 ## Mobile (resource-id via `testID`)

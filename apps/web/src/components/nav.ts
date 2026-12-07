@@ -9,3 +9,6 @@ export const NAV: NavItem[] = [
   { href: "/expenses", label: "All expenses", icon: List },
 ];
 export const isActive = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
+
+/** Cookie holding the ≥lg sidebar state; read server-side in the (app) layout so first paint matches. */
+export const SIDEBAR_COOKIE = "sg_sidebar";

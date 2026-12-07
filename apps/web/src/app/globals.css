@@ -220,6 +220,15 @@
   }
 }
 
+/* ≥lg with the sidebar expanded (AppShell sets data-sidebar); collapsed at lg falls back to the md icon rail. */
+@custom-variant wide {
+  @media (width >= 64rem) {
+    &:where([data-sidebar="expanded"], [data-sidebar="expanded"] *) {
+      @slot;
+    }
+  }
+}
+
 @utility halftone {
   background-image: radial-gradient(circle at center, var(--art-mid) 1px, transparent 1.4px);
   background-size: 6px 6px;
