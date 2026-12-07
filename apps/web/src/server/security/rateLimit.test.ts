@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, setSystemTime, test 
 import pg from "pg";
 import { pool } from "../db/client";
 import { resetDb } from "../test/fixtures";
-import { bump, peek, rateLimit, resetRateLimits } from "./rateLimit";
+import { bump, rateLimit, release, resetRateLimits } from "./rateLimit";
 
 const opts = { limit: 3, windowMs: 60_000 };
 const T0 = new Date("2026-01-01T00:00:00Z").getTime();
@@ -65,12 +65,20 @@ describe("rateLimit (Postgres fixed window)", () => {
     expect(r.filter((x) => x.ok)).toHaveLength(5);
   });
 
-  test("bump counts without a cap; peek reads without counting", async () => {
-    expect(await peek("p")).toBeNull();
+  test("bump counts without a cap; release gives one back (never below 0, never in an expired window)", async () => {
     for (let i = 0; i < 7; i++) await bump("p", 60_000);
-    expect(await peek("p")).toEqual({ count: 7, retryAfterSec: 60 });
+    const count = async () => (await pool().query("SELECT count FROM rate_limits WHERE key = 'p'")).rows[0].count;
+    expect(await count()).toBe(7);
+    await release("p");
+    expect(await count()).toBe(6);
+    for (let i = 0; i < 3; i++) await rateLimit("q", opts);
+    expect((await rateLimit("q", opts)).ok).toBe(false);
+    await release("q");
+    await release("q");
+    expect((await rateLimit("q", opts)).ok).toBe(true); // 4 capped → 2 → 3
     setSystemTime(T0 + 60_000);
-    expect(await peek("p")).toBeNull(); // expired windows read as empty
+    await release("p");
+    expect(await count()).toBe(6);
   });
 
   test("expired rows are swept at most once a minute", async () => {
@@ -110,6 +118,7 @@ describe("across instances", () => {
     expect(r.ok).toBe(false);
     expect(r.retryAfterSec).toBeGreaterThan(0);
     await bump("y", 60_000, a);
-    expect((await peek("y", b))?.count).toBe(1);
+    await release("y", b);
+    expect((await b.query("SELECT count FROM rate_limits WHERE key = 'y'")).rows[0].count).toBe(0);
   });
 });

@@ -164,19 +164,33 @@ test("reset clears login-failure lockouts for that email", async () => {
   expect((await login(u.email, "brand-new-pass")).status).toBe(200);
 }, 30_000);
 
-test("forgot-password: 3/hour per email, 5/hour per client → 429", async () => {
+test("forgot-password: 3/hour per (email, client), 10/hour per email, 5/hour per client → 429", async () => {
   process.env.TRUST_PROXY = "true";
   try {
     const from = (ip: string) => ({ "x-forwarded-for": ip });
-    for (let i = 0; i < 3; i++) expect((await forgot("x@example.com", from(`1.1.1.${i}`))).status).toBe(204);
-    const r = await forgot("x@example.com", from("1.1.1.9"));
+    for (let i = 0; i < 3; i++) expect((await forgot("x@example.com", from("1.1.1.1"))).status).toBe(204);
+    const r = await forgot("x@example.com", from("1.1.1.1"));
     expect(r.status).toBe(429);
     expect(r.headers.get("retry-after")).toBeTruthy();
+    // An attacker exhausting one client's quota doesn't stop the victim from elsewhere...
+    for (let i = 0; i < 7; i++) expect((await forgot("x@example.com", from(`3.3.3.${i}`))).status).toBe(204);
+    // ...but the email-wide cap (10/hour) still bounds mail volume.
+    expect((await forgot("x@example.com", from("4.4.4.4"))).status).toBe(429);
     for (let i = 0; i < 5; i++) expect((await forgot(`y${i}@example.com`, from("2.2.2.2"))).status).toBe(204);
     expect((await forgot("z@example.com", from("2.2.2.2"))).status).toBe(429);
   } finally {
     delete process.env.TRUST_PROXY;
   }
+});
+
+test("reset for a user deleted after the token was issued → 400 INVALID_RESET_TOKEN, row untouched", async () => {
+  const u = await makeUser();
+  const token = await requestToken(u.email);
+  await pool().query("UPDATE users SET status = 'deleted', password_hash = NULL WHERE id = $1", [u.id]);
+  const r = await reset(token);
+  expect(r.status).toBe(400);
+  expect(await errCode(r)).toBe("INVALID_RESET_TOKEN");
+  expect((await pool().query("SELECT status, password_hash FROM users WHERE id = $1", [u.id])).rows[0]).toEqual({ status: "deleted", password_hash: null });
 });
 
 test("reset-password is rate limited per client (10/hour)", async () => {

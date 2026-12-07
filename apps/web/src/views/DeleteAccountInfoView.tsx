@@ -27,6 +27,7 @@ export function DeleteAccountInfoView() {
           <ul>
             <li>Your name, email address and password.</li>
             <li>Your sessions, friend connections and group memberships.</li>
+            <li>Rate-limit records with your email address. Those keyed only by IP address expire within 1 hour.</li>
           </ul>
 
           <H>What stays</H>

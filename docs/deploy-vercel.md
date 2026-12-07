@@ -3,6 +3,12 @@
 `apps/web` (Next.js: UI + `/api/*`) runs on Vercel, with Neon Postgres and a private Vercel Blob
 store for receipts. Rate limits live in Postgres, so any number of function instances share them.
 
+> **⚠ Preview deployments run migrations too.** Every deploy, including Preview, runs
+> `vercel-build`, which migrates whatever `DATABASE_URL_UNPOOLED`/`DATABASE_URL` points at.
+> Preview must **never** point at the production database: enable Neon's
+> **branch-per-preview** in the integration (step 2), or set the Preview-environment
+> `DATABASE_URL`/`DATABASE_URL_UNPOOLED` to a separate Neon branch.
+
 ## 1. Create the Vercel project
 
 1. Push the repo to GitHub, then **Vercel → Add New → Project → Import** it.
@@ -21,10 +27,11 @@ Production + Preview (+ Development if you like). The integration sets, among ot
 | Var | What it is | Used for |
 | --- | --- | --- |
 | `DATABASE_URL` | **pooled** URL (host contains `-pooler`, `sslmode=require`) | the app at runtime |
-| `DATABASE_URL_UNPOOLED` | **direct** URL | migrations (advisory lock needs a real session) |
+| `DATABASE_URL_UNPOOLED` | **direct** URL | migrations (preferred for DDL; the pooled URL also works) |
 
-Nothing to do by hand: both names are exactly what the app reads. Optional: enable the
-integration's "create a database branch per Preview deployment" so previews never migrate production.
+Nothing to do by hand: both names are exactly what the app reads. **Required:** enable the
+integration's "create a database branch per Preview deployment" (or give the Preview environment
+its own branch's URLs), because previews run migrations (see the warning at the top).
 
 ## 3. Create a Blob store
 
@@ -56,8 +63,9 @@ Do **not** set on Vercel: `MAIL_OUTBOX_DIR` (writes files; unset in production m
 
 `bun run vercel-build` = `bun src/server/db/migrate.ts && next build`. The migrator uses
 `DATABASE_URL_UNPOOLED` (falls back to `DATABASE_URL`), applies only files not yet in
-`schema_migrations`, each in a transaction, under a Postgres advisory lock, so it's safe to run on
-every deploy and when two deploys overlap. A failing migration fails the build, so a broken schema
+`schema_migrations`, each in a transaction holding a transaction-scoped advisory lock that
+re-checks `schema_migrations`, so it's safe on every deploy, when two deploys overlap, and even
+through Neon's pooled (pgbouncer) URL. A failing migration fails the build, so a broken schema
 never goes live. To run by hand: `DATABASE_URL=<direct url> bun run db:migrate` in `apps/web`.
 
 ## 6. Seeding

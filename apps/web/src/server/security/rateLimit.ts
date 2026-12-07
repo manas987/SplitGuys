@@ -44,15 +44,9 @@ export async function bump(key: string, windowMs: number, db: Db = pool()): Prom
   await hit(db, key, windowMs, 1_000_000_000);
 }
 
-/** Current count in a live window, without counting; null when there's none. */
-export async function peek(key: string, db: Db = pool()): Promise<{ count: number; retryAfterSec: number } | null> {
-  const now = new Date();
-  const { rows } = await db.query<{ count: number; reset_at: Date }>(
-    "SELECT count, reset_at FROM rate_limits WHERE key = $1 AND reset_at > $2",
-    [key, now],
-  );
-  const r = rows[0];
-  return r ? { count: r.count, retryAfterSec: Math.ceil((r.reset_at.getTime() - now.getTime()) / 1000) } : null;
+/** Gives back one counted call in a live window (e.g. a login attempt that turned out to succeed). */
+export async function release(key: string, db: Db = pool()): Promise<void> {
+  await db.query("UPDATE rate_limits SET count = count - 1 WHERE key = $1 AND count > 0 AND reset_at > $2", [key, new Date()]);
 }
 
 /** Deletes `key` and every key starting with `${key}|`. */

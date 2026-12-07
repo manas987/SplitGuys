@@ -11,12 +11,22 @@ type Session = { user: User; token: string };
 export const invalidCredentials = () =>
   new HttpError(401, "INVALID_CREDENTIALS", "Invalid email or password");
 
-async function createSession(db: Db, user: User): Promise<Session> {
+/** Test seam: runs between password verification and session creation. */
+export const authHooks = { afterVerify: async () => {} };
+
+/**
+ * Inserts the session only while the user is active and (when given) the password hash is still the one
+ * verified: a login racing a password reset gets no session (0 rows → INVALID_CREDENTIALS).
+ */
+async function createSession(db: Db, user: User, verifiedHash?: string): Promise<Session> {
   const { token, hash } = newSessionToken();
-  await db.query(
-    "INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (decode($1, 'hex'), $2, now() + interval '30 days')",
-    [hash, user.id],
+  const { rowCount } = await db.query(
+    `INSERT INTO sessions (token_hash, user_id, expires_at)
+     SELECT decode($1, 'hex'), id, now() + interval '30 days' FROM users
+     WHERE id = $2 AND status = 'active' AND ($3::text IS NULL OR password_hash = $3)`,
+    [hash, user.id, verifiedHash ?? null],
   );
+  if (!rowCount) throw invalidCredentials();
   return { user, token };
 }
 
@@ -45,10 +55,11 @@ export async function login(db: Db, input: Creds): Promise<Session> {
   const row = rows[0];
   const ok = await verifyPassword(row?.hash ?? DUMMY_HASH, input.password);
   if (!row || !row.hash || !ok) throw invalidCredentials();
+  await authHooks.afterVerify();
   // ponytail: expired rows are deleted lazily on login; add a cron if the table grows
   await db.query("DELETE FROM sessions WHERE user_id = $1 AND expires_at <= now()", [row.id]);
-  const { hash: _, ...user } = row;
-  return createSession(db, user);
+  const { hash, ...user } = row;
+  return createSession(db, user, hash);
 }
 
 export async function logout(db: Db, token: string): Promise<void> {

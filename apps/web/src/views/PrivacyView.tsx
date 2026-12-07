@@ -26,7 +26,7 @@ export function PrivacyView() {
             <li>What you and your friends add: groups, expenses, payments, comments and friend lists.</li>
             <li>Receipt photos you choose to upload.</li>
             <li>Session tokens that keep you signed in (we store only a hash; sessions expire after 30 days).</li>
-            <li>Your IP address, used briefly in memory for rate limiting (to stop password guessing) and not stored with your account.</li>
+            <li>Your IP address and the email you sign in with, kept in short-lived rate-limit records (up to 1 hour) to stop password guessing and abuse.</li>
           </ul>
 
           <H>Why</H>
@@ -47,7 +47,7 @@ export function PrivacyView() {
           <p>The Android app asks for camera or photo access only when you attach a receipt. Nothing is uploaded unless you pick or take a photo.</p>
 
           <H>How long we keep it</H>
-          <p>We keep your data while your account exists. Password-reset links expire after 1 hour.</p>
+          <p>We keep your data while your account exists. Password-reset links expire after 1 hour; rate-limit records (IP address, email) after at most 1 hour.</p>
           <p>You can delete your account yourself in the app or on the web: Account → Delete account (you&apos;ll need to be settled up first).
             Shared expense history stays in other people&apos;s ledgers, shown as &ldquo;Deleted user&rdquo;.{" "}
             <Link href="/delete-account" className="font-semibold underline underline-offset-4">How account deletion works</Link>.</p>

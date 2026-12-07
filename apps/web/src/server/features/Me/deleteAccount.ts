@@ -2,6 +2,7 @@ import { friendBalances, netByCurrency } from "@repo/core";
 import { type Db, withTx } from "../../db/client";
 import { conflict } from "../../http/errors";
 import { DUMMY_HASH, verifyPassword } from "../../security/password";
+import { clearKeys } from "../../security/rateLimit";
 import { removeMemberIn } from "../Groups/membersService";
 import { loadLedger } from "../shared/ledger";
 
@@ -38,6 +39,14 @@ export async function deleteAccount(db: Db, userId: string): Promise<void> {
     await c.query("DELETE FROM friendships WHERE user_low = $1 OR user_high = $1", [userId]);
     await c.query("DELETE FROM sessions WHERE user_id = $1", [userId]);
     await c.query("DELETE FROM password_resets WHERE user_id = $1", [userId]);
+    const { email } = (await c.query<{ email: string }>("SELECT email FROM users WHERE id = $1", [userId])).rows[0]!;
+    for (const k of [`login-fail:${email}`, `forgot-password-email:${email}`]) await clearKeys(k, c);
+    // friend_added is the only activity that snapshots a user's name (others store ids, resolved at read time).
+    await c.query(
+      `UPDATE activities SET payload = jsonb_set(payload, '{name}', '"Deleted user"')
+       WHERE type = 'friend_added' AND payload->>'userId' = $1::text AND payload ? 'name'`,
+      [userId],
+    );
     await c.query(
       `UPDATE users SET name = 'Deleted user', email = 'deleted+' || id || '@invalid', password_hash = NULL,
          status = 'deleted', updated_at = now() WHERE id = $1`,

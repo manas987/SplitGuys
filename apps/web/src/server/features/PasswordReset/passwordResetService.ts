@@ -35,6 +35,7 @@ export async function resetPassword(token: string, password: string): Promise<st
     const { rows } = await c.query<{ user_id: string }>(
       `UPDATE password_resets SET used_at = now()
        WHERE token_hash = decode($1, 'hex') AND used_at IS NULL AND expires_at > now()
+         AND EXISTS (SELECT 1 FROM users u WHERE u.id = password_resets.user_id AND u.status = 'active')
        RETURNING user_id`,
       [hashToken(token)],
     );

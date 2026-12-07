@@ -5,37 +5,44 @@ import pg from "pg";
 const DIR = fileURLToPath(new URL("./migrations/", import.meta.url));
 const LOCK = 7_301_918; // arbitrary app-wide advisory lock id
 
+/** BEGIN + transaction-scoped advisory lock: serializes concurrent migrators, and works through pgbouncer. */
+async function locked<T>(c: pg.PoolClient, fn: () => Promise<T>): Promise<T> {
+  await c.query("BEGIN");
+  try {
+    await c.query("SELECT pg_advisory_xact_lock($1)", [LOCK]);
+    const out = await fn();
+    await c.query("COMMIT");
+    return out;
+  } catch (e) {
+    await c.query("ROLLBACK").catch(() => {});
+    throw e;
+  }
+}
+
 /**
- * Applies migrations/*.sql in name order, each in its own transaction. A session advisory lock
- * serializes concurrent migrators (overlapping deploys); needs a direct (unpooled) connection.
+ * Applies migrations/*.sql in name order, each in its own locked transaction that re-checks
+ * schema_migrations, so overlapping deploys apply every file exactly once.
  */
 export async function migrate(pool: pg.Pool): Promise<string[]> {
   const c = await pool.connect();
   try {
-    await c.query("SELECT pg_advisory_lock($1)", [LOCK]);
-    await c.query(
-      "CREATE TABLE IF NOT EXISTS schema_migrations (name text PRIMARY KEY, applied_at timestamptz DEFAULT now())",
-    );
-    const done = new Set(
-      (await c.query<{ name: string }>("SELECT name FROM schema_migrations")).rows.map((r) => r.name),
+    await locked(c, () =>
+      c.query("CREATE TABLE IF NOT EXISTS schema_migrations (name text PRIMARY KEY, applied_at timestamptz DEFAULT now())"),
     );
     const applied: string[] = [];
     for (const name of readdirSync(DIR).filter((f) => f.endsWith(".sql")).sort()) {
-      if (done.has(name)) continue;
-      try {
-        await c.query("BEGIN");
+      const did = await locked(c, async () => {
+        if ((await c.query("SELECT 1 FROM schema_migrations WHERE name = $1", [name])).rowCount) return false;
         await c.query(readFileSync(DIR + name, "utf8"));
         await c.query("INSERT INTO schema_migrations (name) VALUES ($1)", [name]);
-        await c.query("COMMIT");
-        applied.push(name);
-      } catch (e) {
-        await c.query("ROLLBACK");
-        throw new Error(`migration ${name} failed: ${(e as Error).message}`);
-      }
+        return true;
+      }).catch((e: Error) => {
+        throw new Error(`migration ${name} failed: ${e.message}`);
+      });
+      if (did) applied.push(name);
     }
     return applied;
   } finally {
-    await c.query("SELECT pg_advisory_unlock($1)", [LOCK]).catch(() => {});
     c.release();
   }
 }

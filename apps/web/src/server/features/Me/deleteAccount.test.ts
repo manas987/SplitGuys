@@ -59,6 +59,28 @@ test("settled user → 204, session cookie cleared, row anonymized, access gone;
   expect(await count("group_members WHERE group_id = $1 AND user_id = $2", [g.id, b.id])).toBe(1);
 });
 
+test("activity payloads that embed the user's name are scrubbed", async () => {
+  const a = await makeUser({ name: "Alice Realname" });
+  const b = await makeUser({ name: "Bob" });
+  const bob = await authed(b);
+  expect((await call(addFriendRoute, { body: { email: a.email }, as: { cookie: bob.cookie } })).status).toBe(201);
+  expect((await call(addFriendRoute, { body: { email: "c@example.com", name: "Carol" }, as: { cookie: bob.cookie } })).status).toBe(201);
+  expect((await del({ cookie: (await authed(a)).cookie }, a.password)).status).toBe(204);
+  const names = (await pool().query("SELECT payload->>'name' AS n FROM activities WHERE type = 'friend_added' ORDER BY n")).rows.map((r) => r.n);
+  expect(names).toEqual(["Carol", "Deleted user"]);
+  expect(JSON.stringify((await pool().query("SELECT payload FROM activities")).rows)).not.toContain("Realname");
+});
+
+test("rate-limit rows carrying the user's email are removed (privacy page: IP-only rows expire within 1 h)", async () => {
+  const a = await makeUser();
+  const s = await authed(a);
+  await del({ cookie: s.cookie }, "wrong-pass"); // login-fail:<email>|local
+  await pool().query("INSERT INTO rate_limits VALUES ($1, now() + interval '1 hour', 1), ('forgot-password-email:other@x.io', now() + interval '1 hour', 1)", [`forgot-password-email:${a.email}|1.2.3.4`]);
+  expect((await del({ cookie: s.cookie }, a.password)).status).toBe(204);
+  const keys = (await pool().query("SELECT key FROM rate_limits WHERE key LIKE '%@%'")).rows.map((r) => r.key);
+  expect(keys).toEqual(["forgot-password-email:other@x.io"]);
+});
+
 test("deleted user can't log in; signup with the old email makes a fresh account; friend-add doesn't resurrect", async () => {
   const { a, b } = await settledWorld();
   expect((await del({ cookie: (await authed(a)).cookie }, a.password)).status).toBe(204);
