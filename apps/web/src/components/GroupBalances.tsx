@@ -57,7 +57,7 @@ export function GroupBalances({ group, meId }: { group: GroupDetail; meId: strin
           <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface">
             {debts.map((d) => (
               <li key={`${d.fromUserId}-${d.toUserId}-${d.currencyCode}`} data-testid="debt-row" data-from={d.fromUserId} data-to={d.toUserId} data-minor={d.amountMinor} data-currency={d.currencyCode} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
-                {/* Below sm the sentence gets its own line; amount + Settle wrap under it (audit #35). */}
+                {/* Below sm the sentence gets its own line; amount + Settle wrap under it. */}
                 <span className="hidden items-center gap-1.5 sm:flex" aria-hidden>
                   <Avatar user={user(d.fromUserId)} size={32} />
                   <ArrowRight className="size-4 text-muted" />

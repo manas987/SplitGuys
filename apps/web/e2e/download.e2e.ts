@@ -15,8 +15,8 @@ for (const width of [390, 1660]) {
     await page.goto("/download");
     await expect(page.getByRole("heading", { name: "SplitGuys on your phone" })).toBeVisible();
     // The e2e build has no NEXT_PUBLIC_PLAY_STORE_URL, so the Android row reads "coming soon".
-    await expect(page.getByText("Android — coming soon to Google Play")).toBeVisible();
-    await expect(page.getByText(/Coming to the App Store later/)).toBeVisible();
+    await expect(page.getByText("Coming soon to Google Play.")).toBeVisible();
+    await expect(page.getByText(/Not on the App Store yet/)).toBeVisible();
     await expect(page.locator('a[href*=".apk"], a[href*="/api/download"], a[download]')).toHaveCount(0);
     await expect(page.getByText(/apk|sha-256/i)).toHaveCount(0);
     await expectCentered(page, "download-card");

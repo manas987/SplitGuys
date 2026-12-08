@@ -33,7 +33,7 @@ export function ExpenseRow({ expense: e, meId, onOpen, groupName }: Props) {
       type="button"
       data-testid={`expense-row-${e.description}`}
       data-deleted={deleted ? "true" : undefined}
-      onClick={() => onOpen?.(e.id)}
+      onClick={onOpen && (() => onOpen(e.id))}
       className={cn(
         "flex w-full items-center gap-2.5 px-4 py-[14px] sm:gap-3 text-left transition-colors duration-150 hover:bg-bg-subtle",
         e.isPayment && "bg-bg/40",

@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "SplitGuys",
     short_name: "SplitGuys",
-    description: "Split expenses with friends, calmly.",
+    description: "Split expenses with friends. Open source.",
     start_url: "/dashboard",
     display: "standalone",
     background_color: "#F7F5F0", // --bg (paper)

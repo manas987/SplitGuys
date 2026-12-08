@@ -7,7 +7,7 @@ export function Skeleton({ className }: { className?: string }) {
   return <div className={cn("shimmer rounded-md", className)} />;
 }
 
-/** Placeholder card shaped like the real ones: avatar circle + two lines on a bordered surface (audit #63). */
+/** Placeholder card shaped like the real ones: avatar circle + two lines on a bordered surface. */
 export function CardSkeleton({ className }: { className?: string }) {
   return (
     <div data-testid="loading" className={cn("flex flex-col justify-between gap-4 rounded-lg border border-border bg-surface p-5", className)}>
@@ -41,7 +41,7 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
   const notFound = isApiError(error, "NOT_FOUND");
   return (
     <div data-testid="error-state" role="alert" className="rounded-lg border border-border bg-surface px-6 py-10 text-center">
-      <h2 className="font-serif text-[28px] leading-[34px]">{notFound ? "Not found." : "Something went wrong."}</h2>
+      <h2 className="font-display text-[28px] leading-[34px]">{notFound ? "Not found." : "Something went wrong."}</h2>
       <p className="mt-2 text-muted">
         {notFound ? "This page doesn't exist, or you don't have access to it." : "We couldn't load this. Check your connection and try again."}
       </p>

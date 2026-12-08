@@ -47,7 +47,7 @@ test("BalanceAmount: micro label over amount for list trailing stacks", () => {
   expect(html(<BalanceAmount balances={[]} />)).toContain("settled up");
 });
 
-test("BalanceBadge joins same-direction currencies into one pill (audit #31)", () => {
+test("BalanceBadge joins same-direction currencies into one pill", () => {
   const out = html(<BalanceBadge balances={[{ currencyCode: "INR", amountMinor: "-60300" }, { currencyCode: "USD", amountMinor: "-750" }]} />);
   expect(out.match(/you owe/g)).toHaveLength(1);
   expect(out).toContain("₹603.00");

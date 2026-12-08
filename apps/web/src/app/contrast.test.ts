@@ -1,4 +1,4 @@
-// WCAG AA guard for the color tokens in globals.css (audit #1, #2, #21). Text pairs need 4.5:1.
+// WCAG AA guard for the color tokens in globals.css. Text pairs need 4.5:1.
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 

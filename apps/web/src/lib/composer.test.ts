@@ -10,7 +10,7 @@ const base = (over: Partial<SplitForm> = {}): SplitForm => ({
   ...over,
 });
 
-test("multi-payer: switching on prefills the current payer with the full amount (audit #45)", () => {
+test("multi-payer: switching on prefills the current payer with the full amount", () => {
   const f = toggleMultiPayer(base({ payerIds: [B] }), [A, B, C], A);
   expect(f.payerIds).toEqual([A, B, C]);
   expect(f.payerAmounts).toEqual({ [B]: "30.00" });
@@ -38,7 +38,7 @@ test("payer errors are routed to the payer section", () => {
   expect(isPayerError("EXACT_SUM_MISMATCH")).toBe(false);
 });
 
-test("exact/percent/shares include every member (0 excludes); equal/adjustment keep the selection (audit #47)", () => {
+test("exact/percent/shares include every member (0 excludes); equal/adjustment keep the selection", () => {
   const f = base({ participantIds: [A] });
   expect(setMode(f, "exact", [A, B, C])).toMatchObject({ mode: "exact", participantIds: [A, B, C], values: {} });
   expect(setMode(f, "shares", [A, B, C]).participantIds).toEqual([A, B, C]);
@@ -46,7 +46,7 @@ test("exact/percent/shares include every member (0 excludes); equal/adjustment k
   expect(setMode(f, "equal", [A, B, C]).participantIds).toEqual([A]);
 });
 
-test("suggestCategory maps description keywords to a category (audit #12)", () => {
+test("suggestCategory maps description keywords to a category", () => {
   expect(suggestCategory("Taxi to airport")).toBe("taxi");
   expect(suggestCategory("dinner at Thalassa")).toBe("dining_out");
   expect(suggestCategory("Hotel")).toBe("hotel");
@@ -54,7 +54,7 @@ test("suggestCategory maps description keywords to a category (audit #12)", () =
   expect(suggestCategory("Something odd")).toBeNull();
 });
 
-test("dateChipLabel: Today / Yesterday / '11 Dec', no locale-ambiguous numbers (audit #49)", () => {
+test("dateChipLabel: Today / Yesterday / '11 Dec', no locale-ambiguous numbers", () => {
   expect(dateChipLabel("2026-12-11", "2026-12-11")).toBe("Today");
   expect(dateChipLabel("2026-12-10", "2026-12-11")).toBe("Yesterday");
   expect(dateChipLabel("2026-11-30", "2026-12-11")).toBe("30 Nov");

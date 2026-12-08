@@ -30,7 +30,7 @@ function NotAFriend({ id }: { id: string }) {
     <div className="flex flex-wrap items-center gap-5">
       <Avatar user={person.user} size={88} />
       <div className="min-w-0 flex-1">
-        <h1 className="truncate font-serif text-[40px] leading-[44px] tracking-[-0.01em]">{person.user.name}</h1>
+        <h1 className="truncate font-display text-[40px] leading-[44px] tracking-[-0.01em]">{person.user.name}</h1>
         <p className="mb-2 text-[13px] text-muted">{person.user.status === "deleted" ? "This account was deleted." : "You share a group but aren\u2019t friends yet."}</p>
         <BalanceBadge balances={person.balances} className="justify-start" />
       </div>
@@ -67,7 +67,7 @@ export function FriendView() {
       <header className="flex flex-wrap items-center gap-5">
         <Avatar user={f.user} size={88} />
         <div className="min-w-0 flex-1">
-          <h1 data-testid="friend-title" className="truncate font-serif text-[40px] leading-[44px] tracking-[-0.01em]">{f.user.name}</h1>
+          <h1 data-testid="friend-title" className="truncate font-display text-[40px] leading-[44px] tracking-[-0.01em]">{f.user.name}</h1>
           <p className="mb-2 text-[13px] text-muted">{emailLine(f.user)}</p>
           <BalanceBadge balances={f.balances} className="justify-start" />
         </div>

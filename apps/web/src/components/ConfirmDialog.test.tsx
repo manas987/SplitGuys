@@ -19,7 +19,7 @@ const setup = () => {
   return { calls, btns: buttons(tree) };
 };
 
-test("destructive button is on the right and solid red (design-system confirmations)", () => {
+test("destructive button is on the right and solid red", () => {
   const { btns } = setup();
   expect(btns).toHaveLength(2);
   expect(btns[0]!.props.children).toBe("Cancel");

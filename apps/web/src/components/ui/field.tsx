@@ -19,7 +19,7 @@ export function Field({ label, error, hint, children, className }: { label: stri
 
 export const Input = ({ className, ...p }: InputHTMLAttributes<HTMLInputElement>) => <input className={cn(inputStyles, className)} {...p} />;
 
-/** Native select with one shared chevron, so every select looks the same (audit #6). `pill` = chip-sized. */
+/** Native select with one shared chevron, so every select looks the same. `pill` = chip-sized. */
 export const Select = ({ className, pill, ...p }: SelectHTMLAttributes<HTMLSelectElement> & { pill?: boolean }) => (
   <span className={cn("relative inline-flex", !pill && "w-full")}>
     <select className={cn(pill ? pillStyles : inputStyles, "cursor-pointer appearance-none", pill ? "pr-8" : "pr-10", className)} {...p} />

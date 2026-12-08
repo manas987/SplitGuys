@@ -1,4 +1,4 @@
-// Pill track with a surface thumb (Kurage "Auto | Fast | Think").
+// Segmented control: a pill track with a surface thumb marking the selected option.
 import type { ReactNode } from "react";
 import { cn } from "../../lib/cn";
 

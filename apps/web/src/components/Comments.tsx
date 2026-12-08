@@ -1,5 +1,5 @@
 "use client";
-// Chat-like thread (Recline right pane) with a pinned pill composer.
+// Chat-like thread with a pinned pill composer.
 import { useComments, useCreateComment, useDeleteComment } from "@repo/api-client/react";
 import { ArrowUp, X } from "lucide-react";
 import { useState } from "react";

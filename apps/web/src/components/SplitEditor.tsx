@@ -1,6 +1,6 @@
 // Split modes with a live preview from core's computeShares. Disabling Save is the parent's job (buildExpense).
 // Equal/adjustment rows are include toggles (the whole row is the tap target); exact/percent/shares list
-// everyone and a 0 leaves a person out (audit #47).
+// everyone and a 0 leaves a person out.
 import { formatMoney } from "@repo/core";
 import type { PublicUser } from "@repo/validator/responses";
 import { Check } from "lucide-react";
@@ -12,7 +12,7 @@ import { Segmented } from "./ui/segmented";
 
 type Props = { form: SplitForm; members: PublicUser[]; onChange: (f: SplitForm) => void; meId?: string };
 
-// Symbols below sm so all five fit at 390px (audit #9); words on wider screens, full name in aria-label.
+// Symbols below sm so all five fit at 390px; words on wider screens, full name in aria-label.
 const MODES: { value: SplitMode; word: string; symbol: string; title: string }[] = [
   { value: "equal", word: "Equally", symbol: "=", title: "Split equally" },
   { value: "exact", word: "Exact", symbol: "1.23", title: "Exact amounts" },
@@ -40,7 +40,7 @@ function Footer({ form }: { form: SplitForm }) {
         : pct(Math.abs(left.left));
     return <p data-testid="split-remaining" className="text-[13px] font-semibold text-owe">{text} {over ? "over" : "left to assign"}</p>;
   }
-  // Payer problems are shown under "Paid by", next to their cause (audit #45).
+  // Payer problems are shown under "Paid by", next to their cause.
   if (r.ok || isPayerError(r.code)) return <p className="flex items-center gap-1 text-[13px] font-semibold text-owed"><Check className="size-4" />All assigned</p>;
   return <p role="alert" className="text-[13px] font-semibold text-danger">{r.error}</p>;
 }

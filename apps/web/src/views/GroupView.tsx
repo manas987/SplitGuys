@@ -76,7 +76,7 @@ export function GroupView() {
         </PageHeader>
         <Segmented value={tab} onChange={setTab} testIdPrefix="group-tab" className="mb-5" options={[{ value: "expenses", label: "Expenses" }, { value: "balances", label: "Balances" }]} />
         {tab === "expenses" ? (
-          <ExpenseList filter={{ groupId: g.id }} empty={<EmptyState title="Nothing to split yet." body="Add the first expense for this group." action={<Button onClick={add} arrow>Add expense</Button>} />} />
+          <ExpenseList filter={{ groupId: g.id }} empty={<EmptyState title="Nothing to split yet" body="Add the first expense for this group." action={<Button onClick={add} arrow>Add expense</Button>} />} />
         ) : (
           <GroupBalances group={g} meId={me.id} />
         )}

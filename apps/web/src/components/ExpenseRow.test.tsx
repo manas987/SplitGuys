@@ -42,7 +42,7 @@ test("multi-payer meta and payment rows", () => {
   expect(text(pay)).toContain("Bob paid Alice $40.00");
 });
 
-test("meta is one truncating run and can name the group outside group pages (audit #36, #60)", () => {
+test("meta is one truncating run and can name the group outside group pages", () => {
   const out = html(<ExpenseRow expense={expense()} meId="me" groupName="Goa Trip" />);
   expect(out).toMatch(/<span class="line-clamp-2[^"]*">You paid <span class="tabular-nums">\$90\.00<\/span>/);
   expect(text(out)).toContain("· Goa Trip");

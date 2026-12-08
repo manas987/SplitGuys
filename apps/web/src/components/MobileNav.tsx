@@ -1,5 +1,5 @@
 "use client";
-// <md: floating glass pill, five slots with a centered ink FAB (design-system "Tabs / navigation").
+// <md: floating glass pill, five slots with a centered ink FAB.
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -40,7 +40,7 @@ export function MobileNav({ onAdd }: { onAdd: () => void }) {
     );
   };
   return (
-    <nav aria-label="Main" className={cn("glass fixed inset-x-4 bottom-[max(12px,env(safe-area-inset-bottom))] z-30 flex h-16 items-center gap-1 rounded-full border border-border px-2 shadow-2 transition-transform duration-300 ease-calm md:hidden", hidden && "translate-y-[calc(100%+24px)]")}>
+    <nav aria-label="Main" className={cn("glass fixed inset-x-4 bottom-[max(12px,env(safe-area-inset-bottom))] z-30 flex h-16 items-center gap-1 rounded-full border border-border px-2 shadow-2 transition-transform duration-300 ease-soft md:hidden", hidden && "translate-y-[calc(100%+24px)]")}>
       {LEFT.map(item)}
       <button onClick={onAdd} aria-label="Add expense" data-testid="fab-add" className="mx-1 inline-flex size-14 shrink-0 items-center justify-center rounded-full bg-ink text-on-ink shadow-2 transition active:scale-[.97]">
         <Plus className="size-6" />

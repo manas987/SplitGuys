@@ -27,11 +27,31 @@ the *visual language*.
 
 ### The direction in one line
 
-**"Calm paper ledger":** a warm off-white canvas, ink-black type and pill
-buttons, a serif for the numbers and headings that matter, and green/orange
-used *only* for money direction. Halftone landscape art goes on auth and empty
-states, never inside dense screens. Dark mode is warm near-black with the same
-structure.
+**Paper ledger:** a warm off-white canvas, ink-black type and pill buttons, a
+serif for the numbers and headings that matter, and green/orange used *only*
+for money direction. Dark mode is warm near-black with the same structure.
+
+What makes the references work is that each one is *specific*: a real scene
+(camels, a lone tree, riders) or the real product UI with real numbers. Copying
+their surface (paper, serif, pill nav, generic dotted hills) without that is
+what makes a page look generated. So:
+
+- **Show the product, not decoration.** The landing hero is the app's own
+  `ExpenseRow` over sample data, with every number computed by `@repo/core`.
+- **Art only on sign-in and 404.** The halftone `Landscape` appears nowhere else:
+  not in empty states, not behind cards.
+
+### Copy rules
+
+- Say what happens. No mood words ("calm", "quiet", "tidy") and no filler
+  slogans ("No ads, ever.", "Thanks for splitting with us.").
+- No long dashes in UI strings: use a full stop or a colon.
+- Never promise what the app doesn't do (e.g. invite emails don't exist).
+- Titles and empty-state headings have no trailing full stop. Say "Sign in",
+  never "Log in".
+- One primary CTA per screen; don't add a second button with the same target.
+- `apps/web/src/copy.test.ts` and `apps/mobile/src/copy.test.ts` enforce the
+  checkable parts.
 
 ---
 
@@ -73,7 +93,9 @@ Rules:
 
 | Role | Family | Notes |
 |---|---|---|
-| Display / amounts | **Instrument Serif** (Google Fonts, free) | The serif seen in Caravan, Askify, Patent, Atalent and MintWave. Use it for page titles, the balance hero, and amounts on detail screens |
+| Display / amounts | **Inter Tight 500** (Google Fonts) | Page titles, the balance hero, amounts on detail screens. Tight negative tracking at large sizes. CSS class `font-display` |
+| Accent | **Lora Italic 400** | Only the single emphasised word in a marketing/auth headline ("Who owes what, *sorted.*"). Class `font-accent` |
+| Handwriting | **Beth Ellen** | Only handwritten props on the landing page (sticky note, polaroid caption). Never for the logo, headings or numbers: it is not readable at small sizes. Class `font-script` |
 | UI / body | **Inter** (web: `next/font`; RN: `@expo-google-fonts/inter`) | Everything else. Use `font-variant-numeric: tabular-nums` for amounts in lists |
 | Mono (optional) | **JetBrains Mono** | Only for receipt-OCR raw text and IDs. Stillpage/Arbor use mono labels. Skip it until needed |
 
@@ -81,9 +103,9 @@ Scale (px; RN uses the same numbers):
 
 | Token | Size / line | Weight | Family | Use |
 |---|---|---|---|---|
-| `display-xl` | 56/60 | 400 | Serif | Marketing hero, auth headline (web) |
-| `display` | 40/44 | 400 | Serif | Balance hero amount, auth headline (mobile) |
-| `title-1` | 28/34 | 400 | Serif | Screen titles ("Groups", group name) |
+| `display-xl` | 56/60 | 500 | Inter Tight | Marketing hero, auth headline (web) |
+| `display` | 40/44 | 500 | Inter Tight | Balance hero amount, auth headline (mobile) |
+| `title-1` | 28/34 | 500 | Inter Tight | Screen titles ("Groups", group name) |
 | `title-2` | 20/26 | 600 | Inter | Section headers, sheet titles |
 | `title-3` | 17/22 | 600 | Inter | Card titles, list primary on mobile |
 | `body` | 15/22 | 400 | Inter | Default text |
@@ -91,7 +113,7 @@ Scale (px; RN uses the same numbers):
 | `caption` | 13/18 | 400 | Inter | Meta lines ("You paid $40.00") |
 | `micro` | 11/14 | 600, +0.06em, uppercase | Inter | Section labels ("ACTIVE GROUPS" in the 11-17 2.05.37 style), date dividers |
 
-Letter-spacing on the serif display sizes is -0.01em. Inter titles use -0.01em, body 0.
+Instrument Serif was dropped (it read as generic). Display sizes use -0.02 to -0.035em tracking. Inter titles use -0.01em, body 0.
 
 ### 2.3 Spacing
 
@@ -189,9 +211,8 @@ The status pills in Grain ("Paid out", "Processing") and Recline ("Interested") 
 - Confirmations: a small modal, 400 wide, destructive button on the right.
 
 ### Empty states
-- A halftone/engraved landscape illustration, 160-200px tall (style of Caravan 10.07.48, Stillpage 10.07.53, `@ TWENIFOR.jpg`), plus a `title-1` serif line and a `body text-muted` sentence plus one primary pill.
-- Copy is calm: "Nothing to split yet." / "You're all settled up." The settled-up state can use a sunny meadow (Meadow 10.09.17 mood).
-- Illustrations get a 2-tone treatment in dark mode (ink on `#1A1A18`, as in `HU1jo00W0AAaci-.jpg`).
+- No illustration. A dashed-border box with a `title-1` serif line, a `body text-muted` sentence saying what to do, and one primary pill.
+- Copy states the fact: "Nothing to split yet" / "No groups yet" / "You're all settled up".
 
 ### Toasts
 A pill at the bottom center (above the nav on mobile), `ink` bg, `on-ink` text, optional "Undo" in `accent`-tinted text. Auto-dismiss after 4s.
@@ -202,7 +223,7 @@ A pill at the bottom center (above the nav on mobile), `ink` bg, `on-ink` text, 
 
 ### Auth (sign in / sign up / onboarding)
 **Inspired by:** SS 12-11 10.10.02 (language picker onboarding), SS 11-17 5.42.55 (Alps "Create new account / Apple / Google"), Caravan 10.07.48, Roamfield 10.07.32.
-- Mobile: a full-bleed halftone landscape in the top 55%, a serif headline overlaid ("Split it, *calmly*." with the italic serif word as in 10.10.02), a white primary pill "Continue with email", secondary pills for Apple/Google side by side, and terms in `caption`.
+- Mobile: a full-bleed halftone landscape in the top 55%, a serif headline overlaid ("Who owes what, *sorted.*" with the italic serif word as in 10.10.02), a white primary pill "Continue with email", secondary pills for Apple/Google side by side, and terms in `caption`.
 - Email/OTP step: plain paper screen, back icon button, step counter pill top right ("1/3", as in 10.10.02), a big input, sticky black CTA at the bottom.
 - Onboarding "set default currency": a chip grid with flags, borrowed directly from 10.10.02.
 - Web: split screen. Left 50% is the illustration with the headline, right is the form card, max width 400 (Notebook 11-16 2.15.42 layout).
@@ -291,7 +312,7 @@ A pill at the bottom center (above the nav on mobile), `ink` bg, `on-ink` text, 
 - **< md:** the mobile layout with the bottom pill nav, same as RN.
 - Add expense = a modal. Expense detail = a right drawer (480) so the list keeps its context. Both are URL-addressable (`?expense=123`) for deep links.
 - Hover states on all rows (`bg-subtle`). Visible focus rings (`accent`, 2px, offset 2). Keyboard: `N` new expense, `/` search, `Esc` closes.
-- Marketing/landing page: a full group-A treatment with a floating pill nav, `display-xl` serif headline, halftone hero art and an engraved footer (`@ TWENIFOR.jpg`). Keep this out of the app shell.
+- Marketing/landing page: plain text nav, `display-xl` serif headline, one CTA, then the product preview (`LedgerPreview`) and a short "How it works". Footer = real links (Download, Privacy, Delete account, GitHub). Keep this out of the app shell.
 - Implement tokens as CSS variables on `:root` and `[data-theme=dark]`, with `prefers-color-scheme` as the default. Tailwind `theme.extend` maps to the vars.
 
 ### Mobile (React Native / Expo)
@@ -302,7 +323,7 @@ A pill at the bottom center (above the nav on mobile), `ink` bg, `on-ink` text, 
 - Touch targets ≥ 44. Haptics: light on chip select, success on save/settle.
 - Amount entry uses `keyboardType="decimal-pad"` with the amount field autofocused on open.
 - Dark mode follows `useColorScheme()`, with an override in Settings.
-- Fonts: load Instrument Serif + Inter via `expo-font`. Fall back to the system serif/sans while loading so the UI never blocks.
+- Fonts: load Inter Tight, Lora Italic and Inter via `expo-font`. Fall back to the system sans while loading so the UI never blocks.
 
 ---
 

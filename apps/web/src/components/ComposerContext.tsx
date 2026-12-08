@@ -1,6 +1,6 @@
 "use client";
 // "With you and …" row of the composer: group select, friend chips, and "+ Add person" (invite by email) so a
-// brand-new user can split with someone without leaving the modal (audit #48).
+// brand-new user can split with someone without leaving the modal.
 import { isApiError } from "@repo/api-client";
 import { useAddFriend } from "@repo/api-client/react";
 import type { Friend, Group } from "@repo/validator/responses";
@@ -33,7 +33,7 @@ function AddPerson({ onAdded }: { onAdded: (id: string) => void }) {
       { email: email.trim(), ...(name.trim() ? { name: name.trim() } : {}) },
       {
         onSuccess: (f) => (onAdded(f.user.id), setOpen(false), setEmail(""), setName("")),
-        onError: (e) => setError(isApiError(e, "ALREADY_FRIENDS") ? "Already a friend: pick them above." : isApiError(e, "VALIDATION_ERROR") ? "Add their name too — they're new here." : "Couldn't add them."),
+        onError: (e) => setError(isApiError(e, "ALREADY_FRIENDS") ? "Already a friend: pick them above." : isApiError(e, "VALIDATION_ERROR") ? "They're new here. Add their name too." : "Couldn't add them."),
       },
     );
   return (

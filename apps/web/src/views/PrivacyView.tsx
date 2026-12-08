@@ -7,7 +7,7 @@ import { Logo } from "../components/Logo";
 const CONTACT = "privacy@example.com";
 const UPDATED = "December 12, 2026";
 
-const H = ({ children }: { children: ReactNode }) => <h2 className="mt-10 font-serif text-[26px] leading-[32px]">{children}</h2>;
+const H = ({ children }: { children: ReactNode }) => <h2 className="mt-10 font-display text-[26px] leading-[32px]">{children}</h2>;
 
 export function PrivacyView() {
   return (
@@ -15,7 +15,7 @@ export function PrivacyView() {
       <div className="mx-auto max-w-2xl">
         <Logo />
         <article className="mt-10 space-y-4 text-[15px] leading-[24px] [&_li]:ml-5 [&_li]:list-disc [&_ul]:space-y-1">
-          <h1 className="font-serif text-[44px] leading-[48px] tracking-[-0.01em]">Privacy policy</h1>
+          <h1 className="font-display text-[44px] leading-[48px] tracking-[-0.01em]">Privacy policy</h1>
           <p className="text-muted">Last updated {UPDATED}. Applies to the SplitGuys web app and Android app.</p>
           <p>SplitGuys is an open-source app for sharing expenses with friends. We collect only what we need to run it.</p>
 
@@ -36,10 +36,10 @@ export function PrivacyView() {
           <H>Who else handles it</H>
           <p>We use a few service providers, only to run the app:</p>
           <ul>
-            <li>Vercel — hosting.</li>
-            <li>Neon — the database that stores your account and ledger.</li>
-            <li>Vercel Blob — storage for receipt photos.</li>
-            <li>Resend — sending sign-in code emails.</li>
+            <li>Vercel: hosting.</li>
+            <li>Neon: the database that stores your account and ledger.</li>
+            <li>Vercel Blob: storage for receipt photos.</li>
+            <li>Resend: sending sign-in code emails.</li>
           </ul>
           <p>People in your groups can see the expenses, comments and receipts in those groups, and your name and email.</p>
 

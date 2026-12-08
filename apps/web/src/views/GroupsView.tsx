@@ -39,7 +39,7 @@ export function GroupsView() {
       ) : q.error ? (
         <ErrorState error={q.error} onRetry={() => q.refetch()} />
       ) : empty ? (
-        <EmptyState title="Start a group." body="Trips, flats, couples — keep shared costs in one calm place." action={<Button data-testid="new-group-button" onClick={() => setOpen(true)} arrow>Start a group</Button>} />
+        <EmptyState title="No groups yet" body="Add a trip, flat or couple and split costs inside it." action={<Button data-testid="new-group-button" onClick={() => setOpen(true)} arrow>Start a group</Button>} />
       ) : groups.length === 0 ? (
         <p className="rounded-lg border border-border bg-surface px-6 py-10 text-center text-muted">No {filter} groups.</p>
       ) : (

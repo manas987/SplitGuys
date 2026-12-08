@@ -32,7 +32,7 @@ function RowList({ rows, kind }: { rows: Row[]; kind: "friends" | "groups" }) {
     return (
       <>
         <EmptyState
-          title={kind === "friends" ? "No friends yet." : "No groups yet."}
+          title={kind === "friends" ? "No friends yet" : "No groups yet"}
           body={kind === "friends" ? "Add a friend to start splitting." : "Start a group for your trip, flat or anything shared."}
           action={<Button arrow onClick={() => setAdding(true)}>{kind === "friends" ? "Add a friend" : "Start a group"}</Button>}
         />
@@ -78,7 +78,6 @@ export function DashboardView() {
   return (
     <>
       <PageHeader
-        eyebrow={me ? `Hi, ${me.name.split(" ")[0]}` : " "}
         title="Dashboard"
         actions={<>
           <Button variant="secondary" data-testid="dashboard-settle" disabled={nothingToSettle} title={nothingToSettle ? "Nothing to settle" : undefined} onClick={() => set({ settle: "1" })}>Settle up</Button>

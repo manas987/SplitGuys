@@ -1,5 +1,5 @@
 "use client";
-// Drawer receipt: a 96px thumbnail that opens full size, with Replace / Remove beside it (audit #50).
+// Drawer receipt: a 96px thumbnail that opens full size, with Replace / Remove beside it.
 // The drop zone only shows while there is no receipt.
 import { useDeleteReceipt, useUploadReceipt } from "@repo/api-client/react";
 import type { Receipt } from "@repo/validator/responses";

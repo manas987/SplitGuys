@@ -1,4 +1,4 @@
-// A balance is always number + words, never color alone (design-system §2.1).
+// A balance is always number + words, never color alone.
 import type { Money } from "@repo/validator/responses";
 import { balanceTone, type Tone } from "../lib/format";
 import { cn } from "../lib/cn";

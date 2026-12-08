@@ -1,5 +1,5 @@
 // Single payer (native select, default me) or multiple payers with a running "left" footer.
-// Switching to multiple hands the full amount to the current payer, so the form never goes blank (audit #45).
+// Switching to multiple hands the full amount to the current payer, so the form never goes blank.
 import { formatMoney } from "@repo/core";
 import type { PublicUser } from "@repo/validator/responses";
 import { Check } from "lucide-react";

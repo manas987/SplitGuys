@@ -24,7 +24,7 @@ export function AddFriendDialog({ onClose }: { onClose: () => void }) {
             {
               onSuccess: (f) => (toast(`${f.user.name} added`), onClose()),
               onError: (err) =>
-                setError(isApiError(err, "ALREADY_FRIENDS") ? "You're already friends." : isApiError(err, "VALIDATION_ERROR") ? "Add their name too — they're new here." : isApiError(err) ? err.message : "Couldn't add them."),
+                setError(isApiError(err, "ALREADY_FRIENDS") ? "You're already friends." : isApiError(err, "VALIDATION_ERROR") ? "They're new here. Add their name too." : isApiError(err) ? err.message : "Couldn't add them."),
             },
           );
         }}

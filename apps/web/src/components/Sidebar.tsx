@@ -1,5 +1,5 @@
 "use client";
-// ≥lg: 248px sidebar (Recline / Helvetica style), collapsible to the md 72px icon rail. Hidden below md.
+// ≥lg: 248px sidebar, collapsible to the md 72px icon rail. Hidden below md.
 // `wide:` = ≥lg and expanded (globals.css), so collapsed-at-lg reuses the rail styles as-is.
 import { useBalances, useGroups, useMe } from "@repo/api-client/react";
 import Link from "next/link";
@@ -11,7 +11,7 @@ import { Logo } from "./Logo";
 import { NAV, isActive } from "./nav";
 import { Skeleton } from "./States";
 
-// Status marks differ in shape, not just color (audit #22): ● you owe, ○ owes you, ◐ mixed, – settled.
+// Status marks differ in shape, not just color: ● you owe, ○ owes you, ◐ mixed, – settled.
 function Mark({ balances }: { balances: { amountMinor: string }[] | undefined }) {
   const vals = (balances ?? []).map((b) => BigInt(b.amountMinor)).filter((v) => v !== 0n);
   const [label, cls] =

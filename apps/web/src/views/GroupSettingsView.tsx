@@ -48,7 +48,7 @@ function Details({ g }: { g: GroupDetail }) {
         </Field>
       </div>
       <FormError>{update.error && msg(update.error)}</FormError>
-      {/* Save appears only once something changed (audit #10). */}
+      {/* Save appears only once something changed. */}
       {dirty && (
         <div className="flex justify-end gap-2">
           <Button variant="ghost" onClick={() => (setName(g.name), setType(g.type), setCurrency(g.defaultCurrency))}>Discard</Button>
@@ -131,7 +131,7 @@ export function GroupSettingsView() {
 
       <FormError>{error}</FormError>
       <section>
-        <SectionLabel>Danger zone</SectionLabel>
+        <SectionLabel>Leave or delete</SectionLabel>
         <Card className="flex flex-wrap gap-2 p-5">
           <Button variant="secondary" data-testid="group-leave"
             onClick={() => ask({ title: `Leave ${g.name}?`, body: "You'll stop seeing its expenses. Someone in the group can add you back.", confirmLabel: "Leave group",
@@ -142,7 +142,7 @@ export function GroupSettingsView() {
             <Button variant="secondary" data-testid="group-restore" loading={restore.isPending} onClick={() => restore.mutate(g.id, { onSuccess: () => toast("Group restored"), onError: fail })}>Restore group</Button>
           ) : (
             <Button variant="danger" data-testid="group-delete" loading={del.isPending}
-              onClick={() => ask({ title: `Delete “${g.name}”?`, body: "Everyone loses access. You can restore it from these settings.", confirmLabel: "Delete group",
+              onClick={() => ask({ title: `Delete “${g.name}”?`, body: "Everyone loses access to the group. You can undo this right after.", confirmLabel: "Delete group",
                 onConfirm: () => del.mutate(g.id, { onSuccess: () => toastUndo("Group deleted", () => restore.mutate(g.id)), onError: fail }) })}>
               Delete group
             </Button>

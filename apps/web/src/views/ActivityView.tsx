@@ -23,7 +23,7 @@ const matches = (f: Filter, t: Activity["type"]) =>
 const badge = (t: Activity["type"]) =>
   t === "payment_created" ? ArrowRightLeft : t === "comment_created" ? MessageCircle : t.startsWith("expense_") ? Receipt : Users;
 
-/** Actor and quoted objects in semibold, the rest regular (audit #59). */
+/** Actor and quoted objects in semibold, the rest regular. */
 function Bold({ text, actor }: { text: string; actor: string }) {
   const rest = text.startsWith(actor) ? text.slice(actor.length) : text;
   return (
@@ -83,7 +83,7 @@ export function ActivityView() {
         {(Object.keys(FILTERS) as Filter[]).map((f) => <Chip key={f} active={filter === f} onClick={() => setFilter(f)}>{FILTERS[f]}</Chip>)}
       </div>
       {q.isPending || !me ? <ListSkeleton rows={6} /> : q.error ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : items.length === 0 ? (
-        <EmptyState variant="meadow" title="All quiet." body="Expenses, payments and comments from your groups and friends show up here." />
+        <EmptyState title="No activity yet" body="Expenses, payments and comments from your groups and friends show up here." />
       ) : (
         <div className="space-y-6">
           {[...days.entries()].map(([day, rows]) => (

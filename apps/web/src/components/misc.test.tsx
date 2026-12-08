@@ -16,9 +16,10 @@ test("AvatarStack caps at 4 and shows +N", () => {
   expect((out.match(/data-avatar/g) ?? []).length).toBe(4);
 });
 
-test("EmptyState: serif title, calm copy, optional action", () => {
-  const out = html(<EmptyState title="Nothing to split yet." body="Add an expense to get started." action={<button>Add</button>} />);
-  expect(out).toContain("Nothing to split yet.");
-  expect(out).toContain("font-serif");
+test("EmptyState: display title, body, optional action, and no illustration", () => {
+  const out = html(<EmptyState title="Nothing to split yet" body="Add an expense to get started." action={<button>Add</button>} />);
+  expect(out).toContain("Nothing to split yet");
+  expect(out).toContain("font-display");
   expect(out).toContain("<button>Add</button>");
+  expect(out).not.toContain("<svg");
 });

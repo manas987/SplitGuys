@@ -14,15 +14,14 @@ export function BalanceHero({ totals, defaultCurrency }: { totals: Totals; defau
     .sort((a, b) => Number(b.currencyCode === defaultCurrency) - Number(a.currencyCode === defaultCurrency));
   const [first, ...rest] = lines;
   return (
-    <section data-testid="balance-hero" className="relative overflow-hidden rounded-xl border border-border bg-surface p-6 md:p-8">
-      <div className="halftone pointer-events-none absolute -right-10 -top-10 size-56 rounded-full opacity-25" aria-hidden />
+    <section data-testid="balance-hero" className="rounded-xl border border-border bg-surface p-6 md:p-8">
       <p className="micro text-muted">Total balance</p>
       {!first ? (
-        <p className="mt-2 font-serif text-[40px] leading-[44px] tracking-[-0.01em]">You&apos;re all settled up.</p>
+        <p className="mt-2 font-display text-[40px] leading-[44px] tracking-[-0.01em]">You&apos;re all settled up.</p>
       ) : (
         <>
           <p data-testid={`dashboard-balance-${first.currencyCode}`} data-minor={first.netMinor} className="mt-2 flex flex-wrap items-baseline gap-x-3">
-            <MoneyText minor={first.netMinor} currency={first.currencyCode} abs className={cn("font-serif text-[40px] leading-[48px] tracking-[-0.01em] md:text-[48px] md:leading-[56px]", DISPLAY[balanceTone(first.netMinor).tone])} />
+            <MoneyText minor={first.netMinor} currency={first.currencyCode} abs className={cn("font-display text-[40px] leading-[48px] tracking-[-0.01em] md:text-[48px] md:leading-[56px]", DISPLAY[balanceTone(first.netMinor).tone])} />
             <span className="text-[15px] text-muted">{balanceTone(first.netMinor).word}</span>
           </p>
           {rest.length > 0 && (
@@ -31,8 +30,7 @@ export function BalanceHero({ totals, defaultCurrency }: { totals: Totals; defau
                 const { tone, word } = balanceTone(t.netMinor);
                 return (
                   <li key={t.currencyCode} data-testid={`dashboard-balance-${t.currencyCode}`} data-minor={t.netMinor} className="flex items-baseline gap-2">
-                    <span className="text-[13px] text-muted">+</span>
-                    <MoneyText minor={t.netMinor} currency={t.currencyCode} abs className={cn("font-serif text-[24px] leading-[30px]", DISPLAY[tone])} />
+                    <MoneyText minor={t.netMinor} currency={t.currencyCode} abs className={cn("font-display text-[24px] leading-[30px]", DISPLAY[tone])} />
                     <span className="text-[13px] text-muted">{word}</span>
                   </li>
                 );
@@ -45,9 +43,9 @@ export function BalanceHero({ totals, defaultCurrency }: { totals: Totals; defau
               return (
                 <div key={k} className="rounded-lg bg-bg-subtle px-4 py-3">
                   <p className="micro text-muted">{k === "iOweMinor" ? "You owe" : "You are owed"}</p>
-                  {shown.length === 0 && <p className="font-serif text-[28px] leading-[34px] text-muted">—</p>}
+                  {shown.length === 0 && <p className="font-display text-[28px] leading-[34px] text-muted">—</p>}
                   {shown.map((t) => (
-                    <MoneyText key={t.currencyCode} minor={t[k]} currency={t.currencyCode} className={cn("block font-serif text-[28px] leading-[34px]", k === "iOweMinor" ? "text-owe-display" : "text-owed-display")} />
+                    <MoneyText key={t.currencyCode} minor={t[k]} currency={t.currencyCode} className={cn("block font-display text-[28px] leading-[34px]", k === "iOweMinor" ? "text-owe-display" : "text-owed-display")} />
                   ))}
                 </div>
               );

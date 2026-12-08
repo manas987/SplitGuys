@@ -3,17 +3,17 @@ import type { ReactNode } from "react";
 import { Landscape } from "../../components/Landscape";
 import { Logo } from "../../components/Logo";
 
-// Split screen ≥lg: landscape + serif headline left, form right. Below lg: a landscape band on top (design-system "Auth").
+// Split screen ≥lg: landscape + serif headline left, form right. Below lg: a landscape band on top.
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <div className="grid min-h-dvh lg:grid-cols-2">
       <aside className="relative hidden flex-col justify-between overflow-hidden bg-bg-subtle p-10 lg:flex">
         <Logo />
         <div className="relative z-10 mb-[38vh] max-w-md">
-          <h1 className="font-serif text-[56px] leading-[60px] tracking-[-0.01em]">
-            Split it, <em className="italic">calmly.</em>
+          <h1 className="font-display text-[56px] leading-[60px] tracking-[-0.01em]">
+            Who owes what, <em className="font-accent">sorted.</em>
           </h1>
-          <p className="mt-4 text-[17px] leading-[26px] text-muted">Shared trips, flats and dinners — kept in one quiet ledger, settled when you&apos;re ready.</p>
+          <p className="mt-4 text-[17px] leading-[26px] text-muted">Trips, flats and dinners in one shared ledger. Settle up when you&apos;re ready.</p>
         </div>
         <Landscape className="absolute inset-x-0 bottom-0 h-[44%] w-full" />
       </aside>

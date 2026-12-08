@@ -58,14 +58,14 @@ export function AuthForm() {
     <div>
       {!sent ? (
         <>
-          <h2 className="font-serif text-[40px] leading-[44px] tracking-[-0.01em]">Welcome.</h2>
+          <h2 className="font-display text-[40px] leading-[44px] tracking-[-0.01em]">Welcome.</h2>
           <p className="mt-2 text-muted">Sign in or create your account with just your email. No passwords.</p>
         </>
       ) : (
         <>
           <button type="button" data-testid="auth-back" onClick={() => { setSent(undefined); start.reset(); verify.reset(); setProblem(undefined); }}
             className="mb-6 text-[14px] font-semibold text-muted hover:text-text">← Use a different email</button>
-          <h2 className="font-serif text-[40px] leading-[44px] tracking-[-0.01em]">Check your email.</h2>
+          <h2 className="font-display text-[40px] leading-[44px] tracking-[-0.01em]">Check your email.</h2>
           <p className="mt-2 text-muted">
             We sent a 6-digit code to <span className="font-semibold text-text">{addr}</span>. It expires in 10 minutes.
           </p>

@@ -80,7 +80,7 @@ test("activityEffect: payments use paid/received wording, comments show no amoun
   expect(activityEffect("expense_created", "0")).toBeNull();
 });
 
-test("activityText names the added member and quotes the comment (audit #59)", () => {
+test("activityText names the added member and quotes the comment", () => {
   const actor = { id: "p", name: "Alice", email: "", status: "active" as const };
   const names = (id: string) => (id === "u2" ? "Erin" : undefined);
   expect(activityText({ type: "member_added", actor, payload: { userId: "u2" } }, "me", "Goa Trip", names)).toBe("Alice added Erin to Goa Trip");

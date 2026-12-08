@@ -14,14 +14,14 @@ test("Play URL set → Google Play button links to the store; no APK anywhere", 
 
 test("no Play URL → 'coming soon', no store link", () => {
   const out = html(<DownloadView />);
-  expect(out).toContain("Android — coming soon to Google Play");
+  expect(out).toContain("Coming soon to Google Play.");
   expect(out).not.toContain("play.google.com");
   expect(out).not.toContain("Get it on Google Play");
 });
 
 test("iPhone copy points to Add to Home Screen; privacy linked", () => {
   const out = html(<DownloadView />);
-  expect(out).toContain("Coming to the App Store later");
+  expect(out).toContain("Not on the App Store yet");
   expect(out).toContain("Add to Home Screen");
   expect(out).toContain('href="/privacy"');
 });

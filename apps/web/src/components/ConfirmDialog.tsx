@@ -1,5 +1,5 @@
 "use client";
-// Small 400px confirmation (design-system "Confirmations"): Cancel left, solid red action right.
+// Small 400px confirmation: Cancel left, solid red action right.
 import { useState, type ReactNode } from "react";
 import { Button } from "./ui/button";
 import { Dialog } from "./ui/dialog";

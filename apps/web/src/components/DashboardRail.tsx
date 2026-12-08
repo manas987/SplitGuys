@@ -1,5 +1,5 @@
 "use client";
-// Dashboard right rail ≥lg (design-system "Right rail, 320"): settle shortcuts + the five latest activity items.
+// Dashboard right rail (≥lg, 320px): settle shortcuts + the five latest activity items.
 import { useActivity, useBalances, useGroups, useMe } from "@repo/api-client/react";
 import Link from "next/link";
 import { activityText, relativeTime } from "../lib/format";

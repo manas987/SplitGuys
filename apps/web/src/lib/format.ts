@@ -1,6 +1,8 @@
 // Small display helpers. Money stays bigint/string; dates use Intl only.
 import type { Activity } from "@repo/validator/responses";
 
+export const REPO_URL = "https://github.com/manas987/SplitGuys";
+
 export type Tone = "owed" | "owe" | "settled";
 
 export function balanceTone(amountMinor: string | bigint): { tone: Tone; word: string } {

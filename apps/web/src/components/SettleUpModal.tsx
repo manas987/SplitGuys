@@ -1,5 +1,5 @@
 "use client";
-// ?settle=1&groupId|friendId[&from&to&currency&amount] → record a payment (Grain "You send" card).
+// ?settle=1&groupId|friendId[&from&to&currency&amount] → record a payment.
 import { isApiError } from "@repo/api-client";
 import { useBalances, useCreatePayment, useMe } from "@repo/api-client/react";
 import { parseMoney, toDecimalString } from "@repo/core";
@@ -93,7 +93,7 @@ export function SettleUpModal({ onClose, groupId, friendId, preset }: Props) {
       {loading ? (
         <div className="space-y-3 p-6"><Skeleton className="h-14 w-full" /><Skeleton className="h-40 w-full rounded-xl" /></div>
       ) : !opt ? (
-        <EmptyState variant="meadow" title="You're all settled up." body="Nothing to pay back here." className="py-6" action={<Button onClick={onClose}>Done</Button>} />
+        <EmptyState title="You're all settled up" body="Nothing to pay back here." className="border-0 py-6" action={<Button onClick={onClose}>Done</Button>} />
       ) : (
         <div className="space-y-5 px-6 pb-6 pt-2">
           {options.length > 1 && (
@@ -118,12 +118,12 @@ export function SettleUpModal({ onClose, groupId, friendId, preset }: Props) {
               <span className="flex flex-col items-center gap-1.5"><Avatar user={users.get(opt.to) ?? { id: opt.to, name: "?" }} size={56} /><span className="text-[13px] font-semibold">{name(opt.to)}</span></span>
             </div>
             <p className="micro mt-5 text-center text-muted">{opt.from === me?.id ? "You send" : `${name(opt.from)} sends`}</p>
-            {/* Pill + amount centered as one unit (audit #53); the input sizes to its content. */}
+            {/* Pill + amount centered as one unit; the input sizes to its content. */}
             <div className="mt-1 flex justify-center">
               <span className="inline-flex items-center gap-3">
                 <span className="rounded-full border border-border px-3 py-1 text-[13px] font-semibold">{opt.currency}</span>
                 <input data-testid="settle-amount" inputMode="decimal" aria-label="Amount" value={value} onChange={(e) => setAmount(e.target.value)}
-                  style={{ width: `${Math.max(value.length, 4) + 0.5}ch` }} className="min-w-0 max-w-[60vw] bg-transparent font-serif text-[40px] leading-[44px] tabular-nums outline-none" />
+                  style={{ width: `${Math.max(value.length, 4) + 0.5}ch` }} className="min-w-0 max-w-[60vw] bg-transparent font-display text-[40px] leading-[44px] tabular-nums outline-none" />
               </span>
             </div>
             <label className="mx-auto mt-4 flex w-fit items-center gap-2 rounded-full border border-border px-3.5 py-1.5 text-[13px] font-semibold">

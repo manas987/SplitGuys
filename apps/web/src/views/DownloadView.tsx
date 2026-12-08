@@ -10,8 +10,8 @@ export function DownloadView({ playUrl }: { playUrl?: string }) {
       <Logo />
       {/* data-testid="download-card" is the centered column; e2e asserts its center == viewport center. */}
       <div data-testid="download-card" className="my-auto w-full max-w-md py-10 text-center">
-        <h1 className="font-serif text-[44px] leading-[48px] tracking-[-0.01em]">SplitGuys <em className="italic">on your phone</em></h1>
-        <p className="mt-3 text-muted">The same calm ledger, wherever you are.</p>
+        <h1 className="font-display text-[44px] leading-[48px] tracking-[-0.01em]">SplitGuys <em className="italic">on your phone</em></h1>
+        <p className="mt-3 text-muted">Your groups and balances, synced with the web.</p>
 
         <section aria-labelledby="android" className="mt-10 rounded-lg border border-border bg-surface p-6">
           <h2 id="android" className="micro text-muted">Android</h2>
@@ -20,13 +20,13 @@ export function DownloadView({ playUrl }: { playUrl?: string }) {
               <PlayMark /> Get it on Google Play
             </a>
           ) : (
-            <p data-testid="download-play-soon" className="mt-3 text-[15px]">Android — coming soon to Google Play</p>
+            <p data-testid="download-play-soon" className="mt-3 text-[15px]">Coming soon to Google Play.</p>
           )}
         </section>
 
         <section aria-labelledby="iphone" className="mt-4 rounded-lg border border-border bg-surface p-6">
           <h2 id="iphone" className="micro text-muted">iPhone</h2>
-          <p className="mt-3 text-[15px]">Coming to the App Store later — meanwhile add SplitGuys to your Home Screen from Safari (Share → Add to Home Screen).</p>
+          <p className="mt-3 text-[15px]">Not on the App Store yet. Meanwhile, add SplitGuys to your Home Screen from Safari (Share → Add to Home Screen).</p>
           <Link href="/login" className={buttonStyles({ variant: "secondary", className: "mt-4" })}>
             <Smartphone className="size-4" aria-hidden /> Open the web app
           </Link>

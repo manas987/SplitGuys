@@ -1,4 +1,4 @@
-// Tiny toast store (design-system "Toasts"): one ink pill at a time, auto-dismiss, optional Undo.
+// Tiny toast store: one ink pill at a time, auto-dismiss, optional Undo.
 // Module-level so mutation handlers anywhere can call toast() without a context.
 export type Toast = { id: number; message: string; action?: { label: string; run: () => void } };
 type Options = { duration?: number; action?: { label: string; run: () => void } };

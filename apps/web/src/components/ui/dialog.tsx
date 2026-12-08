@@ -1,5 +1,5 @@
 "use client";
-// Radix dialog styled as a centered modal or a right drawer (design-system "Modals / sheets").
+// Radix dialog styled as a centered modal or a right drawer.
 // Below sm the modal is a bottom sheet: grabber, swipe down on the header to close, header gains a divider on scroll.
 import { Dialog as D } from "radix-ui";
 import { X } from "lucide-react";

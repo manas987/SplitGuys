@@ -1,5 +1,5 @@
 "use client";
-// Profile card + grouped settings rows (Serenity / Helvetica sidebar style), theme, sign out.
+// Profile card, grouped settings rows, theme, sign out.
 import { useLogout, useMe, useUpdateMe } from "@repo/api-client/react";
 import { CURRENCIES } from "@repo/core";
 import { useRouter } from "next/navigation";
@@ -10,6 +10,7 @@ import { Card, PageHeader, SectionLabel } from "../components/PageHeader";
 import { ListSkeleton } from "../components/States";
 import { Button } from "../components/ui/button";
 import { FormError, Input, Select } from "../components/ui/field";
+import { REPO_URL } from "../lib/format";
 import { toast } from "../lib/toast";
 import { Segmented } from "../components/ui/segmented";
 import { DeleteAccountDialog } from "./DeleteAccountDialog";
@@ -96,7 +97,7 @@ export function AccountView() {
       <section>
         <SectionLabel>About</SectionLabel>
         <Card className="divide-y divide-border">
-          <a href="https://github.com/" target="_blank" rel="noreferrer" className={`${row} hover:bg-bg-subtle`}>
+          <a href={REPO_URL} target="_blank" rel="noreferrer" className={`${row} hover:bg-bg-subtle`}>
             <ExternalLink className="size-5 text-muted" strokeWidth={1.75} />
             <span className="flex-1">Open source on GitHub</span>
           </a>
@@ -110,7 +111,6 @@ export function AccountView() {
       </Card>
 
       <section>
-        <SectionLabel>Danger zone</SectionLabel>
         <Card className="flex flex-wrap items-center gap-3 p-4">
           <span className="min-w-0 flex-1">
             <span className="block font-semibold">Delete account</span>

@@ -4,7 +4,7 @@ import type { ButtonHTMLAttributes } from "react";
 import { cn } from "../../lib/cn";
 
 export const buttonStyles = cva(
-  "hit inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-full font-semibold transition duration-150 ease-calm active:scale-[.97] disabled:pointer-events-none disabled:opacity-40",
+  "hit inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-full font-semibold transition duration-150 ease-soft active:scale-[.97] disabled:pointer-events-none disabled:opacity-40",
   {
     variants: {
       variant: {

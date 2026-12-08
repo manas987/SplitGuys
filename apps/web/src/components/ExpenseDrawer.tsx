@@ -19,7 +19,7 @@ import { Dialog } from "./ui/dialog";
 type Props = { expenseId: string; onClose: () => void; onEdit: (id: string) => void };
 
 function People({ title, e, field, meId }: { title: string; e: Expense; field: "paidMinor" | "owedMinor"; meId: string }) {
-  // Payer first, then you, then alphabetical (audit #51).
+  // Payer first, then you, then alphabetical.
   const nameOf = (id: string) => e.users.find((u) => u.id === id)?.name ?? "";
   const paid = (id: string) => BigInt(e.shares.find((s) => s.userId === id)?.paidMinor ?? "0") > 0n;
   const rank = (id: string) => (paid(id) ? 0 : id === meId ? 1 : 2);
@@ -69,8 +69,8 @@ export function ExpenseDrawer({ expenseId, onClose, onEdit }: Props) {
       <div className="space-y-7 px-6 pt-2">
         <header>
           <CategoryTile category={e.category} payment={e.isPayment} size={56} />
-          <h2 aria-hidden className="mt-4 font-serif text-[28px] leading-[34px] tracking-[-0.01em]">{e.description}</h2>
-          <MoneyText minor={e.amountMinor} currency={e.currencyCode} className="mt-1 block font-serif text-[40px] leading-[44px] tracking-[-0.01em]" />
+          <h2 aria-hidden className="mt-4 font-display text-[28px] leading-[34px] tracking-[-0.01em]">{e.description}</h2>
+          <MoneyText minor={e.amountMinor} currency={e.currencyCode} className="mt-1 block font-display text-[40px] leading-[44px] tracking-[-0.01em]" />
           <p className="mt-2 text-[13px] text-muted">
             Added by {author?.id === me.id ? "you" : (author?.name ?? "someone")} on {longDate(e.createdAt || e.date)}
           </p>

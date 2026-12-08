@@ -1,5 +1,5 @@
 "use client";
-// Friends plus people you share a group with (the same set the sidebar and dashboard list, audit #56).
+// Friends plus people you share a group with (the same set the sidebar and dashboard list).
 // Non-friends show "in your groups" and an Add button; friends link to their page.
 import { useAddFriend, useBalances, useFriends } from "@repo/api-client/react";
 import type { Friend } from "@repo/validator/responses";
@@ -59,7 +59,7 @@ export function FriendsView() {
         </label>
       )}
       {q.isPending ? <ListSkeleton /> : q.error ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : all.length === 0 ? (
-        <EmptyState title="No friends yet." body="Add someone by email to start splitting." action={<Button onClick={() => setOpen(true)} arrow>Add a friend</Button>} />
+        <EmptyState title="No friends yet" body="Add someone by email to start splitting." action={<Button onClick={() => setOpen(true)} arrow>Add a friend</Button>} />
       ) : (
         <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface">
           {list.map(({ f, friend }) => <li key={f.user.id}><Row f={f} friend={friend} /></li>)}

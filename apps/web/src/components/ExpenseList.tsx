@@ -29,7 +29,7 @@ export function ExpenseList({ filter, empty, showGroup }: { filter?: ExpenseFilt
   if (q.isPending || !me) return <ListSkeleton rows={5} />;
   if (q.error) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
   const items = q.data.pages.flatMap((p) => p.items);
-  if (items.length === 0) return <>{empty ?? <EmptyState title="Nothing to split yet." body="Add an expense and it will show up here." />}</>;
+  if (items.length === 0) return <>{empty ?? <EmptyState title="Nothing to split yet" body="Add an expense and it will show up here." />}</>;
   return (
     <div className="space-y-6">
       {groupByMonth(items).map(([month, rows]) => (

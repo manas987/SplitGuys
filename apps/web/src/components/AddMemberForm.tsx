@@ -20,7 +20,7 @@ export function AddMemberForm({ groupId, memberIds, add }: Props) {
 
   return (
     <div className="space-y-3 border-t border-border px-5 py-4">
-      <p className="text-[13px] font-semibold text-muted">Add someone{friends.length > 0 && " — pick a friend or invite by email"}</p>
+      <p className="text-[13px] font-semibold text-muted">Add someone{friends.length > 0 && ": pick a friend or add by email"}</p>
       {friends.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {friends.map((f) => (

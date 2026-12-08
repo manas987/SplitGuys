@@ -1,5 +1,5 @@
 "use client";
-// Add/edit expense body: Kora-style composer card, Grain-style amount + currency pill, chip bar, split editor.
+// Add/edit expense body: composer card, amount with a currency pill, chip bar, split editor.
 import { CATEGORIES, CURRENCIES } from "@repo/core";
 import type { ExpenseInputBody } from "@repo/api-client";
 import type { Friend, Group, PublicUser, User } from "@repo/validator/responses";
@@ -124,13 +124,13 @@ export function ExpenseComposer(p: Props) {
               onChange={(e) => set("amount", e.target.value.replace(/,/g, ""))}
               placeholder="0.00"
               aria-label="Amount"
-              className="min-w-0 flex-1 bg-transparent font-serif text-[40px] leading-[44px] tracking-[-0.01em] tabular-nums outline-none placeholder:text-muted"
+              className="min-w-0 flex-1 bg-transparent font-display text-[40px] leading-[44px] tracking-[-0.01em] tabular-nums outline-none placeholder:text-muted"
             />
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {/* Readable chip label; the native date input sits invisibly on top so a tap opens the picker (audit #49). */}
+          {/* Readable chip label; the native date input sits invisibly on top so a tap opens the picker. */}
           <label className={`${pillStyles} hit relative inline-flex cursor-pointer items-center gap-1.5`}>
             <Calendar className="size-4 text-muted" />
             {dateChipLabel(form.date, todayIso())}
