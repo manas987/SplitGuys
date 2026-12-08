@@ -60,7 +60,7 @@ export function ActivityScreen() {
               </View>
             );
           }}
-          ListEmptyComponent={<Empty art title="Nothing yet" text="Expenses, payments and comments show up here."
+          ListEmptyComponent={<Empty title="Nothing yet" text="Expenses, payments and comments show up here."
             action={{ testID: "activity-empty-add", label: "Add an expense", onPress: () => router.push("/expenses/new") }} />}
           ListFooterComponent={q.isFetchingNextPage ? <ActivityIndicator color={c.textMuted} style={{ padding: 16 }} /> : <View style={{ height: 120 }} />}
         />

@@ -18,7 +18,7 @@ export function AddFriendScreen() {
       <Header title="Add friend" />
       <Input testID="friend-email" label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoFocus
         error={add.error ? errorMessage(add.error)! : undefined} />
-      <Input testID="friend-name" label="Name" hint="Needed if they aren't on SplitGuys yet; we'll send an invite." value={name} onChangeText={setName} />
+      <Input testID="friend-name" label="Name" hint="Needed if they aren't on SplitGuys yet." value={name} onChangeText={setName} />
     </Screen>
   );
 }

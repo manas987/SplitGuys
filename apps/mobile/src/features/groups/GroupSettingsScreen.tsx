@@ -71,7 +71,7 @@ export function GroupSettingsScreen() {
       <Button testID="group-add-submit" label="Add member" variant="secondary" onPress={addEmail} disabled={!email.trim()} loading={add.isPending} />
       {err ? <Text testID="group-settings-error" color="danger">{errorMessage(err)}</Text> : null}
       <View style={{ height: 16 }} />
-      <Text variant="micro" color="danger">Danger zone</Text>
+      <Text variant="micro" color="textMuted">Leave or delete</Text>
       <Card style={{ padding: 8, gap: 4, borderColor: c.danger }}>
         <Button testID="group-leave" label="Leave group" variant="ghost"
           onPress={() => ask({ title: `Leave ${group.name}?`, message: "Your balance in this group must be zero.", confirmLabel: "Leave",
@@ -80,8 +80,8 @@ export function GroupSettingsScreen() {
           <Button testID="group-restore" label="Restore group" variant="secondary" onPress={() => restore.mutate(id)} />
         ) : (
           <Button testID="group-delete" label="Delete group" variant="danger"
-            onPress={() => ask({ title: `Delete ${group.name}?`, message: "Everyone loses access. You can restore it from Activity.", confirmLabel: "Delete",
-              onConfirm: () => del.mutate(id, { onSuccess: () => { toast("Group deleted"); router.replace("/groups"); } }) })} />
+            onPress={() => ask({ title: `Delete ${group.name}?`, message: "Everyone loses access to the group. You can undo this right after.", confirmLabel: "Delete",
+              onConfirm: () => del.mutate(id, { onSuccess: () => { toast("Group deleted", { label: "Undo", onPress: () => restore.mutate(id) }); router.replace("/groups"); } }) })} />
         )}
       </Card>
       {confirm}

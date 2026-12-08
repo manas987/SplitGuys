@@ -2,7 +2,7 @@ import { isApiError } from "@repo/api-client";
 import { retryText } from "@/features/dates";
 import { errorMessage } from "@/features/format";
 
-export const DELETED_NOTICE = "Your account was deleted. Thanks for using SplitGuys.";
+export const DELETED_NOTICE = "Your account was deleted.";
 
 // Where each delete-account failure is shown. A wrong code keeps the user signed in on this screen.
 export function deleteAccountError(e: unknown): { code?: string; unsettled?: string; form?: string } {

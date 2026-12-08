@@ -14,7 +14,7 @@ type Props = {
 
 export function Button({ label, onPress, testID, variant = "primary", size = "md", disabled, loading }: Props) {
   const c = useColors();
-  // Disabled = flat subtle fill + faint text, not a translucent ink blob (audit #11).
+  // Disabled = flat subtle fill + faint text, not a translucent ink blob.
   const bg = disabled && variant === "primary" ? c.bgSubtle : variant === "primary" ? c.ink : variant === "secondary" ? c.surface : "transparent";
   const fg = disabled ? c.textFaint : variant === "primary" ? c.onInk : variant === "danger" ? c.danger : c.text;
   return (

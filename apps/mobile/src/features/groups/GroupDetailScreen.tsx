@@ -70,7 +70,7 @@ export function GroupDetailScreen() {
           renderItem={({ item }) => <View style={{ paddingHorizontal: 4 }}><ExpenseRow e={item} me={me} /></View>}
           onEndReached={() => ex.hasNextPage && !ex.isFetchingNextPage && ex.fetchNextPage()}
           ListEmptyComponent={tab === "expenses" ? (ex.isPending ? <Loading /> : (
-            <Empty testID="group-expenses-empty" title="No expenses yet" text="Add the first one and we'll keep the tally."
+            <Empty testID="group-expenses-empty" title="No expenses yet" text="Add the first expense for this group."
               action={{ testID: "group-empty-add", label: "Add an expense", onPress: addExpense }} />
           )) : undefined}
           ListFooterComponent={ex.isFetchingNextPage ? <ActivityIndicator color={c.textMuted} style={{ padding: 16 }} /> : <View style={{ height: insets.bottom + 48 }} />}

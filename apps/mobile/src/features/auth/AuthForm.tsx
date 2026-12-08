@@ -54,7 +54,7 @@ export function AuthForm() {
     <Screen testID="login-screen"
       footer={
         <View style={{ gap: 12 }}>
-          <Button testID="auth-submit" label={!sent ? "Continue" : newUser ? "Create account" : "Log in"} onPress={submit}
+          <Button testID="auth-submit" label={!sent ? "Continue" : newUser ? "Create account" : "Sign in"} onPress={submit}
             disabled={!valid || lockedUntil > 0} loading={m.isPending} />
           {sent ? (
             <Pressable testID="auth-resend" accessibilityRole="button" onPress={send} disabled={start.isPending} style={{ alignSelf: "center", padding: 8 }}>
@@ -66,8 +66,8 @@ export function AuthForm() {
       <Halftone height={sent ? 120 : 240} opacity={0.75} />
       {!sent ? (
         <>
-          <Text variant="display">Split it, <Text variant="display" style={{ fontFamily: fonts.serifItalic }}>calmly.</Text></Text>
-          <Text color="textMuted">Log in or create your account with just your email. No passwords.</Text>
+          <Text variant="display">Who owes what, <Text variant="display" style={{ fontFamily: fonts.accent }}>sorted.</Text></Text>
+          <Text color="textMuted">Sign in or create your account with just your email. No passwords.</Text>
         </>
       ) : (
         <>

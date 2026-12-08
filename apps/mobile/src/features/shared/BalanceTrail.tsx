@@ -3,7 +3,7 @@ import { View } from "react-native";
 import { balanceWords, nonZero } from "@/features/format";
 import { Text, useColors } from "@/ui";
 
-// Every non-zero currency, right-aligned, word + color. Shared by Home and Friends so they agree (audit #23).
+// Every non-zero currency, right-aligned, word + color. Shared by Home and Friends so they agree.
 export function BalanceTrail({ balances }: { balances: Money[] }) {
   const nz = nonZero(balances);
   if (!nz.length) return <Text variant="caption" color="settled">settled up</Text>;

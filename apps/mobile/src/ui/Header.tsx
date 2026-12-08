@@ -8,7 +8,7 @@ import { radius, useColors } from "./theme";
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace("/"));
 
-// One rule (audit #13): modals (close) get a centered Inter title3; stack pages get a serif title1 under the back row.
+// One rule: modals (close) get a centered Inter title3; stack pages get a serif title1 under the back row.
 export function Header({ title, right, close, testID = "header-back", onBack }: { title?: string; right?: ReactNode; close?: boolean; testID?: string; onBack?: () => void }) {
   const c = useColors();
   const Icon = close ? X : ArrowLeft;

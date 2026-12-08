@@ -28,7 +28,7 @@ export function FriendsScreen() {
           ))}
           {!list.length ? (search.trim()
             ? <Empty text={`No friends match "${search.trim()}".`} />
-            : <Empty art title="No friends yet" text="Add someone by email; they don't need an account yet." action={{ testID: "friends-empty-add", label: "Add a friend", onPress: add }} />) : null}
+            : <Empty title="No friends yet" text="Add someone by email; they don't need an account yet." action={{ testID: "friends-empty-add", label: "Add a friend", onPress: add }} />) : null}
         </Card>
       )}
     </Screen>

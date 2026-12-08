@@ -65,7 +65,7 @@ export function SettleScreen() {
                   } />
               );
             })}
-            {!debts.length ? <Empty testID="settle-empty" text="Nothing to settle — you're all square." /> : null}
+            {!debts.length ? <Empty testID="settle-empty" text="Nothing to settle. You're all settled up." /> : null}
           </Card>
           {picked ? (
             <Card style={{ padding: 16, gap: 12, borderRadius: radius.xl }}>

@@ -19,21 +19,21 @@ const dark: Colors = {
   accent: "#6E8BFF", danger: "#FF6B62", warningBg: "#3A2E0E",
 };
 
-// Text-safe owe/owed (≥4.5:1 on paper and their -Bg fills, audit #9). Avatars keep the light pastels in both modes.
+// Text-safe owe/owed (≥4.5:1 on paper and their -Bg fills). Avatars keep the light pastels in both modes.
 export const pastels = ["#E8EEDB", "#F6E3D3", "#E1E7F5", "#F1E1EC", "#EFE8D2", "#DDEFEA"];
 // Same hues, ~18% on dark surface: covers and category tiles in dark mode.
 const pastelsDark = ["#2A3123", "#3A2C22", "#232A3A", "#352632", "#34301F", "#20332F"];
 
 export const fonts = {
-  serif: "InstrumentSerif_400Regular",
-  serifItalic: "InstrumentSerif_400Regular_Italic",
+  display: "InterTight_500Medium", // headings + amounts
+  accent: "Lora_400Regular_Italic", // the one emphasised headline word
   sans: "Inter_400Regular",
   sansSemi: "Inter_600SemiBold",
 };
 
 export const type = {
-  display: { fontFamily: fonts.serif, fontSize: 40, lineHeight: 44, letterSpacing: -0.4 },
-  title1: { fontFamily: fonts.serif, fontSize: 28, lineHeight: 34, letterSpacing: -0.28 },
+  display: { fontFamily: fonts.display, fontSize: 40, lineHeight: 44, letterSpacing: -1.2 },
+  title1: { fontFamily: fonts.display, fontSize: 28, lineHeight: 34, letterSpacing: -0.56 },
   title2: { fontFamily: fonts.sansSemi, fontSize: 20, lineHeight: 26, letterSpacing: -0.2 },
   title3: { fontFamily: fonts.sansSemi, fontSize: 17, lineHeight: 22, letterSpacing: -0.17 },
   body: { fontFamily: fonts.sans, fontSize: 15, lineHeight: 22 },

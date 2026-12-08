@@ -1,10 +1,9 @@
 import { View } from "react-native";
 import { Button } from "./Button";
-import { Halftone } from "./Halftone";
 import { Text } from "./Text";
 import { radius, useColors } from "./theme";
 
-// Skeleton rows instead of a lone spinner (audit #4).
+// Skeleton rows instead of a lone spinner.
 export function Loading({ rows = 3 }: { rows?: number }) {
   const c = useColors();
   return (
@@ -33,11 +32,10 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
 
 type Action = { label: string; onPress: () => void; testID: string };
 
-// One empty-state treatment everywhere: optional halftone art, serif title, muted body, one pill.
-export function Empty({ text, title, action, art, testID = "empty" }: { text: string; title?: string; action?: Action; art?: boolean; testID?: string }) {
+// One empty-state treatment everywhere: serif title, muted body, one pill.
+export function Empty({ text, title, action, testID = "empty" }: { text: string; title?: string; action?: Action; testID?: string }) {
   return (
     <View testID={testID} style={{ padding: 24, gap: 10, alignItems: "center" }}>
-      {art ? <Halftone height={96} opacity={0.5} /> : null}
       {title ? <Text variant="title1" style={{ textAlign: "center" }}>{title}</Text> : null}
       <Text color="textMuted" style={{ textAlign: "center" }}>{text}</Text>
       {action ? <View style={{ marginTop: 6 }}><Button testID={action.testID} label={action.label} onPress={action.onPress} /></View> : null}

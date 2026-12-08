@@ -14,7 +14,7 @@ const TYPE = { home: [House, 0], trip: [Plane, 2], couple: [Heart, 3], other: [S
 
 export const useCoverColor = (type: Group["type"] | undefined) => usePastels()[TYPE[type ?? "other"][1]]!;
 
-// Cover band: color + icon by group type, halftone hills along the bottom (design-system §Group detail).
+// Cover band: color + icon by group type, halftone hills along the bottom.
 export function GroupCover({ type }: { type: Group["type"] }) {
   const c = useColors();
   const Icon = TYPE[type][0];

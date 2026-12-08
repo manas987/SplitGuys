@@ -10,7 +10,7 @@ let show: ((t: T) => void) | null = null;
 /** Fire-and-forget success feedback; rendered by <ToastHost/> in the root layout. */
 export const toast = (message: string, action?: T["action"]) => show?.({ message, action });
 
-// Ink pill above the floating nav, auto-dismissed after 4 s (design-system §Toasts).
+// Ink pill above the floating nav, auto-dismissed after 4 s.
 export function ToastHost() {
   const c = useColors();
   const insets = useSafeAreaInsets();

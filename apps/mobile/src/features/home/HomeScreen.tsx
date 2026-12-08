@@ -18,7 +18,7 @@ function Hero({ totals }: { totals: Balances["totals"] }) {
   const c = useColors();
   const open = totals.filter((t) => BigInt(t.netMinor) !== 0n);
   const [main, ...rest] = open;
-  // Only non-zero tiles, each naming its currency (audit #19).
+  // Only non-zero tiles, each naming its currency.
   const tiles = totals.flatMap((t) => ([["you owe", t.iOweMinor, c.oweBg, "owe"], ["you are owed", t.owedToMeMinor, c.owedBg, "owed"]] as const)
     .filter(([, v]) => BigInt(v) !== 0n).map(([label, v, bg, tone]) => ({ key: `${t.currencyCode}-${tone}`, code: t.currencyCode, label, v, bg, tone })));
   return (
@@ -30,7 +30,7 @@ function Hero({ totals }: { totals: Balances["totals"] }) {
           <Amount testID="home-balance" minor={main.netMinor} currencyCode={main.currencyCode} variant="display" />
           {rest.map((t) => (
             <Text key={t.currencyCode} variant="caption" color={BigInt(t.netMinor) > 0n ? "owed" : "owe"}>
-              + {BigInt(t.netMinor) > 0n ? "you are owed" : "you owe"} {amountText(t.netMinor, t.currencyCode)}
+              {BigInt(t.netMinor) > 0n ? "you are owed" : "you owe"} {amountText(t.netMinor, t.currencyCode)}
             </Text>
           ))}
         </View>
@@ -73,8 +73,8 @@ export function HomeScreen() {
       trailing={<BalanceTrail balances={r.balances} />} onPress={() => router.push(r.href as never)} />
   );
   const onboarding = tab === "friends"
-    ? <Empty art title="Nothing to split yet" text="Add a friend to start sharing expenses." action={{ testID: "home-empty-add-friend", label: "Add your first friend", onPress: () => router.push("/friends/add") }} />
-    : <Empty art title="No groups yet" text="Groups keep trips and homes tidy." action={{ testID: "home-empty-new-group", label: "Create a group", onPress: () => router.push("/groups/new") }} />;
+    ? <Empty title="Nothing to split yet" text="Add a friend to start sharing expenses." action={{ testID: "home-empty-add-friend", label: "Add your first friend", onPress: () => router.push("/friends/add") }} />
+    : <Empty title="No groups yet" text="Add a trip or flat to split costs inside it." action={{ testID: "home-empty-new-group", label: "Create a group", onPress: () => router.push("/groups/new") }} />;
 
   return (
     <Screen testID="home-screen" refresh={{ refreshing: q.isRefetching, onRefresh: () => void q.refetch() }}>

@@ -5,7 +5,7 @@ import { radius, useColors } from "./theme";
 
 type Props = { label: string; onPress?: () => void; testID: string; selected?: boolean; icon?: ReactNode; error?: boolean };
 
-// Pill chip (design-system chip bar). Selected = ink fill. No onPress = static pill (no button role).
+// Pill chip. Selected = ink fill. No onPress = static pill (no button role).
 // 36 visually, 44 to the finger via hitSlop.
 export function Chip({ label, onPress, testID, selected, icon, error }: Props) {
   const c = useColors();

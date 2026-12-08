@@ -4,7 +4,7 @@ import Svg, { Path } from "react-native-svg";
 import { halftonePath } from "./halftonePath";
 import { useColors } from "./theme";
 
-// Engraved/halftone landscape (design-system §F). Ink dots on whatever background sits behind it.
+// Engraved/halftone landscape. Ink dots on whatever background sits behind it.
 export function Halftone({ height, opacity = 0.85, color }: { height: number; opacity?: number; color?: string }) {
   const c = useColors();
   const [w, setW] = useState(0);

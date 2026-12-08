@@ -6,7 +6,7 @@ import { radius, space, useColors } from "./theme";
 
 type Ask = { title: string; message?: string; confirmLabel: string; onConfirm: () => void };
 
-// Small confirmation modal (design-system: destructive button on the right).
+// Small confirmation modal.
 // testIDs: confirm-dialog, confirm-cancel, confirm-ok.
 export function useConfirm(): [element: React.ReactElement, ask: (a: Ask) => void] {
   const c = useColors();

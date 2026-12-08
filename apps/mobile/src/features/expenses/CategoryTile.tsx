@@ -55,7 +55,7 @@ const GROUPS = [...new Set(CATEGORIES.map((c) => c.group))];
 
 export const categoryLabel = (id: string) => CATEGORIES.find((c) => c.id === id)?.label ?? "General";
 
-// Per-category icon on a tile tinted by its category group (design-system §2.1); payments get a muted coin.
+// Per-category icon on a tile tinted by its category group; payments get a muted coin.
 export function CategoryTile({ category, size = 40, payment }: { category: string; size?: number; payment?: boolean }) {
   const c = useColors();
   const pastels = usePastels();

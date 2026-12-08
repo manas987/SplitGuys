@@ -44,7 +44,7 @@ export function GroupsScreen() {
             );
           })}
           {!groups.length ? (q.data?.length ? <Empty testID="groups-empty" text="No groups match this filter." /> : (
-            <Empty testID="groups-empty" art title="No groups yet" text="Start a group to split trips, homes and dinners."
+            <Empty testID="groups-empty" title="No groups yet" text="Start a group to split trips, homes and dinners."
               action={{ testID: "groups-empty-new", label: "Create a group", onPress: () => router.push("/groups/new") }} />
           )) : null}
         </Card>

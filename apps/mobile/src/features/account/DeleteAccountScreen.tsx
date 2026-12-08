@@ -10,7 +10,7 @@ import { DELETED_NOTICE, deleteAccountError } from "./deleteAccount";
 const CONSEQUENCES = [
   "You leave all your groups and friend lists.",
   "In shared history your name shows as \"Deleted user\". Expenses stay so others' balances stay correct.",
-  "Your email, name and receipts are removed. This can't be undone.",
+  "Your name and email are removed. This can't be undone.",
   "You must be settled up with everyone first.",
 ];
 

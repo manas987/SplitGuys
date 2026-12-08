@@ -8,7 +8,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { fonts, radius, useColors } from "@/ui/theme";
 
-// Floating pill tab bar per design-system §3: Home, Groups, [+ FAB], Activity, Account.
+// Floating pill tab bar: Home, Groups, [+ FAB], Activity, Account.
 export default function TabsLayout() {
   const c = useColors();
   const insets = useSafeAreaInsets();
