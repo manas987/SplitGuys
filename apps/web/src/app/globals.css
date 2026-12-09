@@ -137,7 +137,10 @@
   --color-danger: var(--danger);
   --color-warning-bg: var(--warning-bg);
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-instrument), ui-serif, Georgia, serif;
+  --font-display: var(--font-inter-tight), ui-sans-serif, system-ui, sans-serif;
+  --font-accent: var(--font-lora), Georgia, serif;
+  --font-script: var(--font-beth-ellen), cursive;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 20px;
@@ -145,7 +148,7 @@
   --shadow-1: var(--shadow-1);
   --shadow-2: var(--shadow-2);
   --shadow-3: var(--shadow-3);
-  --ease-calm: var(--ease);
+  --ease-soft: var(--ease);
 }
 
 @layer base {
@@ -184,7 +187,7 @@
   text-transform: uppercase;
 }
 
-/* Expands the tap area to at least 44x44 without changing layout (audit #3). */
+/* Expands the tap area to at least 44x44 without changing layout. */
 @utility hit {
   position: relative;
   &::before {
@@ -205,7 +208,7 @@
   }
 }
 
-/* Pastel tiles: full pastel + ink text in light; 18% pastel + pastel text in dark (audit #7). Set --tint inline. */
+/* Pastel tiles: full pastel + ink text in light; 18% pastel + pastel text in dark. Set --tint inline. */
 @utility tinted {
   background: color-mix(in srgb, var(--tint) var(--tint-mix), var(--surface));
   color: color-mix(in srgb, var(--tint) var(--tint-fg), #141413);
@@ -233,11 +236,6 @@
       @slot;
     }
   }
-}
-
-@utility halftone {
-  background-image: radial-gradient(circle at center, var(--art-mid) 1px, transparent 1.4px);
-  background-size: 6px 6px;
 }
 
 @media (prefers-reduced-motion: reduce) {
