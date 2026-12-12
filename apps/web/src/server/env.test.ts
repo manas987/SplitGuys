@@ -53,3 +53,8 @@ test("deploy vars: PG_POOL_MAX coerces (default 5); blob token, unpooled URL, Pl
   expect(EnvSchema.safeParse({ DATABASE_URL: "postgres://x/y", PG_POOL_MAX: "0" }).success).toBe(false);
   expect(EnvSchema.safeParse({ DATABASE_URL: "postgres://x/y", NEXT_PUBLIC_PLAY_STORE_URL: "nope" }).success).toBe(false);
 });
+
+test("APP_ORIGIN is normalised to a bare origin: pasted whitespace, quotes, trailing slash or path don't break the CSRF check", () => {
+  for (const v of [" https://app.example/ \n", '"https://app.example"', "https://APP.example/login"])
+    expect(EnvSchema.parse({ DATABASE_URL: "postgres://x/y", APP_ORIGIN: v }).APP_ORIGIN).toBe("https://app.example");
+});

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { checkOrigin } from "./origin";
+import { appOrigins, checkOrigin } from "./origin";
 
 const APP = "http://localhost:3000";
 const req = (headers: Record<string, string>) =>
@@ -48,5 +48,21 @@ describe("checkOrigin", () => {
   test("non-Bearer Authorization does not skip", () => {
     expect(checkOrigin(req({ authorization: "Basic abc", origin: "https://evil.example" }), APP)).toBe(false);
     expect(checkOrigin(req({ authorization: "Bearer ", cookie: "sw_session=t" }), APP)).toBe(false);
+  });
+});
+
+describe("appOrigins", () => {
+  test("APP_ORIGIN plus the deployment's own Vercel domains, so a typo in APP_ORIGIN can't lock sign-in out", () => {
+    const env = { VERCEL_PROJECT_PRODUCTION_URL: "split-guys-wine.vercel.app", VERCEL_URL: "split-guys-abc123.vercel.app", VERCEL_BRANCH_URL: "split-guys-wine.vercel.app" };
+    expect(appOrigins("https://typo.example", env)).toEqual(["https://typo.example", "https://split-guys-wine.vercel.app", "https://split-guys-abc123.vercel.app"]);
+  });
+  test("off Vercel it is just APP_ORIGIN", () => {
+    expect(appOrigins(APP, {})).toEqual([APP]);
+  });
+  test("checkOrigin accepts any listed origin and still rejects others", () => {
+    const list = [APP, "https://split-guys-wine.vercel.app"];
+    expect(checkOrigin(req({ origin: "https://split-guys-wine.vercel.app" }), list)).toBe(true);
+    expect(checkOrigin(req({ origin: APP }), list)).toBe(true);
+    expect(checkOrigin(req({ origin: "https://split-guys-wine.vercel.app.evil.example" }), list)).toBe(false);
   });
 });

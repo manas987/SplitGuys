@@ -1,7 +1,7 @@
 import type { User } from "@repo/validator/responses";
 import type { z } from "zod";
 import { env } from "../env";
-import { checkOrigin } from "../security/origin";
+import { appOrigins, checkOrigin } from "../security/origin";
 import { rateLimit } from "../security/rateLimit";
 import { resolveUser, sessionToken } from "./auth";
 import { SESSION_COOKIE, clearSessionCookie, readCookie } from "./cookies";
@@ -97,7 +97,7 @@ export function route<
       if (
         req.method !== "GET" &&
         req.method !== "HEAD" &&
-        !checkOrigin(req, env().APP_ORIGIN)
+        !checkOrigin(req, appOrigins(env().APP_ORIGIN))
       )
         throw new HttpError(
           403,

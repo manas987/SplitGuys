@@ -10,7 +10,10 @@ export const EnvSchema = z.object({
   BLOB_READ_WRITE_TOKEN: z.string().optional(),
   /** Google Play listing; read by the frontend (download page badge). Empty = no badge. */
   NEXT_PUBLIC_PLAY_STORE_URL: z.union([z.literal(""), z.url()]).optional(),
-  APP_ORIGIN: z.url().default("http://localhost:3000"),
+  /** Normalised to a bare origin (CSRF compares exactly): pasted whitespace, quotes, a trailing slash or path are dropped. */
+  APP_ORIGIN: z
+    .preprocess((v) => (typeof v === "string" ? v.trim().replace(/^["']|["']$/g, "") : v), z.url().default("http://localhost:3000"))
+    .transform((u) => new URL(u).origin),
   RECEIPTS_DIR: z.string().min(1).default("./.data/receipts"),
   // Empty = unset (.env.example ships RESEND_API_KEY= blank).
   RESEND_API_KEY: z.string().optional(),

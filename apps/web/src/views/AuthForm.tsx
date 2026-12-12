@@ -20,6 +20,7 @@ export function authMessage(e: unknown): string | undefined {
   if (isApiError(e, "NAME_REQUIRED")) return "Enter your name.";
   if (isApiError(e, "RATE_LIMITED")) return `Too many attempts. Try again ${wait(e.retryAfterSec)}.`;
   if (isApiError(e, "VALIDATION_ERROR")) return "Check your details and try again.";
+  if (isApiError(e)) return "Something went wrong on our side. Try again in a minute."; // the server answered
   return "Couldn't reach the server. Try again.";
 }
 
