@@ -5,7 +5,7 @@ test.use({ storageState: { cookies: [], origins: [] } });
 const centerX = (b: { x: number; width: number }) => b.x + b.width / 2;
 
 for (const width of [1280, 1660]) {
-  test(`landing at ${width}px: nav pill, hero and preview share the header's center`, async ({ page }) => {
+  test(`landing at ${width}px: nav, hero and preview share the header's center`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/");
     const header = centerX((await page.locator("header").first().boundingBox())!);
