@@ -3,7 +3,7 @@
 import { useMutation, useQueryClient, type QueryClient, type QueryKey } from "@tanstack/react-query";
 import type {
   AddMemberInput, AddFriendInput, Api, CreateCommentInput, CreateGroupInput, ExpenseInputBody, 
-  DeleteAccountInput, PaymentInputBody, ReceiptFile, UpdateGroupInput, AuthStartInput, VerifyCodeInput, UpdateMeInput,
+  DeleteAccountInput, ImportSplitwiseBody, PaymentInputBody, ReceiptFile, UpdateGroupInput, AuthStartInput, VerifyCodeInput, UpdateMeInput,
 } from "../endpoints.ts";
 import { keys } from "../keys.ts";
 import type { AuthResponse } from "@repo/validator";
@@ -62,6 +62,8 @@ export const mutations = {
   deleteExpense: def((api, expenseId: string) => api.expenses.remove(expenseId), money),
   restoreExpense: def((api, expenseId: string) => api.expenses.restore(expenseId), money),
   createPayment: def((api, v: PaymentInputBody) => api.payments.create(v), money),
+  previewSplitwise: def((api, csv: string) => api.imports.previewSplitwise(csv), () => {}),
+  importSplitwise: def((api, v: ImportSplitwiseBody) => api.imports.splitwise(v), money),
 
   createComment: def(
     (api, v: { expenseId: string; input: CreateCommentInput }) => api.comments.create(v.expenseId, v.input),
@@ -111,6 +113,8 @@ export const useUpdateExpense = () => useNamed("updateExpense");
 export const useDeleteExpense = () => useNamed("deleteExpense");
 export const useRestoreExpense = () => useNamed("restoreExpense");
 export const useCreatePayment = () => useNamed("createPayment");
+export const usePreviewSplitwise = () => useNamed("previewSplitwise");
+export const useImportSplitwise = () => useNamed("importSplitwise");
 export const useCreateComment = () => useNamed("createComment");
 export const useDeleteComment = () => useNamed("deleteComment");
 export const useUploadReceipt = () => useNamed("uploadReceipt");

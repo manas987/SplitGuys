@@ -145,6 +145,7 @@ export type ErrorCode =
   | "BALANCES_NOT_SETTLED"
   | "ALREADY_MEMBER"
   | "ALREADY_FRIENDS"
+  | "ALREADY_IMPORTED"
   | "PAYLOAD_TOO_LARGE"
   | "UNSUPPORTED_MEDIA_TYPE"
   | "SPLIT_INVALID"
@@ -154,3 +155,19 @@ export type ErrorCode =
 export type ErrorBody = {
   error: { code: ErrorCode; message: string; details?: unknown };
 };
+
+export type ImportPersonSuggestion = { kind: "me" } | { kind: "user"; userId: string } | null;
+export type ImportPreview = {
+  people: { name: string; suggestion: ImportPersonSuggestion }[];
+  expenses: number;
+  payments: number;
+  skipped: { line: number; reason: string }[];
+  dates: { from: string; to: string } | null;
+  /** Splitwise's own "Total balance" rows, amounts index-aligned with people (minor units). */
+  totals: { currencyCode: string; amounts: string[] }[];
+  /** The imported rows add up to Splitwise's totals. */
+  totalsMatch: boolean;
+  /** Group id if this exact file was already imported by me (and that group still exists). */
+  alreadyImported: string | null;
+};
+export type ImportResult = { groupId: string; expenses: number; payments: number; skipped: number };

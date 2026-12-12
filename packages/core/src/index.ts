@@ -7,3 +7,4 @@ export * from "./allocate";
 export * from "./splits";
 export * from "./debts";
 export * from "./balances";
+export * from "./splitwiseCsv";

@@ -4,6 +4,7 @@ import type {
   Activity, AddFriend, AddMember, AuthResponse, Balances, Comment, CreateComment, CreateGroup, Expense,
   ExpenseInput, ExpenseListQuery, Friend, FriendDetail, Group, GroupDetail, Health, Page, PageQuery,
   AuthStart, DeleteAccount, PaymentInput, Receipt, UpdateGroup, VerifyCode, UpdateMe, User,
+  ImportPreview, ImportResult, ImportSplitwiseInput,
 } from "@repo/validator";
 import { createClient, type ClientOptions } from "./client.ts";
 
@@ -24,6 +25,7 @@ export type ExpenseListParams = NumericLimit<Partial<In<typeof ExpenseListQuery>
 export type PageParams = NumericLimit<Partial<In<typeof PageQuery>>>;
 export type PaymentInputBody = In<typeof PaymentInput>;
 export type CreateCommentInput = In<typeof CreateComment>;
+export type ImportSplitwiseBody = In<typeof ImportSplitwiseInput>;
 /** Browser File/Blob, or React Native's `{uri, name, type}` descriptor. */
 export type ReceiptFile = Blob | { uri: string; name: string; type: string };
 
@@ -81,6 +83,10 @@ export function createApi(opts: ClientOptions) {
     },
     payments: {
       create: (body: PaymentInputBody) => r<Expense>("POST", "/payments", { body }),
+    },
+    imports: {
+      previewSplitwise: (csv: string) => r<ImportPreview>("POST", "/import/splitwise/preview", { body: { csv } }),
+      splitwise: (body: ImportSplitwiseBody) => r<ImportResult>("POST", "/import/splitwise", { body }),
     },
     comments: {
       list: (expenseId: string, signal?: AbortSignal) =>

@@ -1,7 +1,7 @@
 // Next 16 proxy: cookie *presence* only; the API validates the session (spec §6).
 import { NextResponse, type NextRequest } from "next/server";
 
-const APP = ["/dashboard", "/activity", "/expenses", "/groups", "/friends", "/account"];
+const APP = ["/dashboard", "/activity", "/expenses", "/groups", "/friends", "/account", "/import"];
 const AUTH = ["/login"];
 const under = (path: string, roots: string[]) => roots.some((r) => path === r || path.startsWith(`${r}/`));
 
@@ -18,5 +18,5 @@ export function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/activity/:path*", "/expenses/:path*", "/groups/:path*", "/friends/:path*", "/account/:path*", "/login"],
+  matcher: ["/dashboard/:path*", "/activity/:path*", "/expenses/:path*", "/groups/:path*", "/friends/:path*", "/account/:path*", "/import/:path*", "/login"],
 };

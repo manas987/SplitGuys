@@ -1,0 +1,120 @@
+// Import a Splitwise "Export as spreadsheet" file as a new group. Parsing and share-rebuilding live in
+// @repo/core (splitwiseCsv); this file maps people, writes everything in one transaction, and records
+// the file's hash so the same export can't be imported twice.
+import { createHash } from "node:crypto";
+import { type SwFile, checkTotals, parseSplitwiseCsv, swShares } from "@repo/core";
+import type { ImportPerson, ImportSplitwiseInput } from "@repo/validator";
+import type { ImportPreview, ImportResult } from "@repo/validator/responses";
+import type { z } from "zod";
+import { type Db, withTx } from "../../db/client";
+import { badRequest, conflict, notEligible } from "../../http/errors";
+import { areFriends, befriend } from "../shared/access";
+import { logActivity } from "../shared/activity";
+import { findOrInvite } from "../shared/users";
+import { writeExpense } from "../Expenses/expenseWrite";
+
+type Person = z.output<typeof ImportPerson>;
+const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ");
+const hashOf = (csv: string) => createHash("sha256").update(csv.replace(/\r\n/g, "\n").trim()).digest("hex");
+
+function parse(csv: string): SwFile {
+  try {
+    return parseSplitwiseCsv(csv);
+  } catch (e) {
+    throw badRequest(e instanceof Error ? e.message : "Couldn't read this file");
+  }
+}
+
+async function existingImport(db: Db, me: string, hash: string): Promise<string | null> {
+  const { rows } = await db.query<{ groupId: string }>(
+    `SELECT i.group_id AS "groupId" FROM imports i JOIN groups g ON g.id = i.group_id
+     WHERE i.user_id = $1 AND i.file_hash = $2 AND g.deleted_at IS NULL`,
+    [me, hash],
+  );
+  return rows[0]?.groupId ?? null;
+}
+
+export async function previewSplitwise(db: Db, me: string, csv: string): Promise<ImportPreview> {
+  const f = parse(csv);
+  const { rows: who } = await db.query<{ id: string; name: string; me: boolean }>(
+    `SELECT u.id, u.name, u.id = $1 AS me FROM users u WHERE u.id = $1 OR u.id IN (
+       SELECT CASE WHEN user_low = $1 THEN user_high ELSE user_low END FROM friendships WHERE $1 IN (user_low, user_high))`,
+    [me],
+  );
+  const dates = f.rows.map((r) => r.date).sort();
+  return {
+    people: f.people.map((name) => {
+      const m = who.filter((u) => norm(u.name) === norm(name));
+      const hit = m.length === 1 ? m[0]! : undefined; // ambiguous names get no suggestion
+      return { name, suggestion: !hit ? null : hit.me ? { kind: "me" } : { kind: "user", userId: hit.id } };
+    }),
+    expenses: f.rows.filter((r) => !r.payment).length,
+    payments: f.rows.filter((r) => r.payment).length,
+    skipped: f.skipped,
+    dates: dates.length ? { from: dates[0]!, to: dates.at(-1)! } : null,
+    totals: [...f.totals].map(([currencyCode, a]) => ({ currencyCode, amounts: a.map(String) })),
+    totalsMatch: checkTotals(f).length === 0,
+    alreadyImported: await existingImport(db, me, hashOf(csv)),
+  };
+}
+
+async function resolve(c: Db, me: string, people: Person[]): Promise<string[]> {
+  if (people.filter((p) => p.kind === "me").length !== 1) throw badRequest("Pick which person in the file is you");
+  const ids: string[] = [];
+  for (const p of people) {
+    if (p.kind === "me") ids.push(me);
+    else if (p.kind === "user") {
+      if (p.userId === me) throw badRequest("Pick which person in the file is you");
+      if (!(await areFriends(c, me, p.userId))) throw notEligible("You can only pick your friends");
+      ids.push(p.userId);
+    } else {
+      const u = await findOrInvite(c, p.email, p.name);
+      if (u.id === me) throw badRequest("Pick which person in the file is you");
+      await befriend(c, me, u.id);
+      ids.push(u.id);
+    }
+  }
+  if (new Set(ids).size !== ids.length) throw badRequest("Two people in the file are matched to the same person");
+  return ids;
+}
+
+/** ponytail: one transaction, a few queries per row; fine for thousands of rows, batch the inserts if files grow. */
+export async function importSplitwise(db: Db, me: string, i: z.output<typeof ImportSplitwiseInput>): Promise<ImportResult> {
+  const f = parse(i.csv);
+  if (i.people.length !== f.people.length) throw badRequest(`The file has ${f.people.length} people; match each of them`);
+  if (!f.rows.length) throw badRequest("Nothing to import in this file");
+  const hash = hashOf(i.csv);
+  if (await existingImport(db, me, hash)) throw conflict("ALREADY_IMPORTED", "You've already imported this file");
+  const counts = new Map<string, number>();
+  for (const r of f.rows) counts.set(r.currencyCode, (counts.get(r.currencyCode) ?? 0) + 1);
+  const currency = [...counts].sort((a, b) => b[1] - a[1])[0]![0];
+
+  const groupId = await withTx(async (c) => {
+    const ids = await resolve(c, me, i.people);
+    const { rows } = await c.query<{ id: string }>(
+      "INSERT INTO groups (name, type, default_currency, created_by) VALUES ($1, 'other', $2, $3) RETURNING id",
+      [i.groupName, currency, me],
+    );
+    const gid = rows[0]!.id;
+    await c.query("INSERT INTO group_members (group_id, user_id) SELECT $1, unnest($2::uuid[])", [gid, ids]);
+    for (const r of f.rows) {
+      const s = swShares(r, ids);
+      const payers = s.shares.filter((x) => x.paidMinor > 0n).map((x) => ({ userId: x.userId, amountMinor: String(x.paidMinor) }));
+      const entries = s.shares.filter((x) => x.owedMinor > 0n).map((x) => ({ userId: x.userId, amountMinor: String(x.owedMinor) }));
+      await writeExpense(c, me, {
+        groupId: gid, description: s.payment ? "Payment" : r.description, category: r.category, details: s.payment ? r.description : null,
+        amountMinor: s.amountMinor, currencyCode: r.currencyCode, date: r.date,
+        splitType: s.payment ? "payment" : "exact", splitInput: { payers, split: { type: "exact", entries } }, shares: s.shares,
+      });
+    }
+    await c.query(
+      `INSERT INTO imports (user_id, file_hash, group_id) VALUES ($1, $2, $3)
+       ON CONFLICT (user_id, file_hash) DO UPDATE SET group_id = EXCLUDED.group_id, created_at = now()`,
+      [me, hash, gid],
+    );
+    await logActivity(c, { actorId: me, type: "group_created", groupId: gid, payload: { name: i.groupName }, visibleTo: ids });
+    return gid;
+  });
+  const payments = f.rows.filter((r) => r.payment).length;
+  return { groupId, expenses: f.rows.length - payments, payments, skipped: f.skipped.length };
+}

@@ -32,13 +32,14 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
 
 type Action = { label: string; onPress: () => void; testID: string };
 
-// One empty-state treatment everywhere: serif title, muted body, one pill.
-export function Empty({ text, title, action, testID = "empty" }: { text: string; title?: string; action?: Action; testID?: string }) {
+// One empty-state treatment everywhere: title, muted body, one pill (+ an optional quieter second action).
+export function Empty({ text, title, action, secondary, testID = "empty" }: { text: string; title?: string; action?: Action; secondary?: Action; testID?: string }) {
   return (
     <View testID={testID} style={{ padding: 24, gap: 10, alignItems: "center" }}>
       {title ? <Text variant="title1" style={{ textAlign: "center" }}>{title}</Text> : null}
       <Text color="textMuted" style={{ textAlign: "center" }}>{text}</Text>
       {action ? <View style={{ marginTop: 6 }}><Button testID={action.testID} label={action.label} onPress={action.onPress} /></View> : null}
+      {secondary ? <Button testID={secondary.testID} label={secondary.label} variant="ghost" onPress={secondary.onPress} /> : null}
     </View>
   );
 }

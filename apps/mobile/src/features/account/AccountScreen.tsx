@@ -49,6 +49,8 @@ export function AccountScreen() {
           <Card>
             <ListRow testID="account-currency" title="Default currency" meta={cur ? `${cur.symbol.trim()} ${cur.code}` : u.defaultCurrency}
               trailing={<ChevronRight color={c.textMuted} size={18} />} onPress={() => setCurrencyOpen(true)} />
+            <ListRow testID="account-import" title="Import from Splitwise" trailing={<ChevronRight color={c.textMuted} size={18} />}
+              onPress={() => router.push("/import")} />
           </Card>
           <Text variant="micro" color="textMuted">Appearance</Text>
           <Segmented testID="account-theme" value={scheme} onChange={pickScheme}

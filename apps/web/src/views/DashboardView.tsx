@@ -11,6 +11,7 @@ import { BalanceBadge } from "../components/BalanceBadge";
 import { BalanceHero } from "../components/BalanceHero";
 import { DashboardRail } from "../components/DashboardRail";
 import { EmptyState } from "../components/EmptyState";
+import { ImportCard } from "../components/import/ImportCard";
 import { NewGroupDialog } from "../components/NewGroupDialog";
 import { PageHeader } from "../components/PageHeader";
 import { CardSkeleton, ErrorState, ListSkeleton } from "../components/States";
@@ -73,6 +74,7 @@ export function DashboardView() {
   const rows: Row[] = !q.data ? [] : tab === "friends"
     ? q.data.friends.map((f) => ({ id: f.user.id, href: `/friends/${f.user.id}`, name: f.user.name, balances: f.balances, lead: <Avatar user={f.user} /> }))
     : q.data.groups.map((g) => ({ id: g.groupId, href: `/groups/${g.groupId}`, name: g.name, balances: g.balances, lead: <GroupTile type={types.get(g.groupId)} /> }));
+  const brandNew = q.data ? q.data.friends.length === 0 && q.data.groups.length === 0 : false;
   const nothingToSettle = q.data?.totals.every((t) => t.netMinor === "0" && t.iOweMinor === "0" && t.owedToMeMinor === "0") ?? false;
 
   return (
@@ -86,6 +88,7 @@ export function DashboardView() {
       />
       <div className="grid gap-10 lg:grid-cols-[1fr_320px]">
         <div className="min-w-0">
+          {brandNew && <ImportCard className="mb-6" />}
           {q.isPending ? <CardSkeleton className="h-56" /> : q.error ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : <BalanceHero totals={q.data.totals} defaultCurrency={me?.defaultCurrency} />}
           <div className="mb-3 mt-10 flex items-center justify-between">
             <Segmented value={tab} onChange={setTab} testIdPrefix="dashboard-tab" options={[{ value: "friends", label: "Friends" }, { value: "groups", label: "Groups" }]} />
