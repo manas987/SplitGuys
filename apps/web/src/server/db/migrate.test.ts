@@ -26,7 +26,7 @@ test("migrate is idempotent and records applied files", async () => {
   const { rows } = await pool().query(
     "SELECT name FROM schema_migrations ORDER BY name",
   );
-  expect(rows.map((r) => r.name)).toEqual(["0001_init.sql", "0002_password_resets.sql", "0003_rate_limits.sql", "0004_deleted_users.sql", "0005_email_first_auth.sql"]);
+  expect(rows.map((r) => r.name)).toEqual(["0001_init.sql", "0002_password_resets.sql", "0003_rate_limits.sql", "0004_deleted_users.sql", "0005_email_first_auth.sql", "0006_imports.sql", "0007_simplify_off_by_default.sql"]);
 });
 
 test("two concurrent migrators (e.g. overlapping deploys) don't collide: advisory lock", async () => {
@@ -36,8 +36,8 @@ test("two concurrent migrators (e.g. overlapping deploys) don't collide: advisor
   const [a, b] = [mk(), mk()];
   try {
     const [ra, rb] = await Promise.all([migrate(a), migrate(b)]);
-    expect([...ra, ...rb].sort()).toEqual(["0001_init.sql", "0002_password_resets.sql", "0003_rate_limits.sql", "0004_deleted_users.sql", "0005_email_first_auth.sql"]);
-    expect((await a.query("SELECT count(*)::int AS n FROM schema_migrations")).rows[0].n).toBe(5);
+    expect([...ra, ...rb].sort()).toEqual(["0001_init.sql", "0002_password_resets.sql", "0003_rate_limits.sql", "0004_deleted_users.sql", "0005_email_first_auth.sql", "0006_imports.sql", "0007_simplify_off_by_default.sql"]);
+    expect((await a.query("SELECT count(*)::int AS n FROM schema_migrations")).rows[0].n).toBe(7);
   } finally {
     await a.end();
     await b.end();

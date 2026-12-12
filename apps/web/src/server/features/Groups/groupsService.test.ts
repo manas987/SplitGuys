@@ -15,7 +15,7 @@ test("create: creator auto-added, members must be friends, default currency from
   await makeFriends(me, bob);
   expect(await fail(createGroup(pool(), me.id, { name: "X", type: "trip", memberIds: [stranger.id] }))).toBe("NOT_PARTICIPANT_ELIGIBLE");
   const g = await createGroup(pool(), me.id, { name: "Trip", type: "trip", memberIds: [bob.id, me.id] });
-  expect(g).toMatchObject({ name: "Trip", type: "trip", simplifyDebts: true, defaultCurrency: "USD", deletedAt: null });
+  expect(g).toMatchObject({ name: "Trip", type: "trip", simplifyDebts: false, defaultCurrency: "USD", deletedAt: null });
   expect(g.members.map((m) => m.name)).toEqual(["Bob", "Me"]);
   expect(g.myBalances).toEqual([]);
   expect(g.originalDebts).toEqual([]);
@@ -29,6 +29,7 @@ test("detail: balances, original vs simplified debts; stranger → 404", async (
   // a→b→c→… chain: b owes a 100, c owes b 100 → simplified: c owes a 100
   await makeExpense({ by: a, participants: [b], amountMinor: 100n, groupId: g.id });
   await makeExpense({ by: b, participants: [c], amountMinor: 100n, groupId: g.id });
+  await updateGroup(pool(), a.id, g.id, { simplifyDebts: true }); // groups start unsimplified
   const d = await groupDetail(pool(), g.id, a.id);
   expect(d.myBalances).toEqual([{ currencyCode: "USD", amountMinor: "100" }]);
   expect(d.originalDebts).toHaveLength(2);
