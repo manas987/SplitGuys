@@ -1,57 +1,45 @@
-// Dashboard balance hero: default currency as the display line, other currencies in a smaller row,
-// then "you owe" / "you are owed" tiles listing only non-zero amounts.
+// Dashboard balance hero: one row per currency (default first), never summed across currencies.
+// Each row is the net; when both sides are non-zero, a line under it shows the math ("$X you owe − $Y owed to you").
 import type { Balances } from "@repo/validator/responses";
 import { balanceTone } from "../lib/format";
 import { cn } from "../lib/cn";
 import { MoneyText } from "./MoneyText";
 
 type Totals = Balances["totals"];
-const DISPLAY = { owed: "text-owed-display", owe: "text-owe-display", settled: "" };
+const DISPLAY = { owed: "text-owed-display", owe: "text-owe-display", settled: "text-muted" };
 
 export function BalanceHero({ totals, defaultCurrency }: { totals: Totals; defaultCurrency?: string }) {
   const lines = totals
     .filter((t) => t.netMinor !== "0" || t.owedToMeMinor !== "0" || t.iOweMinor !== "0")
     .sort((a, b) => Number(b.currencyCode === defaultCurrency) - Number(a.currencyCode === defaultCurrency));
-  const [first, ...rest] = lines;
+  const multi = lines.length > 1;
   return (
     <section data-testid="balance-hero" className="rounded-xl border border-border bg-surface p-6 md:p-8">
       <p className="micro text-muted">Total balance</p>
-      {!first ? (
+      {lines.length === 0 ? (
         <p className="mt-2 font-display text-[40px] leading-[44px] tracking-[-0.01em]">You&apos;re all settled up.</p>
       ) : (
-        <>
-          <p data-testid={`dashboard-balance-${first.currencyCode}`} data-minor={first.netMinor} className="mt-2 flex flex-wrap items-baseline gap-x-3">
-            <MoneyText minor={first.netMinor} currency={first.currencyCode} abs className={cn("font-display text-[40px] leading-[48px] tracking-[-0.01em] md:text-[48px] md:leading-[56px]", DISPLAY[balanceTone(first.netMinor).tone])} />
-            <span className="text-[15px] text-muted">{balanceTone(first.netMinor).word}</span>
-          </p>
-          {rest.length > 0 && (
-            <ul className="mt-1 flex flex-wrap gap-x-5 gap-y-1">
-              {rest.map((t) => {
-                const { tone, word } = balanceTone(t.netMinor);
-                return (
-                  <li key={t.currencyCode} data-testid={`dashboard-balance-${t.currencyCode}`} data-minor={t.netMinor} className="flex items-baseline gap-2">
-                    <MoneyText minor={t.netMinor} currency={t.currencyCode} abs className={cn("font-display text-[24px] leading-[30px]", DISPLAY[tone])} />
-                    <span className="text-[13px] text-muted">{word}</span>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-          <div className="mt-6 grid grid-cols-2 gap-3">
-            {(["iOweMinor", "owedToMeMinor"] as const).map((k) => {
-              const shown = lines.filter((t) => t[k] !== "0");
-              return (
-                <div key={k} className="rounded-lg bg-bg-subtle px-4 py-3">
-                  <p className="micro text-muted">{k === "iOweMinor" ? "You owe" : "You are owed"}</p>
-                  {shown.length === 0 && <p className="font-display text-[28px] leading-[34px] text-muted">—</p>}
-                  {shown.map((t) => (
-                    <MoneyText key={t.currencyCode} minor={t[k]} currency={t.currencyCode} className={cn("block font-display text-[28px] leading-[34px]", k === "iOweMinor" ? "text-owe-display" : "text-owed-display")} />
-                  ))}
-                </div>
-              );
-            })}
-          </div>
-        </>
+        <ul className="mt-2 divide-y divide-border">
+          {lines.map((t) => {
+            const { tone, word } = balanceTone(t.netMinor);
+            return (
+              <li key={t.currencyCode} className="py-4 first:pt-0 last:pb-0">
+                <p data-testid={`dashboard-balance-${t.currencyCode}`} data-minor={t.netMinor} className="flex flex-wrap items-baseline gap-x-3">
+                  {multi && <span className="micro w-10 text-muted">{t.currencyCode}</span>}
+                  <MoneyText minor={t.netMinor} currency={t.currencyCode} abs className={cn("font-display text-[36px] leading-[44px] tracking-[-0.01em] md:text-[44px] md:leading-[52px]", DISPLAY[tone])} />
+                  <span className="text-[15px] text-muted">{word}</span>
+                </p>
+                {t.iOweMinor !== "0" && t.owedToMeMinor !== "0" && (
+                  <p className={cn("text-[14px] text-muted", multi && "md:pl-[52px]")}>
+                    <MoneyText minor={t.iOweMinor} currency={t.currencyCode} className="font-semibold text-owe" /> you owe
+                    {" − "}
+                    <MoneyText minor={t.owedToMeMinor} currency={t.currencyCode} className="font-semibold text-owed" /> owed to you
+                  </p>
+                )}
+              </li>
+            );
+          })}
+        </ul>
       )}
     </section>
   );

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { activityText, relativeTime } from "../lib/format";
 import { useQueryParams } from "../lib/useQueryParam";
 import { Avatar } from "./Avatar";
-import { BalanceBadge } from "./BalanceBadge";
+import { MoneyText } from "./MoneyText";
 import { Card, SectionLabel } from "./PageHeader";
 import { Skeleton } from "./States";
 import { Button } from "./ui/button";
@@ -30,7 +30,15 @@ export function DashboardRail() {
                 <Avatar user={f.user} size={32} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[14px] font-semibold">{f.user.name}</span>
-                  <BalanceBadge balances={f.balances.filter((b) => BigInt(b.amountMinor) < 0n)} className="justify-start" />
+                  <span className="block text-[13px] font-semibold text-owe">
+                    you owe{" "}
+                    {f.balances.filter((b) => BigInt(b.amountMinor) < 0n).map((b, i) => (
+                      <span key={b.currencyCode} className="whitespace-nowrap">
+                        {i > 0 && " · "}
+                        <MoneyText minor={b.amountMinor} currency={b.currencyCode} abs />
+                      </span>
+                    ))}
+                  </span>
                 </span>
                 <Button size="sm" variant="secondary" onClick={() => set({ settle: "1", friendId: f.user.id })}>Settle</Button>
               </li>

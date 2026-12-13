@@ -14,42 +14,35 @@ import { amountText } from "@/ui/amountFormat";
 
 type Row = { id: string; name: string; balances: Money[]; square?: boolean; testID: string; href: string };
 
+/** One row per currency (never summed); when both sides are non-zero, a caption shows the math. */
 function Hero({ totals }: { totals: Balances["totals"] }) {
   const c = useColors();
-  const open = totals.filter((t) => BigInt(t.netMinor) !== 0n);
-  const [main, ...rest] = open;
-  // Only non-zero tiles, each naming its currency.
-  const tiles = totals.flatMap((t) => ([["you owe", t.iOweMinor, c.oweBg, "owe"], ["you are owed", t.owedToMeMinor, c.owedBg, "owed"]] as const)
-    .filter(([, v]) => BigInt(v) !== 0n).map(([label, v, bg, tone]) => ({ key: `${t.currencyCode}-${tone}`, code: t.currencyCode, label, v, bg, tone })));
+  const open = totals.filter((t) => t.netMinor !== "0" || t.iOweMinor !== "0" || t.owedToMeMinor !== "0");
+  const multi = open.length > 1;
   return (
     <View style={{ gap: 12 }}>
       <Text variant="micro" color="textMuted">Total balance</Text>
-      {main ? (
-        <View>
-          <Text color="textMuted">{BigInt(main.netMinor) > 0n ? "you are owed" : "you owe"}</Text>
-          <Amount testID="home-balance" minor={main.netMinor} currencyCode={main.currencyCode} variant="display" />
-          {rest.map((t) => (
-            <Text key={t.currencyCode} variant="caption" color={BigInt(t.netMinor) > 0n ? "owed" : "owe"}>
-              {BigInt(t.netMinor) > 0n ? "you are owed" : "you owe"} {amountText(t.netMinor, t.currencyCode)}
-            </Text>
-          ))}
-        </View>
+      {open.length ? (
+        open.map((t, i) => {
+          const v = BigInt(t.netMinor);
+          return (
+            <View key={t.currencyCode} testID={`home-total-${t.currencyCode}`}>
+              <Text color="textMuted">{multi ? `${t.currencyCode} · ` : ""}{v > 0n ? "you are owed" : v < 0n ? "you owe" : "settled up"}</Text>
+              <Amount testID={i === 0 ? "home-balance" : undefined} minor={t.netMinor} currencyCode={t.currencyCode} variant="display" />
+              {t.iOweMinor !== "0" && t.owedToMeMinor !== "0" ? (
+                <Text variant="caption" color="textMuted">
+                  {amountText(t.iOweMinor, t.currencyCode)} you owe − {amountText(t.owedToMeMinor, t.currencyCode)} owed to you
+                </Text>
+              ) : null}
+            </View>
+          );
+        })
       ) : (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
           <CircleCheck color={c.settled} size={30} />
           <Text variant="display" color="settled" testID="home-balance">All settled up</Text>
         </View>
       )}
-      {tiles.length ? (
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
-          {tiles.map((t) => (
-            <View key={t.key} testID={`home-total-${t.key}`} style={{ flexGrow: 1, flexBasis: "45%", backgroundColor: t.bg, borderRadius: 16, padding: 14 }}>
-              <Text variant="caption" color="textMuted">{t.label} · {t.code}</Text>
-              <Text variant="title3" color={t.tone}>{amountText(t.v, t.code)}</Text>
-            </View>
-          ))}
-        </View>
-      ) : null}
     </View>
   );
 }

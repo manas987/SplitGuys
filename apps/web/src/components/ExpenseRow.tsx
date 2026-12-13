@@ -63,7 +63,7 @@ export function ExpenseRow({ expense: e, meId, onOpen, groupName }: Props) {
             <MoneyText minor={net} currency={e.currencyCode} abs className="font-semibold text-muted" />
           </>
         ) : !involved || net === 0n ? (
-          <span className="w-14 text-[12px] leading-4 text-muted sm:w-auto sm:text-[13px]">{involved ? "settled" : "not involved"}</span>
+          <span className="w-14 text-[12px] leading-4 text-muted sm:w-auto sm:text-[13px]">{involved ? "no balance" : "not involved"}</span>
         ) : (
           <>
             <span className={cn("micro text-[10px]! tracking-[0.04em]! sm:text-[11px]! sm:tracking-[0.06em]!", net > 0n ? "text-owed" : "text-owe")}>{net > 0n ? "you lent" : "you borrowed"}</span>
