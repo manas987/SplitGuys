@@ -56,3 +56,8 @@ test("signInUi helper works for seed users", async ({ page }) => {
   await signInUi(page, "carol@example.com");
   await expect(page).toHaveURL(/\/dashboard$/);
 });
+
+test("an invite link (/login?email=…) arrives with the email filled in", async ({ page }) => {
+  await page.goto("/login?email=invited%2Bx%40example.com");
+  await expect(page.getByTestId("auth-email")).toHaveValue("invited+x@example.com");
+});

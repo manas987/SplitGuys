@@ -11,9 +11,9 @@ export const SEED_USERS: SeedUser[] = ["alice", "bob", "carol", "dave"];
 export const OUTBOX_DIR = "./.data/outbox-e2e";
 const outboxPath = fileURLToPath(new URL(`../${OUTBOX_DIR}`, import.meta.url));
 
-type Mail = { to: string; text: string; createdAt: string };
+type Mail = { to: string; subject: string; text: string; createdAt: string };
 const outbox = (): Mail[] =>
-  existsSync(outboxPath) ? readdirSync(outboxPath).sort().map((f) => JSON.parse(readFileSync(join(outboxPath, f), "utf8")) as Mail) : [];
+  existsSync(outboxPath) ? readdirSync(outboxPath).filter((f) => f.endsWith(".json")).sort().map((f) => JSON.parse(readFileSync(join(outboxPath, f), "utf8")) as Mail) : [];
 
 /**
  * The sign-in code in the newest mail to `to` sent after `since` (ms). Polls: the server mails after responding.
@@ -27,6 +27,12 @@ export async function codeFor(to: string, since = 0): Promise<string> {
     await new Promise((r) => setTimeout(r, 100));
   }
   throw new Error(`no sign-in code mailed to ${to}`);
+}
+
+/** Every mail sent to `to` so far (polls until at least one arrives). */
+export async function mailsTo(to: string): Promise<Mail[]> {
+  await expect.poll(() => outbox().filter((x) => x.to === to).length).toBeGreaterThan(0);
+  return outbox().filter((x) => x.to === to);
 }
 
 export const authFile = (user: SeedUser) =>

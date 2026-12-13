@@ -2,9 +2,24 @@
 // plus a JSON outbox file per message (MAIL_OUTBOX_DIR, default ./.data/outbox outside production)
 // so dev and e2e can read links. Production with neither: warn once and drop.
 import { randomUUID } from "node:crypto";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, rename, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
+import { after } from "next/server";
 import { env } from "../env";
+
+/**
+ * after() keeps a serverless function alive until the task ends (Vercel kills bare promises).
+ * Outside a request (seed, scripts) after() throws, so the task just runs. Test seam.
+ */
+export const bg: { after: (task: () => Promise<unknown>) => void } = {
+  after: (task) => {
+    try {
+      after(task);
+    } catch {
+      void task();
+    }
+  },
+};
 
 export type Mail = { to: string; subject: string; text: string; html: string };
 
@@ -25,7 +40,9 @@ export async function sendMail(m: Mail, opts: { fetch?: typeof fetch } = {}): Pr
   if (dir) {
     const file = join(resolve(dir), `${Date.now()}-${randomUUID()}.json`);
     await mkdir(resolve(dir), { recursive: true });
-    await writeFile(file, JSON.stringify({ ...m, createdAt: new Date().toISOString() }, null, 2));
+    // Write then rename, so a reader polling the outbox never sees a half-written file.
+    await writeFile(`${file}.part`, JSON.stringify({ ...m, createdAt: new Date().toISOString() }, null, 2));
+    await rename(`${file}.part`, file);
     console.info(`[mail] "${m.subject}" to ${m.to} → ${file}`); // never the body: it carries tokens
   }
   if (resend) {

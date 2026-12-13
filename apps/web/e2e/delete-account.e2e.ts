@@ -16,7 +16,7 @@ async function openDelete(page: import("@playwright/test").Page, email: string, 
 test.describe("fresh user", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
-  test("wrong code keeps you signed in; right code deletes and lands on a calm notice", async ({ page }) => {
+  test("wrong code keeps you signed in; right code deletes and lands on the deleted notice", async ({ page }) => {
     const email = `${uniq("del").replace(/\s/g, "-")}@e2e.test`;
     await page.goto("/login");
     await signInUi(page, email, "Delete Me");

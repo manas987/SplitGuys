@@ -2,6 +2,7 @@ import { beforeEach, expect, test } from "bun:test";
 import { pool } from "../../db/client";
 import type { HttpError } from "../../http/errors";
 import { expenseInput as input, makeExpense, makeFriends, makeGroup, makeUser, resetDb } from "../../test/fixtures";
+import { deleteGroup } from "../Groups/groupsService";
 import { createExpense, listExpenses, updateExpense } from "./expensesService";
 
 beforeEach(resetDb);
@@ -72,4 +73,15 @@ test("list: group (members only), friend (shared), all mine; includes deleted; k
   expect((await listExpenses(pool(), a.id, q({ friendId: b.id }))).items).toHaveLength(5);
   expect(await fail(listExpenses(pool(), a.id, q({ friendId: c.id })))).toBe("NOT_FOUND");
   expect((await listExpenses(pool(), c.id, q())).items.map((e) => e.id)).toEqual([ge.id]);
+});
+
+test("list: a deleted group's expenses leave the all and friend lists; the group's own list keeps them", async () => {
+  const [a, b] = [await makeUser({ name: "A" }), await makeUser({ name: "B" })];
+  const g = await makeGroup(a, [b]);
+  const ge = await createExpense(pool(), a.id, input({ groupId: g.id, payers: [{ userId: a.id, amountMinor: "1000" }], split: { type: "equal", userIds: [a.id, b.id] } }));
+  await makeFriends(a, b);
+  await deleteGroup(pool(), a.id, g.id);
+  expect((await listExpenses(pool(), a.id, q())).items).toHaveLength(0);
+  expect((await listExpenses(pool(), a.id, q({ friendId: b.id }))).items).toHaveLength(0);
+  expect((await listExpenses(pool(), a.id, q({ groupId: g.id }))).items.map((e) => e.id)).toEqual([ge.id]);
 });

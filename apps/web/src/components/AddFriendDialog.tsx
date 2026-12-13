@@ -13,7 +13,7 @@ export function AddFriendDialog({ onClose }: { onClose: () => void }) {
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
   return (
-    <Dialog open onClose={onClose} title="Add a friend" width={400} description="If they aren't on SplitGuys yet, we'll keep a spot for them.">
+    <Dialog open onClose={onClose} title="Add a friend" width={400} description="If they aren't on SplitGuys yet, we'll email them an invite.">
       <form
         className="space-y-4 px-6 pb-6 pt-4"
         onSubmit={(e) => {

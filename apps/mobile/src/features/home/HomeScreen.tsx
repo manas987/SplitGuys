@@ -75,7 +75,8 @@ export function HomeScreen() {
   const onboarding = tab === "friends"
     ? <Empty title="Nothing to split yet" text="Add a friend to start sharing expenses, or bring your groups over from Splitwise." action={{ testID: "home-empty-add-friend", label: "Add your first friend", onPress: () => router.push("/friends/add") }}
         secondary={{ testID: "home-empty-import", label: "Import from Splitwise", onPress: () => router.push("/import") }} />
-    : <Empty title="No groups yet" text="Add a trip or flat to split costs inside it." action={{ testID: "home-empty-new-group", label: "Create a group", onPress: () => router.push("/groups/new") }} />;
+    : <Empty title="No groups yet" text="Add a trip or flat to split costs inside it." action={{ testID: "home-empty-new-group", label: "Create a group", onPress: () => router.push("/groups/new") }}
+        secondary={{ testID: "home-empty-groups-import", label: "Import from Splitwise", onPress: () => router.push("/import") }} />;
 
   return (
     <Screen testID="home-screen" refresh={{ refreshing: q.isRefetching, onRefresh: () => void q.refetch() }}>

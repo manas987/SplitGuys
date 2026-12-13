@@ -45,7 +45,8 @@ export function GroupsScreen() {
           })}
           {!groups.length ? (q.data?.length ? <Empty testID="groups-empty" text="No groups match this filter." /> : (
             <Empty testID="groups-empty" title="No groups yet" text="Start a group to split trips, homes and dinners."
-              action={{ testID: "groups-empty-new", label: "Create a group", onPress: () => router.push("/groups/new") }} />
+              action={{ testID: "groups-empty-new", label: "Create a group", onPress: () => router.push("/groups/new") }}
+              secondary={{ testID: "groups-empty-import", label: "Import from Splitwise", onPress: () => router.push("/import") }} />
           )) : null}
         </Card>
       )}

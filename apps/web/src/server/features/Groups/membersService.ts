@@ -5,6 +5,7 @@ import { conflict, notEligible, notFound } from "../../http/errors";
 import { areFriends, befriend, memberIds, requireMember } from "../shared/access";
 import { logActivity } from "../shared/activity";
 import { loadLedger } from "../shared/ledger";
+import { type Invitee, sendInvites } from "../../mail/invite";
 import { findOrInvite } from "../shared/users";
 import { groupDetail } from "./groupView";
 
@@ -15,14 +16,15 @@ export async function addMember(
   groupId: string,
   input: { userId: string } | { email: string; name?: string },
 ): Promise<GroupDetail> {
-  await withTx(async (c) => {
-    await requireMember(c, groupId, me, true);
+  const invited: Invitee[] = [];
+  const g = await withTx(async (c) => {
+    const g = await requireMember(c, groupId, me, true);
     let userId: string;
     if ("userId" in input) {
       userId = input.userId;
       if (userId !== me && !(await areFriends(c, me, userId))) throw notEligible("You can only add your friends");
     } else {
-      userId = (await findOrInvite(c, input.email, input.name)).id;
+      userId = (await findOrInvite(c, input.email, input.name, invited)).id;
       await befriend(c, me, userId);
     }
     const { rowCount } = await c.query(
@@ -31,7 +33,9 @@ export async function addMember(
     );
     if (!rowCount) throw conflict("ALREADY_MEMBER", "Already a member of this group");
     await logActivity(c, { actorId: me, type: "member_added", groupId, payload: { userId }, visibleTo: await memberIds(c, groupId) });
+    return g;
   });
+  await sendInvites(db, me, invited, g.name);
   return groupDetail(db, groupId, me);
 }
 

@@ -1,10 +1,9 @@
 import type { AuthStart, VerifyCode } from "@repo/validator";
-import { after } from "next/server";
 import { pool } from "../../db/client";
 import { HttpError } from "../../http/errors";
 import { json } from "../../http/json";
 import { type Ctx, clientKey } from "../../http/route";
-import { sendMail } from "../../mail/mail";
+import { bg, sendMail } from "../../mail/mail";
 import { rateLimit, release } from "../../security/rateLimit";
 import { respond } from "../Auth/handlers";
 import * as svc from "./emailAuthService";
@@ -19,8 +18,7 @@ const PER_EMAIL = { limit: 15, windowMs: 3_600_000 };
 // Trade-off: anyone can lock an email out for a day by guessing wrong 10 times (spec §9).
 const FAILS = { limit: 10, windowMs: 24 * 3_600_000 };
 
-/** after() keeps a serverless function alive until the task ends (Vercel kills bare promises). Test seam. */
-export const bg: { after: (task: () => Promise<unknown>) => void } = { after };
+export { bg }; // tests stub it here
 
 const limited = (retryAfterSec: number) =>
   new HttpError(429, "RATE_LIMITED", "Too many attempts", undefined, { "Retry-After": String(retryAfterSec) });

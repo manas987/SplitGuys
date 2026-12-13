@@ -10,6 +10,7 @@ import { type Db, withTx } from "../../db/client";
 import { badRequest, conflict, notEligible } from "../../http/errors";
 import { areFriends, befriend } from "../shared/access";
 import { logActivity } from "../shared/activity";
+import { type Invitee, sendInvites } from "../../mail/invite";
 import { findOrInvite } from "../shared/users";
 import { writeExpense } from "../Expenses/expenseWrite";
 
@@ -58,7 +59,7 @@ export async function previewSplitwise(db: Db, me: string, csv: string): Promise
   };
 }
 
-async function resolve(c: Db, me: string, people: Person[]): Promise<string[]> {
+async function resolve(c: Db, me: string, people: Person[], invited: Invitee[]): Promise<string[]> {
   if (people.filter((p) => p.kind === "me").length !== 1) throw badRequest("Pick which person in the file is you");
   const ids: string[] = [];
   for (const p of people) {
@@ -68,7 +69,7 @@ async function resolve(c: Db, me: string, people: Person[]): Promise<string[]> {
       if (!(await areFriends(c, me, p.userId))) throw notEligible("You can only pick your friends");
       ids.push(p.userId);
     } else {
-      const u = await findOrInvite(c, p.email, p.name);
+      const u = await findOrInvite(c, p.email, p.name, invited);
       if (u.id === me) throw badRequest("Pick which person in the file is you");
       await befriend(c, me, u.id);
       ids.push(u.id);
@@ -89,8 +90,9 @@ export async function importSplitwise(db: Db, me: string, i: z.output<typeof Imp
   for (const r of f.rows) counts.set(r.currencyCode, (counts.get(r.currencyCode) ?? 0) + 1);
   const currency = [...counts].sort((a, b) => b[1] - a[1])[0]![0];
 
+  const invited: Invitee[] = [];
   const groupId = await withTx(async (c) => {
-    const ids = await resolve(c, me, i.people);
+    const ids = await resolve(c, me, i.people, invited);
     const { rows } = await c.query<{ id: string }>(
       "INSERT INTO groups (name, type, default_currency, created_by) VALUES ($1, 'other', $2, $3) RETURNING id",
       [i.groupName, currency, me],
@@ -115,6 +117,7 @@ export async function importSplitwise(db: Db, me: string, i: z.output<typeof Imp
     await logActivity(c, { actorId: me, type: "group_created", groupId: gid, payload: { name: i.groupName }, visibleTo: ids });
     return gid;
   });
+  await sendInvites(db, me, invited, i.groupName);
   const payments = f.rows.filter((r) => r.payment).length;
   return { groupId, expenses: f.rows.length - payments, payments, skipped: f.skipped.length };
 }

@@ -18,11 +18,12 @@ export async function publicUsers(
   return rows;
 }
 
-/** Existing user by email, or a new invited placeholder (name required then, else 400). */
+/** Existing user by email, or a new invited placeholder (name required then, else 400), pushed to `invited` to mail later. */
 export async function findOrInvite(
   db: Db,
   email: string,
   name?: string,
+  invited?: { email: string; name: string }[],
 ): Promise<User> {
   const found = await db.query<User>(
     `SELECT ${USER_COLS} FROM users WHERE email = $1`,
@@ -35,5 +36,6 @@ export async function findOrInvite(
     `INSERT INTO users (email, name, status) VALUES ($1, $2, 'invited') RETURNING ${USER_COLS}`,
     [email, name],
   );
+  invited?.push({ email, name });
   return rows[0]!;
 }

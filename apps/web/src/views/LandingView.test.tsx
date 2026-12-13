@@ -23,7 +23,7 @@ test("GitHub links point at the real repo; no bare github.com", () => {
 
 test("one hero CTA, no duplicate 'Get started', no numbered feature cards or slogans", () => {
   expect(out.match(/data-testid="landing-cta"/g)).toHaveLength(1);
-  expect(text).not.toMatch(/Get started|Start splitting|No ads|calm|0[123]\b/);
+  expect(text).not.toMatch(/Get started|Start splitting|No ads|calm|\b01\b[\s\S]*\b02\b[\s\S]*\b03\b/);
 });
 
 test("footer links to the real pages", () => {

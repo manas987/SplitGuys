@@ -26,8 +26,9 @@ export function authMessage(e: unknown): string | undefined {
 
 export function AuthForm() {
   const router = useRouter();
-  const next = safeNext(useSearchParams().get("next"));
-  const [email, setEmail] = useState("");
+  const params = useSearchParams();
+  const next = safeNext(params.get("next"));
+  const [email, setEmail] = useState(params.get("email") ?? ""); // invite emails link here with the address
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
   const [problem, setProblem] = useState<string>();

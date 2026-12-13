@@ -7,7 +7,7 @@ const DIR = new URL("../../web/.data/outbox/", import.meta.url).pathname;
 /** Code from the newest mail to `to` written at or after `since` (ms); polls up to 15 s. */
 export async function codeFor(to: string, since: number): Promise<string> {
   for (let i = 0; i < 150; i++) {
-    const files = existsSync(DIR) ? readdirSync(DIR).filter((f) => Number(f.split("-")[0]) >= since).sort() : [];
+    const files = existsSync(DIR) ? readdirSync(DIR).filter((f) => f.endsWith(".json") && Number(f.split("-")[0]) >= since).sort() : [];
     for (const f of files.reverse()) {
       const m = JSON.parse(readFileSync(join(DIR, f), "utf8")) as { to: string; text: string };
       const code = m.to === to ? m.text.match(/\b(\d{6})\b/)?.[1] : undefined;

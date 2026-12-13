@@ -18,19 +18,41 @@ export function poolConfig(url: string, max: number): pg.PoolConfig {
   return { connectionString: url, max, idleTimeoutMillis: 10_000, ssl };
 }
 
+/** A socket the server closed while this instance was frozen (Vercel) or idle: the query never ran. */
+const isDead = (e: unknown) =>
+  /Connection terminated|connection error|ECONNRESET|EPIPE/i.test(`${(e as Error)?.message} ${(e as { code?: string })?.code}`);
+
+/** Runs fn again once if it failed on a dead pooled connection (pg drops that client, so the retry gets a fresh one). */
+export const retryDead = <T>(fn: () => Promise<T>): Promise<T> => fn().catch((e) => (isDead(e) ? fn() : Promise.reject(e)));
+
 /** One pool per process, cached on globalThis so Next HMR doesn't leak pools. */
 export function pool(): pg.Pool {
+  if (g.__swPool) return g.__swPool;
   const e = env();
-  return (g.__swPool ??= new pg.Pool(poolConfig(e.DATABASE_URL, e.PG_POOL_MAX)));
+  const p = new pg.Pool(poolConfig(e.DATABASE_URL, e.PG_POOL_MAX));
+  // An idle client dying emits 'error' on the pool; unhandled, that crashes the process.
+  p.on("error", (err) => console.warn("[db] idle client error:", err.message));
+  const query = p.query.bind(p) as (...a: unknown[]) => Promise<unknown>;
+  p.query = ((...a: unknown[]) => retryDead(() => query(...a))) as typeof p.query;
+  return (g.__swPool = p);
 }
 
 /** Runs fn in a transaction. Deferred constraint triggers fire at COMMIT, so their errors reject here. */
 export async function withTx<T>(
   fn: (c: pg.PoolClient) => Promise<T>,
 ): Promise<T> {
-  const c = await pool().connect();
+  // BEGIN on a dead client fails before anything ran: take a fresh client and start again.
+  const c = await retryDead(async () => {
+    const c = await pool().connect();
+    try {
+      await c.query("BEGIN");
+      return c;
+    } catch (e) {
+      c.release(e as Error);
+      throw e;
+    }
+  });
   try {
-    await c.query("BEGIN");
     const result = await fn(c);
     await c.query("COMMIT");
     return result;

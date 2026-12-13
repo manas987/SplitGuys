@@ -39,7 +39,10 @@ export function GroupsView() {
       ) : q.error ? (
         <ErrorState error={q.error} onRetry={() => q.refetch()} />
       ) : empty ? (
-        <EmptyState title="No groups yet" body="Add a trip, flat or couple and split costs inside it." action={<Button data-testid="new-group-button" onClick={() => setOpen(true)} arrow>Start a group</Button>} />
+        <EmptyState title="No groups yet" body="Add a trip, flat or couple and split costs inside it." action={<div className="flex flex-col items-center gap-3">
+          <Button data-testid="new-group-button" onClick={() => setOpen(true)} arrow>Start a group</Button>
+          <Link href="/import" data-testid="groups-empty-import" className="text-[14px] font-semibold underline-offset-4 hover:underline">Or import from Splitwise</Link>
+        </div>} />
       ) : groups.length === 0 ? (
         <p className="rounded-lg border border-border bg-surface px-6 py-10 text-center text-muted">No {filter} groups.</p>
       ) : (

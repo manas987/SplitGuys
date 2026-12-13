@@ -6,6 +6,7 @@ import { badRequest, conflict, notFound } from "../../http/errors";
 import { areFriends, befriend } from "../shared/access";
 import { logActivity } from "../shared/activity";
 import { loadLedger, money } from "../shared/ledger";
+import { type Invitee, sendInvites } from "../../mail/invite";
 import { PUBLIC_COLS, findOrInvite } from "../shared/users";
 
 async function friendUsers(db: Db, me: string, only?: string): Promise<PublicUser[]> {
@@ -30,13 +31,15 @@ export async function listFriends(db: Db, me: string): Promise<Friend[]> {
 }
 
 export async function addFriend(db: Db, me: string, input: { email: string; name?: string }): Promise<Friend> {
+  const invited: Invitee[] = [];
   const user = await withTx(async (c) => {
-    const u = await findOrInvite(c, input.email, input.name);
+    const u = await findOrInvite(c, input.email, input.name, invited);
     if (u.id === me) throw badRequest("You cannot add yourself as a friend");
     if (!(await befriend(c, me, u.id))) throw conflict("ALREADY_FRIENDS", "Already friends");
     await logActivity(c, { actorId: me, type: "friend_added", payload: { userId: u.id, name: u.name }, visibleTo: [u.id] });
     return u;
   });
+  await sendInvites(db, me, invited, null);
   const bal = await balancesWith(db, me);
   const { id, name, email, status } = user;
   return { user: { id, name, email, status }, balances: (bal.get(id) ?? []).map(money) };

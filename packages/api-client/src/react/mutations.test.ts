@@ -29,6 +29,8 @@ const cases: [Name, unknown, string, string, QueryKey[]][] = [
   ["deleteExpense", "e1", "DELETE", "/api/expenses/e1", MONEY],
   ["restoreExpense", "e1", "POST", "/api/expenses/e1/restore", MONEY],
   ["createPayment", pay, "POST", "/api/payments", MONEY],
+  ["previewSplitwise", "csv", "POST", "/api/import/splitwise/preview", []],
+  ["importSplitwise", { csv: "csv", groupName: "G", people: [{ kind: "me" }] }, "POST", "/api/import/splitwise", MONEY],
   ["createComment", { expenseId: "e1", input: { content: "hi" } }, "POST", "/api/expenses/e1/comments", [["expenses"], ["activity"]]],
   ["deleteComment", "c1", "DELETE", "/api/comments/c1", [["expenses"]]],
   ["uploadReceipt", { expenseId: "e1", file }, "POST", "/api/expenses/e1/receipt", [["expenses"]]],
