@@ -85,3 +85,17 @@ test("list: a deleted group's expenses leave the all and friend lists; the group
   expect((await listExpenses(pool(), a.id, q({ friendId: b.id }))).items).toHaveLength(0);
   expect((await listExpenses(pool(), a.id, q({ groupId: g.id }))).items.map((e) => e.id)).toEqual([ge.id]);
 });
+
+test("list: same-day expenses and payments come newest first, across pages too", async () => {
+  const [a, b] = [await makeUser({ name: "A" }), await makeUser({ name: "B" })];
+  await makeFriends(a, b);
+  const made: string[] = [];
+  for (let i = 0; i < 5; i++)
+    made.push((await createExpense(pool(), a.id, input({ description: `E${i}`, date: "2026-12-13", amountMinor: "100", payers: [{ userId: a.id, amountMinor: "100" }], split: { type: "equal", userIds: [a.id, b.id] } }))).id);
+  const newestFirst = [...made].reverse();
+  expect((await listExpenses(pool(), a.id, q())).items.map((e) => e.id)).toEqual(newestFirst);
+  const p1 = await listExpenses(pool(), a.id, q({ limit: 2 }));
+  const p2 = await listExpenses(pool(), a.id, q({ limit: 2, cursor: p1.nextCursor }));
+  const p3 = await listExpenses(pool(), a.id, q({ limit: 2, cursor: p2.nextCursor }));
+  expect([...p1.items, ...p2.items, ...p3.items].map((e) => e.id)).toEqual(newestFirst);
+});

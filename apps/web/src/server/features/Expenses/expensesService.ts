@@ -64,7 +64,7 @@ export async function updateExpense(db: Db, me: string, id: string, i: Input): P
   return getExpense(db, me, id);
 }
 
-/** Page of expenses (deleted included) for a group I'm in, a friend, or everything visible to me. */
+/** Page of expenses (deleted included), newest date first, then newest created for a group I'm in, a friend, or everything visible to me. */
 export async function listExpenses(db: Db, me: string, q: ListQuery): Promise<Page<Expense>> {
   let where: string;
   const vals: unknown[] = [];
@@ -86,13 +86,14 @@ export async function listExpenses(db: Db, me: string, q: ListQuery): Promise<Pa
   if (q.cursor) {
     const c = decodeCursor(q.cursor);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(c.sortKey)) throw badRequest("Invalid cursor");
-    vals.push(c.sortKey, c.id);
-    where += ` AND (e.date, e.id) < ($${vals.length - 1}::date, $${vals.length}::uuid)`;
+    // Same-day rows order by creation time; the cursor row (never hard-deleted) supplies its own position.
+    vals.push(c.id);
+    where += ` AND (e.date, e.created_at, e.id) < (SELECT date, created_at, id FROM expenses WHERE id = $${vals.length}::uuid)`;
   }
   vals.push(q.limit + 1);
   const { rows } = await db.query<{ id: string; date: string }>(
     `SELECT e.id, e.date::text AS date FROM expenses e WHERE ${where}
-     ORDER BY e.date DESC, e.id DESC LIMIT $${vals.length}`,
+     ORDER BY e.date DESC, e.created_at DESC, e.id DESC LIMIT $${vals.length}`,
     vals,
   );
   const page = toPage(rows, q.limit, (r) => r.date);
