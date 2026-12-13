@@ -1,4 +1,4 @@
-// The workhorse row: [date block] [category tile] [title / meta] [you lent / you borrowed].
+// The workhorse row: [date block] [category tile] [title / meta] [you lent / you borrowed / settled (payments)].
 import { formatMoney } from "@repo/core";
 import type { Expense } from "@repo/validator/responses";
 import { dateBlock } from "../lib/format";
@@ -57,7 +57,12 @@ export function ExpenseRow({ expense: e, meId, onOpen, groupName }: Props) {
         </span>
       </span>
       <span className="flex shrink-0 flex-col items-end text-right">
-        {!involved || net === 0n ? (
+        {e.isPayment && involved && net !== 0n ? (
+          <>
+            <span className="micro text-[10px]! tracking-[0.04em]! text-muted sm:text-[11px]! sm:tracking-[0.06em]!">settled</span>
+            <MoneyText minor={net} currency={e.currencyCode} abs className="font-semibold text-muted" />
+          </>
+        ) : !involved || net === 0n ? (
           <span className="w-14 text-[12px] leading-4 text-muted sm:w-auto sm:text-[13px]">{involved ? "settled" : "not involved"}</span>
         ) : (
           <>

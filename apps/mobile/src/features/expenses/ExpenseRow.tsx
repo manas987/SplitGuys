@@ -3,6 +3,7 @@ import { router } from "expo-router";
 import { View } from "react-native";
 import { shortDate } from "@/features/dates";
 import { Amount, ListRow, Text } from "@/ui";
+import { amountText } from "@/ui/amountFormat";
 import { CategoryTile } from "./CategoryTile";
 import { expenseMeta, myNetWords } from "./expenseText";
 
@@ -18,10 +19,12 @@ export function ExpenseRow({ e, me }: { e: Expense; me: string }) {
       onPress={() => router.push(`/expenses/${e.id}`)}
       leading={<View style={{ opacity: e.isPayment ? 0.7 : 1 }}><CategoryTile category={e.category} payment={e.isPayment} /></View>}
       trailing={
-        e.isPayment ? null : (
+        e.isPayment && net.minor === "0" ? null : (
           <View style={{ alignItems: "flex-end" }}>
             <Text variant="caption" color="textMuted">{net.label}</Text>
-            {net.minor !== "0" ? <Amount minor={net.minor} currencyCode={e.currencyCode} variant="caption" /> : null}
+            {net.minor === "0" ? null : e.isPayment
+              ? <Text variant="caption" color="settled">{amountText(net.minor.replace("-", ""), e.currencyCode)}</Text>
+              : <Amount minor={net.minor} currencyCode={e.currencyCode} variant="caption" />}
           </View>
         )
       }

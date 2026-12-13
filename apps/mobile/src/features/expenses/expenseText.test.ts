@@ -19,4 +19,5 @@ test("myNetWords", () => {
   expect(myNetWords({ myNetMinor: "2000", currencyCode: "USD" } as Expense)).toEqual({ label: "you lent", minor: "2000" });
   expect(myNetWords({ myNetMinor: "-500", currencyCode: "USD" } as Expense)).toEqual({ label: "you borrowed", minor: "-500" });
   expect(myNetWords({ myNetMinor: "0", currencyCode: "USD" } as Expense)).toEqual({ label: "not involved", minor: "0" });
+  expect(myNetWords({ myNetMinor: "2000", isPayment: true } as Expense)).toEqual({ label: "settled", minor: "2000" });
 });

@@ -16,7 +16,9 @@ export function expenseMeta(e: Expense, me: string): string {
   return payers.length === 1 ? `${name(payers[0]!.userId)} paid ${amt}` : `${payers.length} people paid ${amt}`;
 }
 
-export function myNetWords(e: Pick<Expense, "myNetMinor">): { label: string; minor: string } {
+/** Payments are a third state: "settled" (shown in grey), never lent/borrowed. */
+export function myNetWords(e: Pick<Expense, "myNetMinor" | "isPayment">): { label: string; minor: string } {
   const v = BigInt(e.myNetMinor);
-  return { label: v > 0n ? "you lent" : v < 0n ? "you borrowed" : "not involved", minor: e.myNetMinor };
+  if (v === 0n) return { label: "not involved", minor: e.myNetMinor };
+  return { label: e.isPayment ? "settled" : v > 0n ? "you lent" : "you borrowed", minor: e.myNetMinor };
 }
