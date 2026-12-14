@@ -11,6 +11,7 @@ import { errorMessage, nonZero } from "@/features/format";
 import { BalanceTrail } from "@/features/shared/BalanceTrail";
 import { Amount, Avatar, Card, Empty, ErrorState, IconButton, ListRow, Loading, Screen, Segmented, Text, useColors } from "@/ui";
 import { amountText } from "@/ui/amountFormat";
+import { OfflineBanner, PendingWrites } from "@/ui/SyncStatus";
 
 type Row = { id: string; name: string; balances: Money[]; square?: boolean; testID: string; href: string };
 
@@ -78,6 +79,8 @@ export function HomeScreen() {
         <Text variant="title3" style={{ flex: 1 }}>Hi, {me.data?.name.split(" ")[0] ?? "there"}</Text>
         <IconButton testID="home-friends" label="Friends" onPress={() => router.push("/friends")}><Users color={c.text} size={20} /></IconButton>
       </View>
+      <OfflineBanner />
+      <PendingWrites />
       {q.isPending ? <Loading /> : q.error ? <ErrorState message={errorMessage(q.error)!} onRetry={q.refetch} /> : (
         <>
           <Hero totals={q.data.totals} />

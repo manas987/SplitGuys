@@ -7,6 +7,7 @@ import { ExpenseRow } from "@/features/expenses/ExpenseRow";
 import { balanceWords, errorMessage, nonZero, userMeta } from "@/features/format";
 import { BalancePill } from "@/features/shared/BalanceTrail";
 import { Avatar, Button, Card, Empty, ErrorState, Header, IconButton, ListRow, Loading, Text, space, toast, useColors, useConfirm } from "@/ui";
+import { OfflineBanner, PendingWrites } from "@/ui/SyncStatus";
 
 export function FriendDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -72,6 +73,8 @@ export function FriendDetailScreen() {
           ))}
         </Card>
       ) : null}
+      <OfflineBanner />
+      <PendingWrites only={{ friendId: id }} />
       <Text variant="micro" color="textMuted" style={{ paddingHorizontal: 4 }}>Shared expenses</Text>
     </View>
   );

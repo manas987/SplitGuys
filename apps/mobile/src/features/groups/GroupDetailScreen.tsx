@@ -7,6 +7,7 @@ import { ExpenseRow } from "@/features/expenses/ExpenseRow";
 import { balanceWords, errorMessage, groupByMonth, nonZero } from "@/features/format";
 import { BalancePill } from "@/features/shared/BalanceTrail";
 import { AvatarStack, Button, Empty, ErrorState, Loading, Segmented, Text, radius, space, useColors } from "@/ui";
+import { OfflineBanner, PendingWrites } from "@/ui/SyncStatus";
 import { CoverButtons, GroupCover, useCoverColor } from "./GroupCover";
 import { GroupBalances } from "./GroupBalances";
 
@@ -42,6 +43,8 @@ export function GroupDetailScreen() {
             onPress={() => router.push({ pathname: "/settle", params: { groupId: id } })} /></View>
           <View style={{ flex: 1 }}><Button testID="group-add-expense" label="Add expense" onPress={addExpense} /></View>
         </View>
+        <OfflineBanner />
+        <PendingWrites only={{ groupId: id }} />
         <Segmented testID="group-seg" value={tab} onChange={setTab} options={[{ value: "expenses", label: "Expenses" }, { value: "balances", label: "Balances" }]} />
         {tab === "balances" ? <GroupBalances group={group} me={me} /> : null}
       </>)}

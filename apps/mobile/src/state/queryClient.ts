@@ -1,5 +1,17 @@
-import { QueryClient } from "@tanstack/react-query";
+// Offline-first (see api-client offline.ts): the cache and queued writes persist in AsyncStorage.
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import NetInfo from "@react-native-community/netinfo";
+import { persistOptions, queryDefaults } from "@repo/api-client/react";
+import { onlineManager, QueryClient } from "@tanstack/react-query";
+import { randomUUID } from "expo-crypto";
 
-export const queryClient = new QueryClient({
-  defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
-});
+// Hermes has no crypto.randomUUID; queued creates need it for their client-chosen ids.
+const g = globalThis as { crypto?: { randomUUID?: () => string } };
+g.crypto ??= {};
+g.crypto.randomUUID ??= randomUUID;
+
+// React Native has no online/offline events: NetInfo drives React Query's pause/resume.
+onlineManager.setEventListener((setOnline) => NetInfo.addEventListener((s) => setOnline(s.isConnected !== false)));
+
+export const queryClient = new QueryClient({ defaultOptions: queryDefaults });
+export const persist = persistOptions(AsyncStorage);

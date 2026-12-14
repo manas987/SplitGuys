@@ -2,8 +2,8 @@ import { InterTight_500Medium } from "@expo-google-fonts/inter-tight/500Medium";
 import { Lora_400Regular_Italic } from "@expo-google-fonts/lora/400Regular_Italic";
 import { Inter_400Regular } from "@expo-google-fonts/inter/400Regular";
 import { Inter_600SemiBold } from "@expo-google-fonts/inter/600SemiBold";
-import { ApiProvider } from "@repo/api-client/react";
-import { QueryClientProvider } from "@tanstack/react-query";
+import { ApiProvider, onRestored, registerQueue, useLiveSync, useMe } from "@repo/api-client/react";
+import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -11,7 +11,7 @@ import { StatusBar } from "expo-status-bar";
 import { type ReactNode, useEffect, useMemo } from "react";
 import { makeApi } from "@/state/api";
 import { AuthProvider, useAuth } from "@/state/AuthProvider";
-import { queryClient } from "@/state/queryClient";
+import { persist, queryClient } from "@/state/queryClient";
 import { ToastHost } from "@/ui/Toast";
 import { useColors } from "@/ui/theme";
 
@@ -46,26 +46,37 @@ function RootStack() {
           <Stack.Screen name="(auth)" />
         </Stack.Protected>
       </Stack>
+      {status === "signedIn" ? <LiveSync /> : null}
       <ToastHost />
     </>
   );
 }
 
+/** One live-sync socket while signed in: other people's changes show up without pulling to refresh. */
+function LiveSync() {
+  useLiveSync(useMe().data?.id);
+  return null;
+}
+
 // onUnauthorized (expired token) → signOut → Stack.Protected routes to (auth)/login.
 function Api({ children }: { children: ReactNode }) {
   const { signOut } = useAuth();
-  const api = useMemo(() => makeApi(() => void signOut()), [signOut]);
+  const api = useMemo(() => {
+    const a = makeApi(() => void signOut());
+    registerQueue(queryClient, a); // queued writes restored from storage run through this api
+    return a;
+  }, [signOut]);
   return <ApiProvider api={api}>{children}</ApiProvider>;
 }
 
 export default function RootLayout() {
   return (
-    <QueryClientProvider client={queryClient}>
+    <PersistQueryClientProvider client={queryClient} persistOptions={persist} onSuccess={() => onRestored(queryClient)}>
       <AuthProvider>
         <Api>
           <RootStack />
         </Api>
       </AuthProvider>
-    </QueryClientProvider>
+    </PersistQueryClientProvider>
   );
 }

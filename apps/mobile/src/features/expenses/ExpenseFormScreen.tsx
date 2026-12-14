@@ -62,9 +62,13 @@ export function ExpenseFormScreen({ initial, expense }: { initial: With; expense
 
   const save = () => {
     if (!built.ok) return;
-    const done = (e: Expense) => {
+    const done = (e: Expense | null) => {
       allowLeave();
       setLeaving(true);
+      if (!e) { // offline: queued on this device
+        toast(receipt ? "Saved offline. Attach the receipt once you're back online." : "Saved offline. It syncs when you're back online.");
+        return router.back();
+      }
       toast(expense ? "Changes saved" : `"${e.description}" added`);
       if (receipt) upload.mutate({ expenseId: e.id, file: receipt }, { onSettled: () => router.back() });
       else router.back();

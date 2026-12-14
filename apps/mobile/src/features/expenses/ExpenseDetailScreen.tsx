@@ -34,7 +34,7 @@ export function ExpenseDetailScreen() {
   const live = !e.deletedAt;
   const remove = () => ask({
     title: "Delete this expense?", message: "Balances update for everyone. You can restore it from Activity.", confirmLabel: "Delete",
-    onConfirm: () => del.mutate(id, { onSuccess: () => { toast("Expense deleted", { label: "Undo", onPress: () => restore.mutate(id) }); router.back(); } }),
+    onConfirm: () => del.mutate(id, { onSuccess: (r) => { toast(r === null ? "Delete saved offline" : "Expense deleted", r === null ? undefined : { label: "Undo", onPress: () => restore.mutate(id) }); router.back(); } }),
   });
 
   return (
