@@ -29,7 +29,7 @@ test("token: null without a key", () => {
   expect(realtimeToken("u1")).toBeNull();
 });
 
-test("notify: one batch POST after the response, deduped channels, basic auth", async () => {
+test("notify: one batch POST after the response, deduped channels, as the identified 'server' client", async () => {
   process.env.ABLY_API_KEY = KEY;
   const tasks: Promise<unknown>[] = [];
   bg.after = (t) => void tasks.push(t());
@@ -40,7 +40,10 @@ test("notify: one batch POST after the response, deduped channels, basic auth", 
   expect(calls).toHaveLength(1);
   const [url, init] = calls[0]!;
   expect(url).toBe("https://rest.ably.io/messages");
-  expect((init.headers as Record<string, string>).authorization).toBe(`Basic ${btoa(KEY)}`);
+  const [h, c] = (init.headers as Record<string, string>).authorization!.replace("Bearer ", "").split(".");
+  expect(part(h!).kid).toBe("app1.key1");
+  expect(part(c!)["x-ably-clientId"]).toBe("server");
+  expect(JSON.parse(part(c!)["x-ably-capability"])).toEqual({ "user:*": ["publish"] });
   expect(JSON.parse(init.body as string)).toEqual({ channels: ["user:a", "user:b"], messages: { name: "changed" } });
 });
 
