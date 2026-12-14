@@ -82,7 +82,10 @@ const config: ExpoConfig = {
   orientation: "portrait",
   scheme: "splitguys",
   userInterfaceStyle: "automatic",
+  // Same split-circle mark as the web logo (apps/web/src/components/Logo.tsx).
+  icon: "./assets/icon.png",
   android: {
+    adaptiveIcon: { foregroundImage: "./assets/adaptive-icon.png", backgroundColor: "#F7F5F0" },
     package: "dev.splitguys.app",
     // Google Play: bump on EVERY upload (Play rejects a reused versionCode). See docs/play-store.md.
     versionCode: 1,
