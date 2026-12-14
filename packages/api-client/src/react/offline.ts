@@ -21,7 +21,7 @@ export const queryDefaults: DefaultOptions = {
   queries: {
     staleTime: Infinity, // fresh until something says otherwise: a live-sync ping, app start, or reconnect
     gcTime: WEEK,
-    refetchOnWindowFocus: false,
+    refetchOnWindowFocus: "always", // safety net when a ping is missed or realtime is off (web tab focus; no-op on RN)
     refetchOnReconnect: "always",
     networkMode: "offlineFirst",
     retry: (n, e) => n < 1 && !(isApiError(e) && e.status < 500),
