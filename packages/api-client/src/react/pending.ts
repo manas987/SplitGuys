@@ -10,11 +10,12 @@ export type PendingExpense = Expense & { pendingKey: number; failed?: string };
 
 const str = (n: bigint) => String(n);
 
-/** null for anything that isn't a pending/failed expense or payment create. */
+/** An unconfirmed add or edit as the row the server will return; null for anything else (see pendingDelete). */
 export function pendingExpense(m: Mutation<any, any, any, any>, meId: string, users: PublicUser[] = []): PendingExpense | null {
   const name = m.options.mutationKey?.[0];
-  const v = m.state.variables;
-  if ((name !== "createExpense" && name !== "createPayment") || !v?.id) return null;
+  const edit = name === "updateExpense";
+  const v = edit ? { ...m.state.variables?.input, id: m.state.variables?.expenseId } : m.state.variables;
+  if ((name !== "createExpense" && name !== "createPayment" && !edit) || !v?.id) return null;
   const payment = name === "createPayment";
   const i = payment ? PaymentInput.safeParse(v) : ExpenseInput.safeParse(v);
   if (!i.success) return null;
@@ -46,16 +47,41 @@ export function pendingExpense(m: Mutation<any, any, any, any>, meId: string, us
   };
 }
 
-/** Pending adds for a list (group, friend, or all), newest first. Names come from me + my friends. */
-export function usePendingExpenses(only: { groupId?: string; friendId?: string } = {}): PendingExpense[] {
+type Change = { kind: "add" | "edit"; e: PendingExpense } | { kind: "delete"; id: string; pendingKey: number; failed?: string };
+
+const failure = (m: Mutation<any, any, any, any>) =>
+  m.state.status === "error" ? (m.state.error instanceof Error ? m.state.error.message : "Couldn't save") : undefined;
+
+/**
+ * A list with my unconfirmed writes applied in place: adds inserted (newest date first, above same-day rows),
+ * edits shown with their new values, deletes shown as deleted. Each such row carries pendingKey (+ failed).
+ */
+export function useWithPending(saved: Expense[], only: { groupId?: string; friendId?: string } = {}): (Expense | PendingExpense)[] {
   const me = useMe().data;
   const friends = useFriends().data ?? [];
-  const all = useMutationState({
+  const changes = useMutationState({
     filters: { predicate: (m) => m.state.status === "pending" || m.state.status === "error" },
-    select: (m) => (me ? pendingExpense(m, me.id, [me, ...friends.map((f) => f.user)]) : null),
-  });
-  return all
-    .filter((e): e is PendingExpense => !!e)
-    .filter((e) => (!only.groupId || e.groupId === only.groupId) && (!only.friendId || e.shares.some((s) => s.userId === only.friendId)))
-    .reverse();
+    select: (m): Change | null => {
+      if (!me) return null;
+      if (m.options.mutationKey?.[0] === "deleteExpense")
+        return { kind: "delete", id: m.state.variables as string, pendingKey: m.mutationId, failed: failure(m) };
+      const e = pendingExpense(m, me.id, [me, ...friends.map((f) => f.user)]);
+      return e && { kind: m.options.mutationKey?.[0] === "updateExpense" ? "edit" : "add", e };
+    },
+  }).filter((c): c is Change => !!c);
+  const byId = new Map(saved.map((e) => [e.id, e]));
+  const over = new Map<string, Expense | PendingExpense>();
+  const adds: PendingExpense[] = [];
+  for (const c of changes) {
+    if (c.kind === "delete") {
+      const old = over.get(c.id) ?? byId.get(c.id);
+      if (old) over.set(c.id, { ...old, deletedAt: old.updatedAt, pendingKey: c.pendingKey, ...(c.failed && { failed: c.failed }) });
+    } else if (c.kind === "edit") {
+      const old = byId.get(c.e.id);
+      if (old) over.set(c.e.id, { ...c.e, users: old.users, commentsCount: old.commentsCount, receipt: old.receipt, createdBy: old.createdBy, createdAt: old.createdAt });
+    } else if (!byId.has(c.e.id) && (!only.groupId || c.e.groupId === only.groupId) && (!only.friendId || c.e.shares.some((s) => s.userId === only.friendId))) {
+      adds.push(c.e);
+    }
+  }
+  return [...adds.reverse(), ...saved.map((e) => over.get(e.id) ?? e)].sort((a, b) => b.date.localeCompare(a.date));
 }

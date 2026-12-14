@@ -1,5 +1,6 @@
 // Single payer (native select, default me) or multiple payers with a running "left" footer.
 // Switching to multiple hands the full amount to the current payer, so the form never goes blank.
+import { amountTyped } from "../lib/format";
 import { formatMoney } from "@repo/core";
 import type { PublicUser } from "@repo/validator/responses";
 import { Check } from "lucide-react";
@@ -46,7 +47,9 @@ export function PayerPicker({ form, members, meId, onChange }: Props) {
                   placeholder="0.00"
                   aria-label={`${m.name} paid`}
                   value={form.payerAmounts[m.id] ?? ""}
-                  onChange={(e) => onChange({ ...form, payerAmounts: { ...form.payerAmounts, [m.id]: e.target.value } })}
+                  onChange={(e) => onChange({ ...form, payerAmounts: { ...form.payerAmounts, [m.id]: amountTyped(e.target.value) } })}
+                  spellCheck={false}
+                  autoComplete="off"
                   className="h-10 w-24 rounded-md bg-bg-subtle px-3 text-right tabular-nums outline-none focus:bg-surface focus:ring-2 focus:ring-accent sm:w-28"
                 />
               </li>

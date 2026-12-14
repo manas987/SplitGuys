@@ -74,11 +74,12 @@ export function ExpenseFormScreen({ initial, expense }: { initial: With; expense
       if (receipt) upload.mutate({ expenseId: e.id, file: receipt }, { onSettled: () => router.back() });
       else router.back();
     };
-    if (!expense && !receipt) { // instant: leave now, the "Saving…" row stands in until the server confirms
-      create.fire(built.body);
+    if (!receipt) { // instant: leave now; the row shows "Saving" until the server confirms
+      if (expense) update.fire({ expenseId: expense.id, input: built.body });
+      else create.fire(built.body);
       allowLeave();
       setLeaving(true);
-      toast(onlineManager.isOnline() ? `"${built.body.description}" added` : "Saved offline. It syncs when you're back online.");
+      toast(!onlineManager.isOnline() ? "Saved offline. It syncs when you're back online." : expense ? "Changes saved" : `"${built.body.description}" added`);
       return router.back();
     }
     if (expense) update.mutate({ expenseId: expense.id, input: built.body }, { onSuccess: done });

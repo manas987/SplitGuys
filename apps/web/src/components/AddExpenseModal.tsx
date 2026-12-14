@@ -37,9 +37,10 @@ export function AddExpenseModal({ onClose, groupId, friendId, editId }: Props) {
 
   async function save(input: ExpenseInputBody, receipt: File | null) {
     setError(null);
-    if (!editing && !receipt) { // instant: closes now, the "Saving…" row stands in until the server confirms
-      create.fire(input);
-      toast(onlineManager.isOnline() ? `Added “${input.description}”` : "Saved offline. It syncs when you're back online.");
+    if (!receipt) { // instant: closes now; the row shows "Saving" until the server confirms
+      if (editing) update.fire({ expenseId: editId!, input });
+      else create.fire(input);
+      toast(!onlineManager.isOnline() ? "Saved offline. It syncs when you're back online." : editing ? "Changes saved" : `Added “${input.description}”`);
       return onClose();
     }
     try {

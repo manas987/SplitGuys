@@ -25,3 +25,9 @@ test("a pending payment is a payment row; non-create writes are ignored", () => 
   expect(p).toMatchObject({ isPayment: true, description: "Payment", myNetMinor: "500" });
   expect(pendingExpense(pending("deleteExpense", ID), A)).toBeNull();
 });
+
+test("a pending edit is built under the edited expense's id", () => {
+  const m = pending("updateExpense", { expenseId: ID, input: { groupId: null, description: "new", currencyCode: "INR", amountMinor: "600", date: "2026-12-14",
+    payers: [{ userId: A, amountMinor: "600" }], split: { type: "equal", userIds: [A, B] } } });
+  expect(pendingExpense(m, A)).toMatchObject({ id: ID, description: "new", myNetMinor: "300" });
+});

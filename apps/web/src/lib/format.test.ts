@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   activityEffect, activityText, avatarTint, balanceTone, dayLabel, initials, monthLabel, relativeTime, safeNext, sortBalances,
+  amountTyped,
 } from "./format";
 
 test("balanceTone: sign → tone + words", () => {
@@ -87,4 +88,10 @@ test("activityText names the added member and quotes the comment", () => {
   expect(activityText({ type: "member_added", actor, payload: { userId: "me" } }, "me", "Goa Trip", names)).toBe("Alice added you to Goa Trip");
   expect(activityText({ type: "comment_created", actor, payload: { description: "Hotel", content: "Great place!" } }, "me"))
     .toBe("Alice commented on “Hotel”: “Great place!”");
+});
+
+test("amount boxes keep only digits and one dot", () => {
+  expect(amountTyped("jj")).toBe("");
+  expect(amountTyped("1,2a3.4.5")).toBe("123.45");
+  expect(amountTyped(".5")).toBe(".5");
 });

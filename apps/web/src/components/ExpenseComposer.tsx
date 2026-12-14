@@ -6,7 +6,7 @@ import type { Friend, Group, PublicUser, User } from "@repo/validator/responses"
 import { Calendar, ChevronDown, StickyNote } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { dateChipLabel, suggestCategory } from "../lib/composer";
-import { todayIso } from "../lib/format";
+import { amountTyped, todayIso } from "../lib/format";
 import { buildExpense, type SplitForm } from "../lib/splitForm";
 import { CategoryTile } from "./CategoryTile";
 import { ComposerContext } from "./ComposerContext";
@@ -121,10 +121,12 @@ export function ExpenseComposer(p: Props) {
               data-testid="expense-amount"
               inputMode="decimal"
               value={form.amount}
-              onChange={(e) => set("amount", e.target.value.replace(/,/g, ""))}
+              onChange={(e) => set("amount", amountTyped(e.target.value))}
               placeholder="0.00"
+              spellCheck={false}
+              autoComplete="off"
               aria-label="Amount"
-              className="min-w-0 flex-1 bg-transparent font-display text-[40px] leading-[44px] tracking-[-0.01em] tabular-nums outline-none placeholder:text-muted"
+              className="min-w-0 flex-1 bg-transparent font-display text-[40px] leading-[44px] tracking-[-0.01em] tabular-nums outline-none placeholder:text-muted focus:placeholder:text-transparent"
             />
           </div>
         </div>

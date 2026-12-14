@@ -1,5 +1,5 @@
 import type { Expense } from "@repo/api-client";
-import { dismissWrite, type PendingExpense, usePendingExpenses } from "@repo/api-client/react";
+import { dismissWrite, type PendingExpense } from "@repo/api-client/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { ActivityIndicator, View } from "react-native";
@@ -10,13 +10,6 @@ import { CategoryTile } from "./CategoryTile";
 import { expenseMeta, myNetWords } from "./expenseText";
 
 export { categoryLabel } from "./CategoryTile";
-
-/** Saved expenses plus adds the server hasn't confirmed yet, newest date first (pending above same-day rows). */
-export function useWithPending(saved: Expense[], only: { groupId?: string; friendId?: string }): Expense[] {
-  const pending = usePendingExpenses(only);
-  const ids = new Set(saved.map((e) => e.id));
-  return [...pending.filter((e) => !ids.has(e.id)), ...saved].sort((a, b) => b.date.localeCompare(a.date));
-}
 
 export function ExpenseRow({ e, me }: { e: Expense; me: string }) {
   const net = myNetWords(e);

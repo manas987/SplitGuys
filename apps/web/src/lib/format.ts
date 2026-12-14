@@ -131,3 +131,9 @@ export function activityText(a: ActivityLike, meId: string, groupName?: string, 
     case "friend_removed": return `${who} removed a friend`;
   }
 }
+
+/** What an amount box keeps while typing: digits and one ".", commas dropped ("1,2a3.4.5" → "123.45"). */
+export const amountTyped = (v: string) => {
+  const [int, ...rest] = v.replace(/[^\d.]/g, "").split(".");
+  return rest.length ? `${int}.${rest.join("")}` : int!;
+};
