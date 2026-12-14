@@ -1,6 +1,6 @@
 "use client";
 // ?settle=1&groupId|friendId[&from&to&currency&amount] → record a payment.
-import { isApiError } from "@repo/api-client";
+import { onlineManager } from "@tanstack/react-query";
 import { useBalances, useCreatePayment, useMe } from "@repo/api-client/react";
 import { parseMoney, toDecimalString } from "@repo/core";
 import type { PublicUser } from "@repo/validator/responses";
@@ -15,7 +15,6 @@ import { MoneyText } from "./MoneyText";
 import { EmptyState } from "./EmptyState";
 import { Skeleton } from "./States";
 import { Button } from "./ui/button";
-import { FormError } from "./ui/field";
 import { Dialog } from "./ui/dialog";
 
 type Option = { from: string; to: string; currency: string; amountMinor: string; groupId: string | null };
@@ -37,7 +36,6 @@ export function SettleUpModal({ onClose, groupId, friendId, preset }: Props) {
   const [picked, setPicked] = useState(0);
   const [amount, setAmount] = useState<string | null>(null);
   const [date, setDate] = useState(todayIso());
-  const [error, setError] = useState<string | null>(null);
 
   const users = new Map<string, PublicUser>();
   group.data?.members.forEach((u) => users.set(u.id, u));
@@ -76,16 +74,11 @@ export function SettleUpModal({ onClose, groupId, friendId, preset }: Props) {
     minor = null;
   }
 
-  async function save() {
+  function save() {
     if (!opt || !minor || minor <= 0n) return;
-    setError(null);
-    try {
-      const saved = await pay.mutateAsync({ groupId: opt.groupId, fromUserId: opt.from, toUserId: opt.to, amountMinor: String(minor), currencyCode: opt.currency, date });
-      toast(saved ? `Payment recorded · ${name(opt.from)} → ${name(opt.to)}` : "Payment saved offline. It syncs when you're back online.");
-      onClose();
-    } catch (e) {
-      setError(isApiError(e) ? e.message : "Couldn't reach the server. Try again.");
-    }
+    pay.fire({ groupId: opt.groupId, fromUserId: opt.from, toUserId: opt.to, amountMinor: String(minor), currencyCode: opt.currency, date });
+    toast(onlineManager.isOnline() ? `Payment recorded · ${name(opt.from)} → ${name(opt.to)}` : "Payment saved offline. It syncs when you're back online.");
+    onClose();
   }
 
   return (
@@ -130,10 +123,9 @@ export function SettleUpModal({ onClose, groupId, friendId, preset }: Props) {
               Date <input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} className="bg-transparent outline-none" />
             </label>
           </div>
-          <FormError>{error}</FormError>
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={onClose}>Cancel</Button>
-            <Button data-testid="settle-save" arrow disabled={!minor || minor <= 0n} loading={pay.isPending} onClick={save}>Record payment</Button>
+            <Button data-testid="settle-save" arrow disabled={!minor || minor <= 0n} onClick={save}>Record payment</Button>
           </div>
         </div>
       )}

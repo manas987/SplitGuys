@@ -1,7 +1,7 @@
 import type { Debt } from "@repo/api-client";
 import { queries, useApi, useCreatePayment, useMe } from "@repo/api-client/react";
 import { toDecimalString } from "@repo/core";
-import { useQuery } from "@tanstack/react-query";
+import { onlineManager, useQuery } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import ArrowRight from "lucide-react-native/icons/arrow-right";
 import Calendar from "lucide-react-native/icons/calendar";
@@ -42,7 +42,7 @@ export function SettleScreen() {
   return (
     <Screen testID="settle-screen"
       footer={<Button testID="settle-save" label="Record payment" disabled={!built?.ok} loading={pay.isPending}
-        onPress={() => built?.ok && pay.mutate(built.body, { onSuccess: (r) => { toast(r ? "Payment recorded" : "Payment saved offline. It syncs when you're back online."); router.back(); } })} />}>
+        onPress={() => { if (!built?.ok) return; pay.fire(built.body); toast(onlineManager.isOnline() ? "Payment recorded" : "Payment saved offline. It syncs when you're back online."); router.back(); }} />}>
       <Header close title="Settle up" testID="settle-close" />
       {loading ? <Loading /> : (
         <>

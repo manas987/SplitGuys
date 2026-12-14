@@ -63,13 +63,14 @@ export function registerQueue(qc: QueryClient, api: Api): void {
 }
 
 /**
- * Runs a queueable write outside any component. Offline: queued (paused, persisted) and resolves null
- * at once, so the form can close; it syncs by itself later. Online: resolves with the server response.
+ * Runs a queueable write outside any component. Not waiting (always when offline): resolves null at once
+ * so the form can close; the write shows in the pending list until the server confirms (or as failed).
+ * Waiting: resolves with the server response.
  */
-export function send<N extends Queued>(qc: QueryClient, name: N, vars: Vars<N>): Promise<Data<N> | null> {
+export function send<N extends Queued>(qc: QueryClient, name: N, vars: Vars<N>, wait = onlineManager.isOnline()): Promise<Data<N> | null> {
   const run = new MutationObserver(qc, { mutationKey: [name] }).mutate(withId(name, vars) as never) as Promise<Data<N>>;
-  if (onlineManager.isOnline()) return run;
-  run.catch(() => {}); // a failed replay just leaves the list; the refetch after it shows the truth
+  if (wait) return run;
+  run.catch(() => {}); // a rejected write stays in the pending list as failed
   return Promise.resolve(null);
 }
 
@@ -84,7 +85,9 @@ function useQueued<N extends Queued>(name: N) {
     onlineManager.isOnline() ? m.mutateAsync(withId(name, v)) : send(qc, name, v);
   const mutate = (v: Vars<N>, o: Callbacks<Data<N>> = {}) =>
     void mutateAsync(v).then((r) => o.onSuccess?.(r), (e: Error) => o.onError?.(e)).finally(() => o.onSettled?.());
-  return { ...m, mutate, mutateAsync };
+  /** Fire and forget: the UI moves on at once and the pending list shows it until the server confirms. */
+  const fire = (v: Vars<N>) => void send(qc, name, v, false);
+  return { ...m, mutate, mutateAsync, fire };
 }
 
 export const useCreateExpense = () => useQueued("createExpense");
@@ -101,6 +104,7 @@ export type PendingWrite = {
   currencyCode?: string;
   groupId?: string | null;
   userIds: string[];
+  failed?: string; // the server rejected it: shown until dismissed
 };
 
 const people = (b: ExpenseInputBody) => [
@@ -115,6 +119,12 @@ export function pendingWrite(m: Mutation<any, any, any, any>): PendingWrite | nu
   const v = m.state.variables;
   const key = m.mutationId;
   if (!isQueued(name) || v === undefined) return null;
+  const w = describe(name, v, key);
+  const e = m.state.error;
+  return m.state.status === "error" ? { ...w, failed: e instanceof Error ? e.message : "Couldn't save" } : w;
+}
+
+function describe(name: Queued, v: any, key: number): PendingWrite {
   switch (name) {
     case "createExpense": return { key, kind: "expense", ...money(v) };
     case "updateExpense": return { key, kind: "edit", ...money(v.input) };
@@ -129,10 +139,16 @@ export function pendingWrite(m: Mutation<any, any, any, any>): PendingWrite | nu
 
 /** Queued writes not yet confirmed by the server, optionally only those touching a group or a friend. */
 export function usePendingWrites(only: { groupId?: string; friendId?: string } = {}): PendingWrite[] {
-  const all = useMutationState({ filters: { status: "pending" }, select: pendingWrite });
+  const all = useMutationState({ filters: { predicate: (m) => m.state.status === "pending" || m.state.status === "error" }, select: pendingWrite });
   return all.filter((w): w is PendingWrite =>
     !!w && (!only.groupId || w.groupId === only.groupId) && (!only.friendId || w.userIds.includes(only.friendId)));
 }
+
+/** Drops a failed write from the pending list. */
+export const dismissWrite = (qc: QueryClient, key: number) => {
+  const m = qc.getMutationCache().getAll().find((x) => x.mutationId === key);
+  if (m) qc.getMutationCache().remove(m);
+};
 
 type Storage = Parameters<typeof createAsyncStoragePersister>[0]["storage"];
 

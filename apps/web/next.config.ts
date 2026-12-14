@@ -7,7 +7,8 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
-  "connect-src 'self'",
+  // Live sync (Ably): primary realtime.ably.net, fallbacks + connectivity checks on ably-realtime.com.
+  "connect-src 'self' https://*.ably.net wss://*.ably.net https://*.ably-realtime.com wss://*.ably-realtime.com",
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",

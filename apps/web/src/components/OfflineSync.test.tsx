@@ -21,3 +21,11 @@ test("pending writes: one row per queued write with its amount; nothing when the
   expect(out).toContain("₹1,200.00");
   expect(out).toContain("Comment: hi");
 });
+
+test("pending writes online read 'Saving…'; a rejected one says why", () => {
+  const out = text(html(<PendingWritesView online onDismiss={() => {}} writes={[
+    { key: 1, kind: "expense", description: "Dinner", userIds: [], failed: "Not in group" },
+  ]} />));
+  expect(out).toContain("Saving…");
+  expect(out).toContain("Not in group");
+});

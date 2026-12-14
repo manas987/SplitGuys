@@ -1,4 +1,5 @@
 import type { Expense } from "@repo/api-client";
+import { onlineManager } from "@tanstack/react-query";
 import { useCreateExpense, useUpdateExpense, useUploadReceipt } from "@repo/api-client/react";
 import { getCurrency } from "@repo/core";
 import { Image } from "expo-image";
@@ -73,6 +74,13 @@ export function ExpenseFormScreen({ initial, expense }: { initial: With; expense
       if (receipt) upload.mutate({ expenseId: e.id, file: receipt }, { onSettled: () => router.back() });
       else router.back();
     };
+    if (!expense && !receipt) { // instant: leave now, the "Saving…" row stands in until the server confirms
+      create.fire(built.body);
+      allowLeave();
+      setLeaving(true);
+      toast(onlineManager.isOnline() ? `"${built.body.description}" added` : "Saved offline. It syncs when you're back online.");
+      return router.back();
+    }
     if (expense) update.mutate({ expenseId: expense.id, input: built.body }, { onSuccess: done });
     else create.mutate(built.body, { onSuccess: done });
   };

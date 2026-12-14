@@ -59,3 +59,19 @@ test("only paused queueable writes and successful queries are persisted", () => 
   expect(d.shouldDehydrateMutation!(m("addFriend", true))).toBe(false);
   expect(d.shouldDehydrateQuery!({ state: { status: "error" } } as never)).toBe(false);
 });
+
+test("online, don't wait: resolves null at once, stays listed until the server answers; a rejected write stays listed as failed", async () => {
+  let answer!: (r: Response) => void;
+  const f = fakeFetch(() => new Promise<Response>((r) => (answer = r)));
+  const qc = new QueryClient({ defaultOptions: queryDefaults });
+  registerQueue(qc, createApi({ baseUrl: "", fetch: f.fetch }));
+  expect(await send(qc, "createExpense", exp, false)).toBeNull();
+  const [m] = qc.getMutationCache().getAll();
+  expect(m!.state.status).toBe("pending");
+  expect(pendingWrite(m!)).toMatchObject({ description: "Dinner" });
+  await new Promise((r) => setTimeout(r, 0));
+  answer(json(422, { error: { code: "VALIDATION", message: "Nope" } }));
+  await new Promise((r) => setTimeout(r, 10));
+  expect(m!.state.status).toBe("error");
+  expect(pendingWrite(m!)).toMatchObject({ description: "Dinner", failed: "Nope" });
+});

@@ -1,5 +1,6 @@
 "use client";
 // ?add=1[&groupId|&friendId] → new expense; ?edit=<id> → edit. Loads context, then mounts the composer.
+import { onlineManager } from "@tanstack/react-query";
 import { isApiError } from "@repo/api-client";
 import {
   useCreateExpense, useFriends, useGroups, useMe, useUpdateExpense, useUploadReceipt,
@@ -36,6 +37,11 @@ export function AddExpenseModal({ onClose, groupId, friendId, editId }: Props) {
 
   async function save(input: ExpenseInputBody, receipt: File | null) {
     setError(null);
+    if (!editing && !receipt) { // instant: closes now, the "Saving…" row stands in until the server confirms
+      create.fire(input);
+      toast(onlineManager.isOnline() ? `Added “${input.description}”` : "Saved offline. It syncs when you're back online.");
+      return onClose();
+    }
     try {
       const saved = editing ? await update.mutateAsync({ expenseId: editId!, input }) : await create.mutateAsync(input);
       if (!saved) { // offline: queued on this device
