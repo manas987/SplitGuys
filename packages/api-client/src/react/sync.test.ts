@@ -26,7 +26,7 @@ test("pings and reconnects refetch, debounced into one call per burst; the first
   const qc = new QueryClient();
   let n = 0;
   qc.invalidateQueries = (async () => void n++) as never;
-  const stop = startLiveSync(createApi({ baseUrl: "", fetch: f.fetch }), qc, "u1", FakeAbly as never);
+  const stop = startLiveSync(createApi({ baseUrl: "", fetch: f.fetch }), qc, "u1", ((o: never) => new FakeAbly(o)) as never);
   const a = FakeAbly.last;
   await wait(0);
   expect(a.token).toBe("jwt");
@@ -45,7 +45,7 @@ test("pings and reconnects refetch, debounced into one call per burst; the first
 
 test("no Ably key on the server (503) → auth error marked 403 so Ably stops retrying", async () => {
   const f = fakeFetch(() => json(503, { error: { code: "REALTIME_OFF", message: "off" } }));
-  startLiveSync(createApi({ baseUrl: "", fetch: f.fetch }), new QueryClient(), "u1", FakeAbly as never)();
+  startLiveSync(createApi({ baseUrl: "", fetch: f.fetch }), new QueryClient(), "u1", ((o: never) => new FakeAbly(o)) as never)();
   await wait(0);
   expect(FakeAbly.last.token).toMatchObject({ statusCode: 403 });
 });

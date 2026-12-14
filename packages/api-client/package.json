@@ -15,11 +15,11 @@
     "test": "bun test src"
   },
   "dependencies": {
+    "@ably/pubsub-device": "^3.4.0",
     "@repo/core": "workspace:*",
     "@repo/validator": "workspace:*",
     "@tanstack/query-async-storage-persister": "^5",
-    "@tanstack/react-query-persist-client": "^5",
-    "ably": "^2.30.0"
+    "@tanstack/react-query-persist-client": "^5"
   },
   "peerDependencies": {
     "@tanstack/react-query": "*",

@@ -2,20 +2,20 @@
 // something I can see changes; we then refetch. Pings carry no data, so a missed one only costs freshness.
 import { channelFor, REALTIME_EVENT } from "@repo/core";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
-import { Realtime } from "ably";
+import { createClient } from "@ably/pubsub-device";
 import { useEffect } from "react";
 import type { Api } from "../endpoints.ts";
 import { isApiError } from "../errors.ts";
 import { useApi } from "./ApiProvider.tsx";
 
 /** Connects, refetches on pings and on every re-connect (catches up on anything missed). Returns stop(). */
-export function startLiveSync(api: Api, qc: QueryClient, myId: string, R: typeof Realtime = Realtime): () => void {
+export function startLiveSync(api: Api, qc: QueryClient, myId: string, connect: typeof createClient = createClient): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const refresh = () => {
     clearTimeout(timer);
     timer = setTimeout(() => void qc.invalidateQueries(), 300); // one refetch per burst (imports, my own write + its ping)
   };
-  const ably = new R({
+  const ably = connect({
     authCallback: (_, cb) =>
       api.realtime.token().then(
         (r) => cb(null, r.token),
