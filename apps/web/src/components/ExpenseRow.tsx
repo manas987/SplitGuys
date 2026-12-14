@@ -2,11 +2,13 @@
 import { formatMoney } from "@repo/core";
 import type { Expense } from "@repo/validator/responses";
 import { dateBlock } from "../lib/format";
+import { Loader2 } from "lucide-react";
 import { cn } from "../lib/cn";
 import { CategoryTile } from "./CategoryTile";
 import { MoneyText } from "./MoneyText";
 
-type Props = { expense: Expense; meId: string; onOpen?: (id: string) => void; groupName?: string };
+/** `saving`: not on the server yet (spinner). `failed`: the server rejected it (reason shown; click dismisses). */
+type Props = { expense: Expense; meId: string; onOpen?: (id: string) => void; groupName?: string; saving?: boolean; failed?: string };
 
 /** [who paid, amount], rendered as one run ("Alice paid $90.00"). */
 function meta(e: Expense, meId: string): [string, string] {
@@ -22,7 +24,7 @@ function meta(e: Expense, meId: string): [string, string] {
   return [`${payers[0] ? name(payers[0].userId) : "Someone"} paid`, total];
 }
 
-export function ExpenseRow({ expense: e, meId, onOpen, groupName }: Props) {
+export function ExpenseRow({ expense: e, meId, onOpen, groupName, saving, failed }: Props) {
   const { month, day } = dateBlock(e.date);
   const [who, total] = meta(e, meId);
   const net = BigInt(e.myNetMinor);
@@ -33,6 +35,8 @@ export function ExpenseRow({ expense: e, meId, onOpen, groupName }: Props) {
       type="button"
       data-testid={`expense-row-${e.description}`}
       data-deleted={deleted ? "true" : undefined}
+      data-saving={saving || failed ? "true" : undefined}
+      title={failed ? `Couldn't save: ${failed}. Click to dismiss.` : undefined}
       onClick={onOpen && (() => onOpen(e.id))}
       className={cn(
         "flex w-full items-center gap-2.5 px-4 py-[14px] sm:gap-3 text-left transition-colors duration-150 hover:bg-bg-subtle",
@@ -70,6 +74,12 @@ export function ExpenseRow({ expense: e, meId, onOpen, groupName }: Props) {
             <MoneyText minor={net} currency={e.currencyCode} abs className={cn("font-semibold", net > 0n ? "text-owed" : "text-owe")} />
           </>
         )}
+        {saving && (
+          <span className="mt-0.5 flex items-center gap-1 text-[11px] text-muted">
+            <Loader2 aria-hidden className="size-3 animate-spin" /> Saving
+          </span>
+        )}
+        {failed && <span className="mt-0.5 text-[11px] text-owe">Couldn&apos;t save</span>}
       </span>
     </button>
   );

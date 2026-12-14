@@ -35,5 +35,7 @@ export function PendingWritesView({ writes, online = false, onDismiss }: Props) 
 
 export function PendingWrites({ only }: { only?: { groupId?: string; friendId?: string } }) {
   const qc = useQueryClient();
-  return <PendingWritesView writes={usePendingWrites(only)} online={useOnline()} onDismiss={(k) => dismissWrite(qc, k)} />;
+  // Adds show in place in the lists; this only lists the rest (edits, deletes, comments).
+  const writes = usePendingWrites(only).filter((w) => w.kind !== "expense" && w.kind !== "payment");
+  return <PendingWritesView writes={writes} online={useOnline()} onDismiss={(k) => dismissWrite(qc, k)} />;
 }

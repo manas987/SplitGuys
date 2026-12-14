@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, RefreshControl, SectionList, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ExpenseRow } from "@/features/expenses/ExpenseRow";
+import { ExpenseRow, useWithPending } from "@/features/expenses/ExpenseRow";
 import { balanceWords, errorMessage, groupByMonth, nonZero } from "@/features/format";
 import { BalancePill } from "@/features/shared/BalanceTrail";
 import { AvatarStack, Button, Empty, ErrorState, Loading, Segmented, Text, radius, space, useColors } from "@/ui";
@@ -21,7 +21,7 @@ export function GroupDetailScreen() {
   const [tab, setTab] = useState<"expenses" | "balances">("expenses");
   const group = g.data;
   const cover = useCoverColor(group?.type);
-  const items = ex.data?.pages.flatMap((p) => p.items) ?? [];
+  const items = useWithPending(ex.data?.pages.flatMap((p) => p.items) ?? [], { groupId: id });
   const mine = group ? nonZero(group.myBalances) : [];
   const addExpense = () => router.push({ pathname: "/expenses/new", params: { groupId: id } });
 

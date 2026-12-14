@@ -71,3 +71,9 @@ test("an expense I'm in but owe nothing on (e.g. paid my own share) reads 'no ba
   expect(text(own)).toContain("no balance");
   expect(text(own)).not.toContain("settled");
 });
+
+test("a row not on the server yet looks normal plus a 'Saving' mark; a rejected one says so", () => {
+  expect(text(html(<ExpenseRow expense={expense()} meId="u1" saving />))).toContain("Saving");
+  expect(text(html(<ExpenseRow expense={expense()} meId="u1" failed="Nope" />))).toMatch(/Couldn.*t save/);
+  expect(text(html(<ExpenseRow expense={expense()} meId="u1" />))).not.toContain("Saving");
+});

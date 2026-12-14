@@ -1,0 +1,27 @@
+import { expect, test } from "bun:test";
+import { MutationObserver, onlineManager, QueryClient } from "@tanstack/react-query";
+import { pendingExpense } from "./pending.ts";
+
+const A = "11111111-1111-4111-8111-111111111111", B = "22222222-2222-4222-8222-222222222222", ID = "33333333-3333-4333-8333-333333333333";
+const pending = (key: string, vars: unknown) => {
+  const qc = new QueryClient();
+  onlineManager.setOnline(false); // stays paused = pending
+  void new MutationObserver(qc, { mutationKey: [key], mutationFn: async () => ({}) }).mutate(vars as never).catch(() => {});
+  onlineManager.setOnline(true);
+  return qc.getMutationCache().getAll()[0]!;
+};
+
+test("a pending expense looks like the server's row: same shares and my net", () => {
+  const m = pending("createExpense", { id: ID, groupId: null, description: "jj", currencyCode: "INR", amountMinor: "800", date: "2026-12-14",
+    payers: [{ userId: A, amountMinor: "800" }], split: { type: "equal", userIds: [A, B] } });
+  const e = pendingExpense(m, A, [{ id: B, name: "Ben" } as never])!;
+  expect(e).toMatchObject({ id: ID, description: "jj", amountMinor: "800", myNetMinor: "400", isPayment: false, deletedAt: null });
+  expect(e.shares).toEqual([{ userId: A, paidMinor: "800", owedMinor: "400" }, { userId: B, paidMinor: "0", owedMinor: "400" }]);
+  expect(e.users.map((u) => u.name)).toEqual(["Ben"]);
+});
+
+test("a pending payment is a payment row; non-create writes are ignored", () => {
+  const p = pendingExpense(pending("createPayment", { id: ID, groupId: null, fromUserId: A, toUserId: B, amountMinor: "500", currencyCode: "INR", date: "2026-12-14" }), A)!;
+  expect(p).toMatchObject({ isPayment: true, description: "Payment", myNetMinor: "500" });
+  expect(pendingExpense(pending("deleteExpense", ID), A)).toBeNull();
+});

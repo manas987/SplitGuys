@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import UserMinus from "lucide-react-native/icons/user-minus";
 import { ActivityIndicator, FlatList, RefreshControl, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { ExpenseRow } from "@/features/expenses/ExpenseRow";
+import { ExpenseRow, useWithPending } from "@/features/expenses/ExpenseRow";
 import { balanceWords, errorMessage, nonZero, userMeta } from "@/features/format";
 import { BalancePill } from "@/features/shared/BalanceTrail";
 import { Avatar, Button, Card, Empty, ErrorState, Header, IconButton, ListRow, Loading, Text, space, toast, useColors, useConfirm } from "@/ui";
@@ -15,6 +15,7 @@ export function FriendDetailScreen() {
   const me = useMe().data?.id ?? "";
   const f = useFriend(id);
   const ex = useExpenses({ friendId: id });
+  const items = useWithPending(ex.data?.pages.flatMap((p) => p.items) ?? [], { friendId: id });
   const remove = useRemoveFriend();
   const [confirm, ask] = useConfirm();
   const user = f.data?.user;
@@ -41,7 +42,6 @@ export function FriendDetailScreen() {
   }
   const { balances, groups } = f.data;
   const nz = nonZero(balances);
-  const items = ex.data?.pages.flatMap((p) => p.items) ?? [];
 
   const head = (
     <View style={{ paddingHorizontal: space.xl - 4, paddingBottom: space.sm, gap: space.lg }}>
