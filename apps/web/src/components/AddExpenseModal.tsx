@@ -38,6 +38,10 @@ export function AddExpenseModal({ onClose, groupId, friendId, editId }: Props) {
     setError(null);
     try {
       const saved = editing ? await update.mutateAsync({ expenseId: editId!, input }) : await create.mutateAsync(input);
+      if (!saved) { // offline: queued on this device
+        toast(receipt ? "Saved offline. Attach the receipt once you're back online." : "Saved offline. It syncs when you're back online.");
+        return onClose();
+      }
       if (receipt) await upload.mutateAsync({ expenseId: saved.id, file: receipt });
       toast(editing ? "Changes saved" : `Added “${saved.description}”`);
       onClose();

@@ -113,6 +113,10 @@ export function createApi(opts: ClientOptions) {
       list: (query: PageParams = {}, signal?: AbortSignal) =>
         r<Page<Activity>>("GET", "/activity", { query: query as Q, signal }),
     },
+    realtime: {
+      /** Ably JWT for my own channel. 503 REALTIME_OFF when the server has no Ably key. */
+      token: () => r<{ token: string }>("GET", "/realtime/token"),
+    },
     health: () => r<Health>("GET", "/health"),
   };
 }

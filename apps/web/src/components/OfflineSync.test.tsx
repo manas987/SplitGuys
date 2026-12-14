@@ -1,0 +1,23 @@
+import { expect, test } from "bun:test";
+import { renderToStaticMarkup as html } from "react-dom/server";
+import { OfflineBannerView } from "./OfflineBanner";
+import { PendingWritesView } from "./PendingWrites";
+
+const text = (s: string) => s.replace(/<[^>]+>/g, "");
+
+test("offline banner shows only when offline", () => {
+  expect(html(<OfflineBannerView online />)).toBe("");
+  expect(text(html(<OfflineBannerView online={false} />))).toContain("You&#x27;re offline");
+});
+
+test("pending writes: one row per queued write with its amount; nothing when the queue is empty", () => {
+  expect(html(<PendingWritesView writes={[]} />)).toBe("");
+  const out = text(html(<PendingWritesView writes={[
+    { key: 1, kind: "expense", description: "Dinner", amountMinor: "120000", currencyCode: "INR", groupId: null, userIds: [] },
+    { key: 2, kind: "comment", description: "Comment: hi", userIds: [] },
+  ]} />));
+  expect(out).toContain("Waiting to sync");
+  expect(out).toContain("Dinner");
+  expect(out).toContain("₹1,200.00");
+  expect(out).toContain("Comment: hi");
+});

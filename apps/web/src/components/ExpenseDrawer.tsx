@@ -5,7 +5,7 @@ import type { Expense } from "@repo/validator/responses";
 import Link from "next/link";
 import { Pencil, RotateCcw, Trash2 } from "lucide-react";
 import { longDate } from "../lib/format";
-import { toastUndo } from "../lib/toast";
+import { toast, toastUndo } from "../lib/toast";
 import { useExpenseMaybe } from "../lib/queries";
 import { Avatar } from "./Avatar";
 import { CategoryTile, categoryLabel } from "./CategoryTile";
@@ -98,7 +98,7 @@ export function ExpenseDrawer({ expenseId, onClose, onEdit }: Props) {
                 <Pencil className="size-3.5" /> Edit
               </Button>
             )}
-            <Button variant="danger" size="sm" data-testid="expense-delete" loading={del.isPending} onClick={() => del.mutate(e.id, { onSuccess: () => toastUndo("Expense deleted", () => restore.mutate(e.id)) })}>
+            <Button variant="danger" size="sm" data-testid="expense-delete" loading={del.isPending} onClick={() => del.mutate(e.id, { onSuccess: (r) => (r === null ? toast("Delete saved offline") : toastUndo("Expense deleted", () => restore.mutate(e.id))) })}>
               <Trash2 className="size-3.5" /> Delete
             </Button>
           </div>

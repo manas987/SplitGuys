@@ -20,6 +20,8 @@ export const EnvSchema = z.object({
   MAIL_FROM: z.string().optional(),
   /** Unset in production = no outbox files; otherwise defaults to ./.data/outbox (see mail/mail.ts). */
   MAIL_OUTBOX_DIR: z.string().optional(),
+  /** Ably root key (appId.keyId:secret). Unset = no live pings; everything else works. */
+  ABLY_API_KEY: z.string().optional(),
   TRUST_PROXY: z
     .enum(["true", "false"])
     .default("false")

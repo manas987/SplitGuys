@@ -10,9 +10,21 @@
     "./react": "./src/react/index.ts",
     "./*": "./src/*.ts"
   },
-  "scripts": { "check-types": "tsc --noEmit", "test": "bun test src" },
-  "dependencies": { "@repo/core": "workspace:*", "@repo/validator": "workspace:*" },
-  "peerDependencies": { "@tanstack/react-query": "*", "react": "*" },
+  "scripts": {
+    "check-types": "tsc --noEmit",
+    "test": "bun test src"
+  },
+  "dependencies": {
+    "@repo/core": "workspace:*",
+    "@repo/validator": "workspace:*",
+    "@tanstack/query-async-storage-persister": "^5",
+    "@tanstack/react-query-persist-client": "^5",
+    "ably": "^2.30.0"
+  },
+  "peerDependencies": {
+    "@tanstack/react-query": "*",
+    "react": "*"
+  },
   "devDependencies": {
     "@tanstack/react-query": "^5.107.1",
     "@types/bun": "latest",

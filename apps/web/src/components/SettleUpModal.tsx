@@ -80,8 +80,8 @@ export function SettleUpModal({ onClose, groupId, friendId, preset }: Props) {
     if (!opt || !minor || minor <= 0n) return;
     setError(null);
     try {
-      await pay.mutateAsync({ groupId: opt.groupId, fromUserId: opt.from, toUserId: opt.to, amountMinor: String(minor), currencyCode: opt.currency, date });
-      toast(`Payment recorded · ${name(opt.from)} → ${name(opt.to)}`);
+      const saved = await pay.mutateAsync({ groupId: opt.groupId, fromUserId: opt.from, toUserId: opt.to, amountMinor: String(minor), currencyCode: opt.currency, date });
+      toast(saved ? `Payment recorded · ${name(opt.from)} → ${name(opt.to)}` : "Payment saved offline. It syncs when you're back online.");
       onClose();
     } catch (e) {
       setError(isApiError(e) ? e.message : "Couldn't reach the server. Try again.");

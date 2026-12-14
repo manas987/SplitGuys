@@ -9,6 +9,7 @@ import { useQueryParams } from "../lib/useQueryParam";
 import { EmptyState } from "./EmptyState";
 import { ExpenseRow } from "./ExpenseRow";
 import { InfiniteSentinel } from "./InfiniteSentinel";
+import { PendingWrites } from "./PendingWrites";
 import { ErrorState, ListSkeleton } from "./States";
 
 export function groupByMonth(items: Expense[]): [string, Expense[]][] {
@@ -21,7 +22,17 @@ export function groupByMonth(items: Expense[]): [string, Expense[]][] {
 }
 
 /** `showGroup` appends "· Group name" to each row's meta (lists that span groups). */
-export function ExpenseList({ filter, empty, showGroup }: { filter?: ExpenseFilter; empty?: ReactNode; showGroup?: boolean }) {
+/** Queued offline writes for the same filter sit on top until they sync. */
+export function ExpenseList(props: { filter?: ExpenseFilter; empty?: ReactNode; showGroup?: boolean }) {
+  return (
+    <>
+      <PendingWrites only={props.filter} />
+      <Expenses {...props} />
+    </>
+  );
+}
+
+function Expenses({ filter, empty, showGroup }: { filter?: ExpenseFilter; empty?: ReactNode; showGroup?: boolean }) {
   const q = useExpenses(filter);
   const me = useMe().data;
   const groupNames = new Map((useGroups().data ?? []).map((g) => [g.id, g.name]));

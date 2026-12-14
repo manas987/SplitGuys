@@ -77,7 +77,7 @@ export const mutations = {
   deleteReceipt: def((api, expenseId: string) => api.receipts.remove(expenseId), invalidate(keys.expenses())),
 };
 
-type Mutations = typeof mutations;
+export type Mutations = typeof mutations;
 type Vars<N extends keyof Mutations> = Mutations[N] extends Def<infer V, any> ? V : never;
 type Data<N extends keyof Mutations> = Mutations[N] extends Def<any, infer R> ? R : never;
 
@@ -95,6 +95,7 @@ function useNamed<N extends keyof Mutations>(name: N) {
   return useMutation(mutationOptions(name, useApi(), useQueryClient()));
 }
 
+// The money writes (useCreateExpense, …) are queueable offline: see offline.ts.
 export const useAuthStart = () => useNamed("authStart");
 export const useVerifyCode = () => useNamed("verifyCode");
 export const useLogout = () => useNamed("logout");
@@ -108,14 +109,9 @@ export const useDeleteGroup = () => useNamed("deleteGroup");
 export const useRestoreGroup = () => useNamed("restoreGroup");
 export const useAddMember = () => useNamed("addMember");
 export const useRemoveMember = () => useNamed("removeMember");
-export const useCreateExpense = () => useNamed("createExpense");
-export const useUpdateExpense = () => useNamed("updateExpense");
-export const useDeleteExpense = () => useNamed("deleteExpense");
 export const useRestoreExpense = () => useNamed("restoreExpense");
-export const useCreatePayment = () => useNamed("createPayment");
 export const usePreviewSplitwise = () => useNamed("previewSplitwise");
 export const useImportSplitwise = () => useNamed("importSplitwise");
-export const useCreateComment = () => useNamed("createComment");
 export const useDeleteComment = () => useNamed("deleteComment");
 export const useUploadReceipt = () => useNamed("uploadReceipt");
 export const useDeleteReceipt = () => useNamed("deleteReceipt");

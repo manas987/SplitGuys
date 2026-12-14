@@ -3,8 +3,9 @@ import { MutationObserver, QueryClient, type QueryKey } from "@tanstack/react-qu
 import { createApi } from "../endpoints.ts";
 import { fakeFetch, json } from "../testUtils.ts";
 import {
-  mutations, mutationOptions, useCreateExpense, useAuthStart, useDeleteAccount, useLogout, useUpdateGroup, useVerifyCode,
+  mutations, mutationOptions, useAuthStart, useDeleteAccount, useLogout, useUpdateGroup, useVerifyCode,
 } from "./mutations.ts";
+import { useCreateExpense } from "./offline.ts";
 
 // spec §6: expense/payment → expenses, balances, groups (prefix covers ['groups', id]), friends, activity
 const MONEY = [["expenses"], ["balances"], ["groups"], ["friends"], ["activity"]];

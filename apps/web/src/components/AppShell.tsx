@@ -2,7 +2,9 @@
 // Desktop sidebar ≥lg, icon rail md, floating pill nav <md; overlays live here so every app page gets them.
 import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
+import { useLiveSync, useMe } from "@repo/api-client/react";
 import { MobileNav } from "./MobileNav";
+import { OfflineBanner } from "./OfflineBanner";
 import { SIDEBAR_COOKIE } from "./nav";
 import { Overlays } from "./Overlays";
 import { Sidebar } from "./Sidebar";
@@ -45,6 +47,12 @@ function useSidebar(initial: boolean) {
   return [collapsed, toggle] as const;
 }
 
+/** One live-sync socket per signed-in tab: other people's changes show up without a refresh. */
+function LiveSync() {
+  useLiveSync(useMe().data?.id);
+  return null;
+}
+
 function Chrome({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
   const openAdd = useOpenAdd();
   return (
@@ -53,6 +61,7 @@ function Chrome({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => v
       <MobileNav onAdd={openAdd} />
       <Overlays />
       <Toaster />
+      <LiveSync />
     </>
   );
 }
@@ -66,6 +75,7 @@ export function AppShell({ children, collapsed: initial = false }: { children: R
         <Chrome collapsed={collapsed} onToggle={toggle} />
       </Suspense>
       <main className="mx-auto w-full max-w-[1200px] px-5 pb-32 pt-6 md:px-8 md:pb-16 md:pt-10">
+        <OfflineBanner />
         <Suspense fallback={<ListSkeleton rows={5} />}>{children}</Suspense>
       </main>
     </div>

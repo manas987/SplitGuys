@@ -3,6 +3,7 @@ import { type Db, withTx } from "../../db/client";
 import { notFound } from "../../http/errors";
 import { logExpenseActivity, requireVisible, requireWritable } from "../Expenses/expenseWrite";
 import { iso } from "../Expenses/expenseView";
+import { alreadyCreated } from "../shared/idempotent";
 
 const SELECT = `SELECT c.id, c.expense_id AS "expenseId", c.kind, c.content, ${iso("c.created_at")} AS "createdAt",
   CASE WHEN u.id IS NULL THEN NULL ELSE json_build_object('id', u.id, 'name', u.name, 'email', u.email, 'status', u.status) END AS user
@@ -18,12 +19,13 @@ export async function listComments(db: Db, me: string, expenseId: string): Promi
   return rows;
 }
 
-export async function createComment(db: Db, me: string, expenseId: string, content: string): Promise<Comment> {
+export async function createComment(db: Db, me: string, expenseId: string, content: string, clientId?: string): Promise<Comment> {
   await requireWritable(db, expenseId, me);
-  const id = await withTx(async (c) => {
+  const id = (await alreadyCreated(db, "comments", clientId, me)) ? clientId! : await withTx(async (c) => {
     const { rows } = await c.query<{ id: string }>(
-      "INSERT INTO comments (expense_id, user_id, kind, content) VALUES ($1, $2, 'user', $3) RETURNING id",
-      [expenseId, me, content],
+      `INSERT INTO comments (id, expense_id, user_id, kind, content)
+       VALUES (COALESCE($4::uuid, gen_random_uuid()), $1, $2, 'user', $3) RETURNING id`,
+      [expenseId, me, content, clientId ?? null],
     );
     await logExpenseActivity(c, me, "comment_created", expenseId, [], { content });
     return rows[0]!.id;

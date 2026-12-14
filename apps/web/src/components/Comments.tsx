@@ -17,7 +17,7 @@ export function Comments({ expenseId, meId }: { expenseId: string; meId: string 
   const submit = () => {
     const content = text.trim();
     if (!content) return;
-    create.mutate({ expenseId, input: { content } }, { onSuccess: () => (setText(""), toast("Comment posted")) });
+    create.mutate({ expenseId, input: { content } }, { onSuccess: (c) => (setText(""), toast(c ? "Comment posted" : "Comment saved offline")) });
   };
 
   return (

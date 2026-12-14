@@ -6,6 +6,7 @@ import { type Db, withTx } from "../../db/client";
 import { badRequest, notFound } from "../../http/errors";
 import { decodeCursor, toPage } from "../../http/pagination";
 import { areFriends, requireMember, visibleTo } from "../shared/access";
+import { alreadyCreated } from "../shared/idempotent";
 import { loadExpenses } from "./expenseView";
 import { type ExpenseData, checkEligibility, logExpenseActivity, requireVisible, requireWritable, writeExpense } from "./expenseWrite";
 
@@ -35,6 +36,7 @@ export async function getExpense(db: Db, me: string, id: string): Promise<Expens
 }
 
 export async function createExpense(db: Db, me: string, i: Input): Promise<Expense> {
+  if (await alreadyCreated(db, "expenses", i.id, me)) return getExpense(db, me, i.id!);
   const id = await withTx(async (c) => {
     const d = await prepare(c, me, i);
     const id = await writeExpense(c, me, d);

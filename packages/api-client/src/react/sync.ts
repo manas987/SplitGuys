@@ -1,0 +1,39 @@
+// Live sync: one WebSocket per signed-in device (Ably). The server pings `user:<me>` whenever
+// something I can see changes; we then refetch. Pings carry no data, so a missed one only costs freshness.
+import { channelFor, REALTIME_EVENT } from "@repo/core";
+import { type QueryClient, useQueryClient } from "@tanstack/react-query";
+import { Realtime } from "ably";
+import { useEffect } from "react";
+import type { Api } from "../endpoints.ts";
+import { isApiError } from "../errors.ts";
+import { useApi } from "./ApiProvider.tsx";
+
+/** Connects, refetches on pings and on every re-connect (catches up on anything missed). Returns stop(). */
+export function startLiveSync(api: Api, qc: QueryClient, myId: string, R: typeof Realtime = Realtime): () => void {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const refresh = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => void qc.invalidateQueries(), 300); // one refetch per burst (imports, my own write + its ping)
+  };
+  const ably = new R({
+    authCallback: (_, cb) =>
+      api.realtime.token().then(
+        (r) => cb(null, r.token),
+        // 403 tells Ably to give up (no key on the server, or signed out); anything else it retries.
+        (e) => cb({ statusCode: isApiError(e) && e.status !== 429 && (e.status < 500 || e.status === 503) ? 403 : 500, code: 40170, message: String(e) } as never, null),
+      ),
+  });
+  void ably.channels.get(channelFor(myId)).subscribe(REALTIME_EVENT, refresh);
+  let first = true; // app start already refetched (onRestored)
+  ably.connection.on("connected", () => (first ? (first = false) : refresh()));
+  return () => {
+    clearTimeout(timer);
+    ably.close();
+  };
+}
+
+export function useLiveSync(myId: string | undefined): void {
+  const api = useApi();
+  const qc = useQueryClient();
+  useEffect(() => (myId ? startLiveSync(api, qc, myId) : undefined), [api, qc, myId]);
+}

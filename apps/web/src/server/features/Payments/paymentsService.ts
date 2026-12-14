@@ -4,6 +4,7 @@ import type { Expense } from "@repo/validator/responses";
 import type { z } from "zod";
 import { type Db, withTx } from "../../db/client";
 import { getExpense } from "../Expenses/expensesService";
+import { alreadyCreated } from "../shared/idempotent";
 import { checkEligibility, logExpenseActivity, writeExpense } from "../Expenses/expenseWrite";
 
 /**
@@ -11,10 +12,12 @@ import { checkEligibility, logExpenseActivity, writeExpense } from "../Expenses/
  * Group: me + both parties are members. No group: I'm a party and the two are friends.
  */
 export async function createPayment(db: Db, me: string, p: z.output<typeof PaymentInput>): Promise<Expense> {
+  if (await alreadyCreated(db, "expenses", p.id, me)) return getExpense(db, me, p.id!);
   const amount = String(p.amountMinor);
   const id = await withTx(async (c) => {
     await checkEligibility(c, me, p.groupId, [p.fromUserId, p.toUserId]);
     const id = await writeExpense(c, me, {
+      id: p.id,
       groupId: p.groupId,
       description: "Payment",
       details: p.details,

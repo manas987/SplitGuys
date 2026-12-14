@@ -151,6 +151,8 @@ export type ErrorCode =
   | "SPLIT_INVALID"
   | "NOT_PARTICIPANT_ELIGIBLE"
   | "RATE_LIMITED"
+  | "ID_TAKEN"
+  | "REALTIME_OFF"
   | "INTERNAL";
 export type ErrorBody = {
   error: { code: ErrorCode; message: string; details?: unknown };

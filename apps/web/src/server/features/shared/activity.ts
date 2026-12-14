@@ -1,8 +1,13 @@
 import type { ActivityType } from "@repo/validator/responses";
 import type { Db } from "../../db/client";
 import { stringify } from "../../http/json";
+import { notify } from "../../realtime/ably";
 
-/** visible_to is a snapshot taken now; the actor always sees their own activity. */
+/**
+ * visible_to is a snapshot taken now; the actor always sees their own activity.
+ * Every logged write also pings those users' devices to refetch (after the response, so after commit).
+ * ponytail: comment delete, receipts and profile edits log no activity, so they ping nobody; they show on the next refetch.
+ */
 export async function logActivity(
   db: Db,
   a: {
@@ -14,6 +19,7 @@ export async function logActivity(
     visibleTo: string[];
   },
 ): Promise<void> {
+  const users = [...new Set([a.actorId, ...a.visibleTo])];
   await db.query(
     `INSERT INTO activities (actor_id, type, group_id, expense_id, payload, visible_to)
      VALUES ($1, $2, $3, $4, $5::jsonb, $6::uuid[])`,
@@ -23,7 +29,8 @@ export async function logActivity(
       a.groupId ?? null,
       a.expenseId ?? null,
       stringify(a.payload ?? {}),
-      [...new Set([a.actorId, ...a.visibleTo])],
+      users,
     ],
   );
+  notify(users);
 }

@@ -7,6 +7,8 @@ import { friendsAmong, memberIds, requireMember, visibleTo } from "../shared/acc
 import { logActivity } from "../shared/activity";
 
 export type ExpenseData = {
+  /** Client-chosen id for a new expense (retry-safe creates). */
+  id?: string;
   groupId: string | null;
   description: string;
   details?: string | null;
@@ -90,10 +92,10 @@ export async function writeExpense(c: Db, me: string, d: ExpenseData, id?: strin
     await c.query("DELETE FROM expense_shares WHERE expense_id = $1", [id]);
   } else {
     const { rows } = await c.query<{ id: string }>(
-      `INSERT INTO expenses (group_id, description, details, category, amount_minor, currency_code, date,
+      `INSERT INTO expenses (id, group_id, description, details, category, amount_minor, currency_code, date,
          is_payment, split_type, split_input, created_by, updated_by)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11, $11) RETURNING id`,
-      vals,
+       VALUES (COALESCE($12::uuid, gen_random_uuid()), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11, $11) RETURNING id`,
+      [...vals, d.id ?? null],
     );
     id = rows[0]!.id;
   }

@@ -38,6 +38,8 @@ export const Split = z.discriminatedUnion("type", [
 ]);
 
 export const ExpenseInput = z.object({
+  /** Client-chosen id: makes a create safe to retry (offline queue). */
+  id: Uuid.optional(),
   groupId: Uuid.nullable(),
   description: z.string().trim().min(1).max(140),
   details: z.string().max(2000).optional(),
@@ -60,6 +62,7 @@ export const ExpenseListQuery = PageQuery.extend({
 
 export const PaymentInput = z
   .object({
+    id: Uuid.optional(),
     groupId: Uuid.nullable(),
     fromUserId: Uuid,
     toUserId: Uuid,

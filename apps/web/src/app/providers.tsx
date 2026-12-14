@@ -1,26 +1,26 @@
 "use client";
-import { ApiProvider } from "@repo/api-client/react";
-import { isApiError } from "@repo/api-client";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useState, type ReactNode } from "react";
+import { ApiProvider, onRestored, persistOptions, queryDefaults, registerQueue } from "@repo/api-client/react";
+import { onlineManager, QueryClient } from "@tanstack/react-query";
+import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
+import { useEffect, useState, type ReactNode } from "react";
 import { api } from "../lib/api";
 
+// Offline-first: the cache and queued writes live in localStorage (see api-client offline.ts).
 export function Providers({ children }: { children: ReactNode }) {
-  const [client] = useState(
-    () =>
-      new QueryClient({
-        defaultOptions: {
-          queries: {
-            staleTime: 15_000,
-            // 4xx won't fix itself; retry only network/5xx once.
-            retry: (n, e) => n < 1 && !(isApiError(e) && e.status < 500),
-          },
-        },
-      }),
-  );
+  const [client] = useState(() => {
+    const qc = new QueryClient({ defaultOptions: queryDefaults });
+    registerQueue(qc, api);
+    return qc;
+  });
+  // No storage during server render: the cache is restored in the browser only.
+  const [persist] = useState(() => persistOptions(typeof window === "undefined" ? undefined : window.localStorage));
+  useEffect(() => {
+    onlineManager.setOnline(navigator.onLine); // React Query assumes online until the first event
+    if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) void navigator.serviceWorker.register("/sw.js");
+  }, []);
   return (
-    <QueryClientProvider client={client}>
+    <PersistQueryClientProvider client={client} persistOptions={persist} onSuccess={() => onRestored(client)}>
       <ApiProvider api={api}>{children}</ApiProvider>
-    </QueryClientProvider>
+    </PersistQueryClientProvider>
   );
 }

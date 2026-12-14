@@ -9,6 +9,7 @@ import { AddFriendDialog } from "../components/AddFriendDialog";
 import { Avatar, GroupTile } from "../components/Avatar";
 import { BalanceBadge } from "../components/BalanceBadge";
 import { BalanceHero } from "../components/BalanceHero";
+import { PendingWrites } from "../components/PendingWrites";
 import { DashboardRail } from "../components/DashboardRail";
 import { EmptyState } from "../components/EmptyState";
 import { ImportCard } from "../components/import/ImportCard";
@@ -89,6 +90,7 @@ export function DashboardView() {
       <div className="grid gap-10 lg:grid-cols-[1fr_320px]">
         <div className="min-w-0">
           {brandNew && <ImportCard className="mb-6" />}
+          <PendingWrites />
           {q.isPending ? <CardSkeleton className="h-56" /> : q.error ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : <BalanceHero totals={q.data.totals} defaultCurrency={me?.defaultCurrency} />}
           <div className="mb-3 mt-10 flex items-center justify-between">
             <Segmented value={tab} onChange={setTab} testIdPrefix="dashboard-tab" options={[{ value: "friends", label: "Friends" }, { value: "groups", label: "Groups" }]} />

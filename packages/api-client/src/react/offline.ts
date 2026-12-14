@@ -1,0 +1,158 @@
+// Offline-first: the query cache and queued writes live in device storage (localStorage / AsyncStorage).
+// Reads come from the cache instantly and are refreshed on start, on reconnect and on live-sync pings.
+// Money writes made offline are paused, persisted, and replayed in order once back online.
+import {
+  type DefaultOptions, type Mutation, MutationObserver, onlineManager, type QueryClient, type UseMutationOptions,
+  useMutation, useMutationState, useQueryClient,
+} from "@tanstack/react-query";
+import { useSyncExternalStore } from "react";
+import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
+import { removeOldestQuery } from "@tanstack/react-query-persist-client";
+import type { Api, ExpenseInputBody, PaymentInputBody } from "../endpoints.ts";
+import { isApiError, NetworkError } from "../errors.ts";
+import { useApi } from "./ApiProvider.tsx";
+import { mutationOptions, type Mutations } from "./mutations.ts";
+
+const WEEK = 7 * 24 * 3600_000;
+/** Bump when a cached response shape changes, so devices drop their old cache. */
+export const CACHE_VERSION = "1";
+
+export const queryDefaults: DefaultOptions = {
+  queries: {
+    staleTime: Infinity, // fresh until something says otherwise: a live-sync ping, app start, or reconnect
+    gcTime: WEEK,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: "always",
+    networkMode: "offlineFirst",
+    retry: (n, e) => n < 1 && !(isApiError(e) && e.status < 500),
+  },
+};
+
+export const QUEUED = ["createExpense", "updateExpense", "deleteExpense", "createPayment", "createComment"] as const;
+export type Queued = (typeof QUEUED)[number];
+const isQueued = (k: unknown): k is Queued => QUEUED.includes(k as Queued);
+
+type Vars<N extends Queued> = Parameters<Mutations[N]["fn"]>[1];
+type Data<N extends Queued> = Awaited<ReturnType<Mutations[N]["fn"]>>;
+
+/** Creates get their id on the device, before any pause, so a replay can never make a duplicate. */
+export function withId<N extends Queued>(name: N, v: Vars<N>): Vars<N> {
+  const id = () => globalThis.crypto.randomUUID();
+  if (name === "createExpense" || name === "createPayment") {
+    const b = v as ExpenseInputBody | PaymentInputBody;
+    return { ...b, id: b.id ?? id() } as Vars<N>;
+  }
+  if (name === "createComment") {
+    const c = v as Vars<"createComment">;
+    return { ...c, input: { ...c.input, id: c.input.id ?? id() } } as Vars<N>;
+  }
+  return v;
+}
+
+/** One serial lane ("sync" scope) so a comment on an expense created offline waits for that expense. */
+export const queuedOptions = <N extends Queued>(name: N, api: Api, qc: QueryClient) => ({
+  ...mutationOptions(name, api, qc),
+  mutationKey: [name],
+  scope: { id: "sync" },
+  retry: (_: number, e: Error) => e instanceof NetworkError, // waits out a dropped connection; never retries a real error
+});
+
+/** Writes restored from storage after a restart only carry their key: this tells them what to run. */
+export function registerQueue(qc: QueryClient, api: Api): void {
+  for (const n of QUEUED) qc.setMutationDefaults([n], queuedOptions(n, api, qc) as never);
+}
+
+/**
+ * Runs a queueable write outside any component. Offline: queued (paused, persisted) and resolves null
+ * at once, so the form can close; it syncs by itself later. Online: resolves with the server response.
+ */
+export function send<N extends Queued>(qc: QueryClient, name: N, vars: Vars<N>): Promise<Data<N> | null> {
+  const run = new MutationObserver(qc, { mutationKey: [name] }).mutate(withId(name, vars) as never) as Promise<Data<N>>;
+  if (onlineManager.isOnline()) return run;
+  run.catch(() => {}); // a failed replay just leaves the list; the refetch after it shows the truth
+  return Promise.resolve(null);
+}
+
+type Callbacks<R> = { onSuccess?: (r: R | null) => void; onError?: (e: Error) => void; onSettled?: () => void };
+
+/** Like useMutation, but offline the write is queued and `null` means "saved on this device, syncing later". */
+function useQueued<N extends Queued>(name: N) {
+  const api = useApi();
+  const qc = useQueryClient();
+  const m = useMutation(queuedOptions(name, api, qc) as unknown as UseMutationOptions<Data<N>, Error, Vars<N>>);
+  const mutateAsync = (v: Vars<N>): Promise<Data<N> | null> =>
+    onlineManager.isOnline() ? m.mutateAsync(withId(name, v)) : send(qc, name, v);
+  const mutate = (v: Vars<N>, o: Callbacks<Data<N>> = {}) =>
+    void mutateAsync(v).then((r) => o.onSuccess?.(r), (e: Error) => o.onError?.(e)).finally(() => o.onSettled?.());
+  return { ...m, mutate, mutateAsync };
+}
+
+export const useCreateExpense = () => useQueued("createExpense");
+export const useUpdateExpense = () => useQueued("updateExpense");
+export const useDeleteExpense = () => useQueued("deleteExpense");
+export const useCreatePayment = () => useQueued("createPayment");
+export const useCreateComment = () => useQueued("createComment");
+
+export type PendingWrite = {
+  key: number;
+  kind: "expense" | "edit" | "delete" | "payment" | "comment";
+  description: string;
+  amountMinor?: string;
+  currencyCode?: string;
+  groupId?: string | null;
+  userIds: string[];
+};
+
+const people = (b: ExpenseInputBody) => [
+  ...new Set([...b.payers.map((p) => p.userId), ...(b.split.type === "equal" ? b.split.userIds : b.split.entries.map((e) => e.userId))]),
+];
+const money = (b: ExpenseInputBody) =>
+  ({ description: b.description, amountMinor: String(b.amountMinor), currencyCode: b.currencyCode, groupId: b.groupId, userIds: people(b) });
+
+/** What a waiting write looks like in the "Waiting to sync" list; null for anything not queueable. */
+export function pendingWrite(m: Mutation<any, any, any, any>): PendingWrite | null {
+  const name = m.options.mutationKey?.[0];
+  const v = m.state.variables;
+  const key = m.mutationId;
+  if (!isQueued(name) || v === undefined) return null;
+  switch (name) {
+    case "createExpense": return { key, kind: "expense", ...money(v) };
+    case "updateExpense": return { key, kind: "edit", ...money(v.input) };
+    case "deleteExpense": return { key, kind: "delete", description: "Delete an expense", userIds: [] };
+    case "createComment": return { key, kind: "comment", description: `Comment: ${v.input.content}`, userIds: [] };
+    case "createPayment": {
+      const p = v as PaymentInputBody;
+      return { key, kind: "payment", description: "Payment", amountMinor: String(p.amountMinor), currencyCode: p.currencyCode, groupId: p.groupId, userIds: [p.fromUserId, p.toUserId] };
+    }
+  }
+}
+
+/** Queued writes not yet confirmed by the server, optionally only those touching a group or a friend. */
+export function usePendingWrites(only: { groupId?: string; friendId?: string } = {}): PendingWrite[] {
+  const all = useMutationState({ filters: { status: "pending" }, select: pendingWrite });
+  return all.filter((w): w is PendingWrite =>
+    !!w && (!only.groupId || w.groupId === only.groupId) && (!only.friendId || w.userIds.includes(only.friendId)));
+}
+
+type Storage = Parameters<typeof createAsyncStoragePersister>[0]["storage"];
+
+/** For PersistQueryClientProvider: successful reads and paused queueable writes, kept a week. */
+export const persistOptions = (storage: Storage) => ({
+  persister: createAsyncStoragePersister({ storage, key: "splitguys-cache", throttleTime: 1000, retry: removeOldestQuery }),
+  maxAge: WEEK,
+  buster: CACHE_VERSION,
+  dehydrateOptions: {
+    shouldDehydrateQuery: (q: { state: { status: string } }) => q.state.status === "success",
+    shouldDehydrateMutation: (m: Mutation<any, any, any, any>) => m.state.isPaused && isQueued(m.options.mutationKey?.[0]),
+  },
+});
+
+/** Live online/offline state (onlineManager: browser events on web, NetInfo on mobile). */
+export const useOnline = () =>
+  useSyncExternalStore((cb) => onlineManager.subscribe(cb), () => onlineManager.isOnline(), () => true);
+
+/** After the cache is restored: replay queued writes and refresh everything once (the "pull on start"). */
+export function onRestored(qc: QueryClient): void {
+  void qc.resumePausedMutations();
+  void qc.invalidateQueries();
+}
