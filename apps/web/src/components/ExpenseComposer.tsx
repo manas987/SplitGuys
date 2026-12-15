@@ -4,7 +4,7 @@ import { CATEGORIES, CURRENCIES } from "@repo/core";
 import type { ExpenseInputBody } from "@repo/api-client";
 import type { Friend, Group, PublicUser, User } from "@repo/validator/responses";
 import { Calendar, ChevronDown, StickyNote } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { dateChipLabel, suggestCategory } from "../lib/composer";
 import { amountTyped, todayIso } from "../lib/format";
 import { buildExpense, type SplitForm } from "../lib/splitForm";
@@ -14,6 +14,7 @@ import { PayerPicker } from "./PayerPicker";
 import { ReceiptUploader } from "./ReceiptUploader";
 import { SplitEditor } from "./SplitEditor";
 import { Button } from "./ui/button";
+import { DatePicker } from "./ui/date-picker";
 import { FormError, Select, pillStyles } from "./ui/field";
 import { Chip } from "./ui/segmented";
 
@@ -42,7 +43,6 @@ export function ExpenseComposer(p: Props) {
   const [notesOpen, setNotesOpen] = useState(Boolean(p.initial.details));
   const [receipt, setReceipt] = useState<File | null>(null);
   const [categoryPicked, setCategoryPicked] = useState(p.initial.category !== "general");
-  const dateRef = useRef<HTMLInputElement>(null);
   const meUser: PublicUser = { id: me.id, name: me.name, email: me.email, status: me.status };
 
   const members = useMemo(() => {
@@ -90,17 +90,18 @@ export function ExpenseComposer(p: Props) {
 
         <div className="rounded-xl border border-border bg-surface p-5 shadow-2">
           <div className="flex items-center gap-3">
-            <label className="group relative cursor-pointer rounded-md transition hover:ring-2 hover:ring-border-strong" title="Category">
-              <CategoryTile category={form.category} size={56} />
-              <span aria-hidden className="absolute -bottom-1 -right-1 inline-flex size-5 items-center justify-center rounded-full border-2 border-surface bg-ink text-on-ink"><ChevronDown className="size-3" /></span>
-              <select aria-label="Category" data-testid="expense-category" value={form.category} onChange={(e) => (setCategoryPicked(true), set("category", e.target.value))} className="absolute inset-0 cursor-pointer opacity-0">
-                {CATEGORY_GROUPS.map((g) => (
-                  <optgroup key={g} label={g}>
-                    {CATEGORIES.filter((c) => c.group === g).map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
-                  </optgroup>
-                ))}
-              </select>
-            </label>
+            <Select aria-label="Category" data-testid="expense-category" value={form.category} onChange={(e) => (setCategoryPicked(true), set("category", e.target.value))}
+              className="group relative cursor-pointer rounded-md outline-none transition hover:ring-2 hover:ring-border-strong focus-visible:ring-2 focus-visible:ring-accent"
+              trigger={<>
+                <CategoryTile category={form.category} size={56} />
+                <span aria-hidden className="absolute -bottom-1 -right-1 inline-flex size-5 items-center justify-center rounded-full border-2 border-surface bg-ink text-on-ink"><ChevronDown className="size-3" /></span>
+              </>}>
+              {CATEGORY_GROUPS.map((g) => (
+                <optgroup key={g} label={g}>
+                  {CATEGORIES.filter((c) => c.group === g).map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+                </optgroup>
+              ))}
+            </Select>
             <input
               data-testid="expense-description"
               autoFocus
@@ -132,14 +133,10 @@ export function ExpenseComposer(p: Props) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {/* Readable chip label; the native date input sits invisibly on top so a tap opens the picker. */}
-          <label className={`${pillStyles} hit relative inline-flex cursor-pointer items-center gap-1.5`}>
+          <DatePicker data-testid="expense-date" aria-label="Date" value={form.date} onChange={(d) => set("date", d)} className={`${pillStyles} hit relative inline-flex cursor-pointer items-center gap-1.5 hover:border-border-strong`}>
             <Calendar className="size-4 text-muted" />
             {dateChipLabel(form.date, todayIso())}
-            <input ref={dateRef} type="date" data-testid="expense-date" aria-label="Date" value={form.date}
-              onClick={() => dateRef.current?.showPicker?.()} onChange={(e) => e.target.value && set("date", e.target.value)}
-              className="absolute inset-0 cursor-pointer opacity-0" />
-          </label>
+          </DatePicker>
           <Chip active={notesOpen} onClick={() => setNotesOpen(!notesOpen)} data-testid="expense-notes-toggle">
             <StickyNote className="size-4" /> Notes
           </Chip>

@@ -26,12 +26,12 @@ Names already in WEB's code are kept (`split-mode-*`, `split-value-*`, `split-in
 | `group-simplify-toggle` | settings | checkbox or `role="switch"` with `aria-checked`; PATCHes on change (no separate save) |
 | `add-expense-modal` | `?add=1` overlay | |
 | `expense-description` `expense-amount` `expense-save` | AddExpenseModal | save disabled on SplitError; also used for edit |
-| `expense-currency` | AddExpenseModal | native `<select>`, option values = codes |
+| `expense-currency` | AddExpenseModal | Radix select: click it, then `[role=option][data-value=CODE]` |
 | `split-mode-<equal\|exact\|percent\|shares\|adjustment>` | SplitEditor | |
 | `split-value-<userId>` | SplitEditor | exact/adjustment money ("50.00"), percent ("50"), shares ("2") |
 | `split-include-<userId>` | SplitEditor | equal-mode participant toggle |
 | `split-remaining` | SplitEditor | visible when "left to assign"/over ≠ 0 |
-| `payer-select` | PayerPicker | native `<select>`, option values = userIds; default = me |
+| `payer-select` | PayerPicker | Radix select: click it, then `[role=option][data-value=USERID]`; default = me |
 | `payer-multi-toggle` `payer-amount-<userId>` | PayerPicker | multi-payer mode |
 | `expense-row-<description>` | any expense list | attr `data-deleted="true"` when soft-deleted; click opens drawer |
 | `expense-drawer` | `?expense=<id>` | |

@@ -1,5 +1,4 @@
-import { ChevronDown } from "lucide-react";
-import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
+import type { InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from "react";
 import { cn } from "../../lib/cn";
 
 export const inputStyles =
@@ -19,13 +18,7 @@ export function Field({ label, error, hint, children, className }: { label: stri
 
 export const Input = ({ className, ...p }: InputHTMLAttributes<HTMLInputElement>) => <input className={cn(inputStyles, className)} {...p} />;
 
-/** Native select with one shared chevron, so every select looks the same. `pill` = chip-sized. */
-export const Select = ({ className, pill, ...p }: SelectHTMLAttributes<HTMLSelectElement> & { pill?: boolean }) => (
-  <span className={cn("relative inline-flex", !pill && "w-full")}>
-    <select className={cn(pill ? pillStyles : inputStyles, "cursor-pointer appearance-none", pill ? "pr-8" : "pr-10", className)} {...p} />
-    <ChevronDown aria-hidden className={cn("pointer-events-none absolute top-1/2 size-4 -translate-y-1/2 text-muted", pill ? "right-2.5" : "right-4")} />
-  </span>
-);
+export { Select } from "./select";
 export const Textarea = ({ className, ...p }: TextareaHTMLAttributes<HTMLTextAreaElement>) => (
   <textarea className={cn(inputStyles, "h-auto min-h-24 py-3", className)} {...p} />
 );

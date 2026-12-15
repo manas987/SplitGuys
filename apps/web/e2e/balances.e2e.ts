@@ -35,7 +35,8 @@ test("expense in a second currency adds a separate balance line", async ({ page 
 
   await page.goto(`/groups/${g.id}?add=1&groupId=${g.id}`);
   await page.getByTestId("expense-description").fill(usd);
-  await page.getByTestId("expense-currency").selectOption("USD");
+  await page.getByTestId("expense-currency").click();
+  await page.locator('[role=option][data-value="USD"]').click();
   await page.getByTestId("expense-amount").fill("20.00");
   await page.getByTestId("expense-save").click();
   await expect(page.getByTestId(`expense-row-${usd}`)).toBeVisible();

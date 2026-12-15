@@ -84,7 +84,8 @@ test("single payer other than me", async ({ page }) => {
   const description = uniq("m1 paid");
 
   await openAdd(page, g.id, description, "100.00");
-  await page.getByTestId("payer-select").selectOption(m1);
+  await page.getByTestId("payer-select").click();
+  await page.locator(`[role=option][data-value="${m1}"]`).click();
   await save(page, description);
 
   await openBalances(page, g.id);

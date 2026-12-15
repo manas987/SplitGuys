@@ -4,9 +4,11 @@ import { onlineManager } from "@tanstack/react-query";
 import { useBalances, useCreatePayment, useMe } from "@repo/api-client/react";
 import { parseMoney, toDecimalString } from "@repo/core";
 import type { PublicUser } from "@repo/validator/responses";
-import { ArrowRight, Check } from "lucide-react";
+import { ArrowRight, Calendar, Check } from "lucide-react";
 import { useState } from "react";
+import { dateChipLabel } from "../lib/composer";
 import { todayIso } from "../lib/format";
+import { DatePicker } from "./ui/date-picker";
 import { toast } from "../lib/toast";
 import { useFriendMaybe, useGroupMaybe } from "../lib/queries";
 import { cn } from "../lib/cn";
@@ -119,9 +121,12 @@ export function SettleUpModal({ onClose, groupId, friendId, preset }: Props) {
                   style={{ width: `${Math.max(value.length, 4) + 0.5}ch` }} className="min-w-0 max-w-[60vw] bg-transparent font-display text-[40px] leading-[44px] tabular-nums outline-none" />
               </span>
             </div>
-            <label className="mx-auto mt-4 flex w-fit items-center gap-2 rounded-full border border-border px-3.5 py-1.5 text-[13px] font-semibold">
-              Date <input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} className="bg-transparent outline-none" />
-            </label>
+            <div className="mt-4 flex justify-center">
+              <DatePicker aria-label="Date" data-testid="settle-date" value={date} onChange={setDate}
+                className="inline-flex items-center gap-2 rounded-full border border-border px-3.5 py-1.5 text-[13px] font-semibold transition hover:border-border-strong hover:bg-bg-subtle">
+                <Calendar className="size-4 text-muted" /> {dateChipLabel(date, todayIso())}
+              </DatePicker>
+            </div>
           </div>
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={onClose}>Cancel</Button>
