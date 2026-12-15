@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "./Button";
 import { Text } from "./Text";
 import { radius, space, useColors } from "./theme";
@@ -10,11 +11,13 @@ export function Sheet({ visible, title, onClose, children, footer, testID, done 
   visible: boolean; title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; testID: string; done?: boolean;
 }) {
   const c = useColors();
+  const insets = useSafeAreaInsets();
+  // Edge-to-edge on purpose (same on every Android), then pad past the system nav bar / home indicator.
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <KeyboardAvoidingView behavior="padding" style={styles.backdrop}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close" />
-        <View testID={testID} style={[styles.sheet, { backgroundColor: c.surface }]}>
+        <View testID={testID} style={[styles.sheet, { backgroundColor: c.surface, paddingBottom: space.xl + insets.bottom }]}>
           <View style={[styles.grabber, { backgroundColor: c.borderStrong }]} />
           <Text variant="title3" style={{ textAlign: "center" }}>{title}</Text>
           <ScrollView contentContainerStyle={{ gap: space.md }} keyboardShouldPersistTaps="handled">{children}</ScrollView>
@@ -28,6 +31,6 @@ export function Sheet({ visible, title, onClose, children, footer, testID, done 
 
 const styles = StyleSheet.create({
   backdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(20,20,19,0.4)" },
-  sheet: { maxHeight: "85%", borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, padding: space.xl, gap: space.md, paddingBottom: 32 },
+  sheet: { maxHeight: "85%", borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, padding: space.xl, gap: space.md },
   grabber: { alignSelf: "center", width: 36, height: 4, borderRadius: 2 },
 });
