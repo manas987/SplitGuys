@@ -21,11 +21,9 @@ ${domains}
 `;
 }
 
-// Links are made by the web app (APP_ORIGIN), which is the API host for https builds; local http builds use production's.
-const appLinkHost = (apiUrl: string | undefined) => {
-  const u = apiUrl ? URL.parse(apiUrl) : null;
-  return u?.protocol === "https:" ? u.hostname : "split-guys-wine.vercel.app";
-};
+// Invite links use the web's APP_ORIGIN (the custom domain); the vercel.app address serves the same site.
+// Each host must serve /.well-known/assetlinks.json (apps/web/public) for Android to verify it.
+const APP_LINK_HOSTS = ["splitguys.bytesac.com", "split-guys-wine.vercel.app"];
 
 const DEV_SCHEME = "exp+splitguys";
 
@@ -100,7 +98,7 @@ const config: ExpoConfig = {
     intentFilters: [{
       action: "VIEW",
       autoVerify: true,
-      data: [{ scheme: "https", host: appLinkHost(process.env.EXPO_PUBLIC_API_URL), pathPrefix: "/join/" }],
+      data: APP_LINK_HOSTS.map((host) => ({ scheme: "https", host, pathPrefix: "/join/" })),
       category: ["BROWSABLE", "DEFAULT"],
     }],
     // Auth tokens live in expo-secure-store; never back app data up.
