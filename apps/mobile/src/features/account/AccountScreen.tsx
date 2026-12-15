@@ -8,7 +8,7 @@ import { Appearance, View } from "react-native";
 import { CurrencySheet } from "@/features/expenses/PickerSheets";
 import { errorMessage } from "@/features/format";
 import { useAuth } from "@/state/AuthProvider";
-import { Avatar, Button, Card, Input, ListRow, Screen, Segmented, Text, toast, useColors, useConfirm } from "@/ui";
+import { haptic, Avatar, Button, Card, Input, ListRow, Screen, Segmented, Text, toast, useColors, useConfirm } from "@/ui";
 
 type Scheme = "system" | "light" | "dark";
 
@@ -30,7 +30,7 @@ export function AccountScreen() {
     onConfirm: () => logout.mutate(undefined, { onSettled: () => void signOut() }) });
   const saveName = () => {
     const n = name?.trim();
-    if (u && n && n !== u.name) update.mutate({ name: n }, { onSuccess: () => { setName(null); toast("Name updated"); } });
+    if (u && n && n !== u.name && !update.isPending) update.mutate({ name: n }, { onSuccess: () => { setName(null); haptic.success(); toast("Name updated"); } });
   };
   const pickScheme = (s: Scheme) => { setScheme(s); Appearance.setColorScheme(s === "system" ? "unspecified" : s); };
 
@@ -44,11 +44,14 @@ export function AccountScreen() {
             <Text variant="title2" testID="account-name">{u.name}</Text>
             <Text color="textMuted" testID="account-email">{u.email}</Text>
           </View>
-          <Input testID="account-name-input" label="Name" value={name ?? u.name} onChangeText={setName} onBlur={saveName} onSubmitEditing={saveName} returnKeyType="done"
-            hint="Saved when you finish editing." />
+          <Input testID="account-name-input" label="Name" value={name ?? u.name} onChangeText={setName} onSubmitEditing={saveName} returnKeyType="done"
+            trailing={name !== null && name.trim() && name.trim() !== u.name
+              ? <Button testID="account-name-save" label="Save" size="sm" onPress={saveName} loading={update.isPending} /> : null} />
           <Card>
             <ListRow testID="account-currency" title="Default currency" meta={cur ? `${cur.symbol.trim()} ${cur.code}` : u.defaultCurrency}
               trailing={<ChevronRight color={c.textMuted} size={18} />} onPress={() => setCurrencyOpen(true)} />
+            <ListRow testID="account-spending" title="My spending" meta="Where your money goes, by month, category and group"
+              trailing={<ChevronRight color={c.textMuted} size={18} />} onPress={() => router.push("/spending")} />
             <ListRow testID="account-import" title="Import from Splitwise" trailing={<ChevronRight color={c.textMuted} size={18} />}
               onPress={() => router.push("/import")} />
           </Card>

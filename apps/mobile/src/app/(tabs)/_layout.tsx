@@ -6,6 +6,7 @@ import User from "lucide-react-native/icons/user";
 import Users from "lucide-react-native/icons/users";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { haptic } from "@/ui/haptics";
 import { fonts, radius, useColors } from "@/ui/theme";
 
 // Floating pill tab bar: Home, Groups, [+ FAB], Activity, Account.
@@ -14,6 +15,7 @@ export default function TabsLayout() {
   const insets = useSafeAreaInsets();
   return (
     <Tabs
+      screenListeners={{ tabPress: () => haptic.select() }}
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: c.text,
@@ -28,7 +30,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="groups" options={{ title: "Groups", tabBarButtonTestID: "tab-groups", tabBarIcon: ({ color }) => <Users color={color} size={20} /> }} />
       <Tabs.Screen
         name="add"
-        listeners={{ tabPress: (e) => { e.preventDefault(); router.push("/expenses/new"); } }}
+        listeners={{ tabPress: (e) => { e.preventDefault(); haptic.tap(); router.push("/expenses/new"); } }}
         options={{
           title: "Add expense",
           tabBarButton: (props) => (

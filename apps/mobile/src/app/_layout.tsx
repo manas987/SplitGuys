@@ -20,7 +20,7 @@ SplashScreen.preventAutoHideAsync();
 
 const SIGNED_IN = [
   "(tabs)", "groups/new", "groups/[id]/index", "groups/[id]/settings", "friends/index", "friends/add",
-  "friends/[id]", "expenses/[id]/index", "expenses/[id]/edit", "account/delete", "import",
+  "friends/[id]", "expenses/[id]/index", "expenses/[id]/edit", "account/delete", "import", "spending",
 ];
 const MODALS = ["expenses/new", "settle"];
 

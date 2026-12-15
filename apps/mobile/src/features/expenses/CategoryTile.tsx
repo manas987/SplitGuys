@@ -53,7 +53,11 @@ const ICONS: Record<string, Icon> = {
 };
 const GROUPS = [...new Set(CATEGORIES.map((c) => c.group))];
 
-export const categoryLabel = (id: string) => CATEGORIES.find((c) => c.id === id)?.label ?? "General";
+/** Outside a grouped picker a bare "Other" says nothing, so it names its group: "Transportation · other". */
+export const categoryLabel = (id: string) => {
+  const c = CATEGORIES.find((x) => x.id === id);
+  return !c ? "General" : c.label === "Other" ? `${c.group} · other` : c.label;
+};
 
 // Per-category icon on a tile tinted by its category group; payments get a muted coin.
 export function CategoryTile({ category, size = 40, payment }: { category: string; size?: number; payment?: boolean }) {

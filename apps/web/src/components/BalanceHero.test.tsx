@@ -35,3 +35,12 @@ test("no summing across currencies, no duplicate owe/owed tiles", () => {
 test("all settled is a single 'settled up' line", () => {
   expect(html(<BalanceHero defaultCurrency="USD" totals={[]} />)).toContain("settled up");
 });
+
+test("with rates, several currencies become one ≈ total in the default currency", () => {
+  const out = text(html(<BalanceHero defaultCurrency="INR" rates={{ USD: 1, INR: 85 }} totals={[t("USD", "-8500", "8500", "0"), t("INR", "5983100", "0", "5983100")]} />));
+  expect(out).toContain("≈");
+  expect(out).toContain("₹52,606.00");
+  expect(out).toContain("you are owed");
+  expect(out).toContain("Converted from INR, USD at today’s rates");
+  expect(out).not.toContain("$85.00");
+});

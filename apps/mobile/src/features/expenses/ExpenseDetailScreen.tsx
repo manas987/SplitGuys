@@ -6,7 +6,7 @@ import { View } from "react-native";
 import { shortDate } from "@/features/dates";
 import { errorMessage } from "@/features/format";
 import { BalancePill } from "@/features/shared/BalanceTrail";
-import { Avatar, Button, Card, Chip, ErrorState, Header, IconButton, ListRow, Loading, Screen, Text, toast, useColors, useConfirm } from "@/ui";
+import { haptic, Avatar, Button, Card, Chip, ErrorState, Header, IconButton, ListRow, Loading, Screen, Text, toast, useColors, useConfirm } from "@/ui";
 import { amountText } from "@/ui/amountFormat";
 import { CategoryTile, categoryLabel } from "./CategoryTile";
 import { CommentComposer, Comments } from "./Comments";
@@ -34,7 +34,7 @@ export function ExpenseDetailScreen() {
   const live = !e.deletedAt;
   const remove = () => ask({
     title: "Delete this expense?", message: "Balances update for everyone. You can restore it from Activity.", confirmLabel: "Delete",
-    onConfirm: () => del.mutate(id, { onSuccess: (r) => { toast(r === null ? "Delete saved offline" : "Expense deleted", r === null ? undefined : { label: "Undo", onPress: () => restore.mutate(id) }); router.back(); } }),
+    onConfirm: () => del.mutate(id, { onSuccess: (r) => { haptic.warn(); toast(r === null ? "Delete saved offline" : "Expense deleted", r === null ? undefined : { label: "Undo", onPress: () => restore.mutate(id) }); router.back(); } }),
   });
 
   return (

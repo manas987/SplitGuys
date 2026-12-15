@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import { shortDate } from "@/features/dates";
 import { errorMessage, isoDate, payerSummary } from "@/features/format";
-import { Button, Card, Chip, Header, Input, Loading, Screen, Text, radius, toast, type, useColors, useConfirm } from "@/ui";
+import { haptic, Button, Card, Chip, Header, Input, Loading, Screen, Text, radius, toast, type, useColors, useConfirm } from "@/ui";
 import { CategoryTile, categoryLabel } from "./CategoryTile";
 import { isDirty, sanitizeAmount } from "./formState";
 import { PayerSheet } from "./PayerSheet";
@@ -63,6 +63,7 @@ export function ExpenseFormScreen({ initial, expense }: { initial: With; expense
 
   const save = () => {
     if (!built.ok) return;
+    haptic.success();
     const done = (e: Expense | null) => {
       allowLeave();
       setLeaving(true);

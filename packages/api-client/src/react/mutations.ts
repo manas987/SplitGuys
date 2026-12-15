@@ -49,6 +49,8 @@ export const mutations = {
     (api, v: { groupId: string; input: AddMemberInput }) => api.groups.addMember(v.groupId, v.input),
     money, // email path also creates a friendship
   ),
+  groupInvite: def((api, v: { groupId: string; reset?: boolean }) => api.groups.invite(v.groupId, v.reset), () => {}),
+  joinGroup: def((api, code: string) => api.invites.join(code), invalidate(keys.groups(), keys.balances(), keys.friends(), keys.activity())),
   removeMember: def(
     (api, v: { groupId: string; userId: string }) => api.groups.removeMember(v.groupId, v.userId),
     money,
@@ -109,6 +111,8 @@ export const useDeleteGroup = () => useNamed("deleteGroup");
 export const useRestoreGroup = () => useNamed("restoreGroup");
 export const useAddMember = () => useNamed("addMember");
 export const useRemoveMember = () => useNamed("removeMember");
+export const useGroupInvite = () => useNamed("groupInvite");
+export const useJoinGroup = () => useNamed("joinGroup");
 export const useRestoreExpense = () => useNamed("restoreExpense");
 export const usePreviewSplitwise = () => useNamed("previewSplitwise");
 export const useImportSplitwise = () => useNamed("importSplitwise");

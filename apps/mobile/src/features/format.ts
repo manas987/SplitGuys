@@ -31,7 +31,8 @@ const OTHER: Partial<Record<Activity["type"], string>> = {
 
 export function activityText(a: Activity, me: string): string {
   const who = a.actor.id === me ? "You" : a.actor.name;
-  const p = a.payload as { description?: string; name?: string };
+  const p = a.payload as { description?: string; name?: string; userId?: string };
+  if (a.type === "member_added" && p.userId === a.actor.id) return `${who} joined the group`;
   if (VERBS[a.type]) return `${who} ${VERBS[a.type]} "${p.description ?? "an expense"}"`;
   if (GROUP_VERBS[a.type]) return `${who} ${GROUP_VERBS[a.type]} the group "${p.name ?? ""}"`;
   return `${who} ${OTHER[a.type] ?? "did something"}`;

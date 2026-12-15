@@ -153,6 +153,7 @@ export type ErrorCode =
   | "RATE_LIMITED"
   | "ID_TAKEN"
   | "REALTIME_OFF"
+  | "FX_UNAVAILABLE"
   | "INTERNAL";
 export type ErrorBody = {
   error: { code: ErrorCode; message: string; details?: unknown };
@@ -173,3 +174,14 @@ export type ImportPreview = {
   alreadyImported: string | null;
 };
 export type ImportResult = { groupId: string; expenses: number; payments: number; skipped: number };
+
+/** One expense, my share of it (GET /me/spending). Money is minor units as a string. */
+export type SpendingRow = {
+  id: string; date: string; description: string; category: string;
+  groupId: string | null; groupName: string | null; currencyCode: string; minor: string;
+};
+
+/** A group's join link (POST/PUT /groups/:id/invite). */
+export type GroupInvite = { code: string; url: string };
+/** GET /invites/:code: what you'd be joining. */
+export type InvitePreview = { groupId: string; name: string; memberCount: number; isMember: boolean };

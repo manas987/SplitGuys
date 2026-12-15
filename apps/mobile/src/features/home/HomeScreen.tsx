@@ -1,5 +1,6 @@
 import type { Balances, Money } from "@repo/api-client";
-import { useBalances, useMe } from "@repo/api-client/react";
+import { useBalances, useFx, useMe } from "@repo/api-client/react";
+import { combineTotals, type Rates } from "@repo/core";
 import { router } from "expo-router";
 import CircleCheck from "lucide-react-native/icons/circle-check";
 import ChevronDown from "lucide-react-native/icons/chevron-down";
@@ -15,10 +16,13 @@ import { OfflineBanner, PendingWrites } from "@/ui/SyncStatus";
 
 type Row = { id: string; name: string; balances: Money[]; square?: boolean; testID: string; href: string };
 
-/** One row per currency (never summed); when both sides are non-zero, a caption shows the math. */
-function Hero({ totals }: { totals: Balances["totals"] }) {
+/** Several currencies fold into one ≈ total in the default currency when rates are known; otherwise one exact row
+ *  per currency. When both sides are non-zero, a caption shows the math. */
+function Hero({ totals, to, rates }: { totals: Balances["totals"]; to?: string; rates?: Rates }) {
   const c = useColors();
-  const open = totals.filter((t) => t.netMinor !== "0" || t.iOweMinor !== "0" || t.owedToMeMinor !== "0");
+  const all = totals.filter((t) => t.netMinor !== "0" || t.iOweMinor !== "0" || t.owedToMeMinor !== "0");
+  const combined = to && rates ? combineTotals(all, to, rates) : null;
+  const open = combined ? [combined] : all;
   const multi = open.length > 1;
   return (
     <View style={{ gap: 12 }}>
@@ -29,12 +33,16 @@ function Hero({ totals }: { totals: Balances["totals"] }) {
           return (
             <View key={t.currencyCode} testID={`home-total-${t.currencyCode}`}>
               <Text color="textMuted">{multi ? `${t.currencyCode} · ` : ""}{v > 0n ? "you are owed" : v < 0n ? "you owe" : "settled up"}</Text>
-              <Amount testID={i === 0 ? "home-balance" : undefined} minor={t.netMinor} currencyCode={t.currencyCode} variant="display" />
+              <View style={{ flexDirection: "row", alignItems: "baseline", gap: 6 }}>
+                {combined ? <Text variant="title1" color="textMuted">≈</Text> : null}
+                <Amount testID={i === 0 ? "home-balance" : undefined} minor={t.netMinor} currencyCode={t.currencyCode} variant="display" />
+              </View>
               {t.iOweMinor !== "0" && t.owedToMeMinor !== "0" ? (
                 <Text variant="caption" color="textMuted">
                   {amountText(t.iOweMinor, t.currencyCode)} you owe − {amountText(t.owedToMeMinor, t.currencyCode)} owed to you
                 </Text>
               ) : null}
+              {combined ? <Text variant="caption" color="textFaint">Converted from {all.map((x) => x.currencyCode).join(", ")} at today’s rates</Text> : null}
             </View>
           );
         })
@@ -51,6 +59,7 @@ function Hero({ totals }: { totals: Balances["totals"] }) {
 export function HomeScreen() {
   const me = useMe();
   const q = useBalances();
+  const fx = useFx();
   const [tab, setTab] = useState<"friends" | "groups">("friends");
   const [showSettled, setShowSettled] = useState(false);
   const c = useColors();
@@ -83,7 +92,7 @@ export function HomeScreen() {
       <PendingWrites />
       {q.isPending ? <Loading /> : q.error ? <ErrorState message={errorMessage(q.error)!} onRetry={q.refetch} /> : (
         <>
-          <Hero totals={q.data.totals} />
+          <Hero totals={q.data.totals} to={me.data?.defaultCurrency} rates={fx.data?.rates} />
           <Segmented testID="home-seg" value={tab} onChange={setTab} options={[{ value: "friends", label: "Friends" }, { value: "groups", label: "Groups" }]} />
           {!rows.length ? onboarding : (
             <Card>

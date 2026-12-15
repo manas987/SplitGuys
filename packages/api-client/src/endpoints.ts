@@ -4,7 +4,7 @@ import type {
   Activity, AddFriend, AddMember, AuthResponse, Balances, Comment, CreateComment, CreateGroup, Expense,
   ExpenseInput, ExpenseListQuery, Friend, FriendDetail, Group, GroupDetail, Health, Page, PageQuery,
   AuthStart, DeleteAccount, PaymentInput, Receipt, UpdateGroup, VerifyCode, UpdateMe, User,
-  ImportPreview, ImportResult, ImportSplitwiseInput,
+  ImportPreview, ImportResult, ImportSplitwiseInput, SpendingRow, GroupInvite, InvitePreview,
 } from "@repo/validator";
 import { createClient, type ClientOptions } from "./client.ts";
 
@@ -48,6 +48,8 @@ export function createApi(opts: ClientOptions) {
     },
     me: {
       get: (signal?: AbortSignal) => r<User>("GET", "/me", { signal }),
+      /** My share of every live non-payment expense, for the Spending screen (aggregated on the device). */
+      spending: (signal?: AbortSignal) => r<{ rows: SpendingRow[] }>("GET", "/me/spending", { signal }),
       update: (body: UpdateMeInput) => r<User>("PATCH", "/me", { body }),
       /** Code from auth.start(own email). 204 + every session revoked. 400 INVALID_CODE, 409 BALANCES_NOT_SETTLED, 429. */
       delete: (body: DeleteAccountInput) => r<void>("DELETE", "/me", { body }),
@@ -70,6 +72,12 @@ export function createApi(opts: ClientOptions) {
         r<GroupDetail>("POST", `/groups/${id(groupId)}/members`, { body }),
       removeMember: (groupId: string, userId: string) =>
         r<void>("DELETE", `/groups/${id(groupId)}/members/${id(userId)}`),
+      /** The group's join link, made on first ask. `reset` replaces it so old links stop working. */
+      invite: (groupId: string, reset = false) => r<GroupInvite>(reset ? "PATCH" : "POST", `/groups/${id(groupId)}/invite`),
+    },
+    invites: {
+      preview: (code: string, signal?: AbortSignal) => r<InvitePreview>("GET", `/invites/${id(code)}`, { signal }),
+      join: (code: string) => r<{ groupId: string }>("POST", `/invites/${id(code)}`),
     },
     expenses: {
       list: (query: ExpenseListParams = {}, signal?: AbortSignal) =>
@@ -117,6 +125,8 @@ export function createApi(opts: ClientOptions) {
       /** Ably JWT for my own channel. 503 REALTIME_OFF when the server has no Ably key. */
       token: () => r<{ token: string }>("GET", "/realtime/token"),
     },
+    /** USD-based exchange rates for display-only conversion (≈ totals). 503 FX_UNAVAILABLE if the provider is down. */
+    fx: (signal?: AbortSignal) => r<{ base: string; rates: Record<string, number>; updatedAt: string }>("GET", "/fx", { signal }),
     health: () => r<Health>("GET", "/health"),
   };
 }

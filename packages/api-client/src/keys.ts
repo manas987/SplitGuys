@@ -12,8 +12,10 @@ export const keys = {
   group: (groupId: string) => ["groups", groupId] as const,
   expenses: () => ["expenses"] as const,
   expenseList: (filter: ExpenseFilter = {}) => ["expenses", "list", filter] as const,
+  spending: () => ["expenses", "spending"] as const, // under ['expenses'] so every expense write refreshes it
   expense: (expenseId: string) => ["expenses", expenseId] as const,
   comments: (expenseId: string) => ["expenses", expenseId, "comments"] as const,
   balances: () => ["balances"] as const,
   activity: () => ["activity"] as const,
+  fx: () => ["fx"] as const,
 };

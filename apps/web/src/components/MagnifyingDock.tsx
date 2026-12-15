@@ -83,6 +83,7 @@ export function MagnifyingDock({
   };
 
   return (
+    <>
     <nav
       className="gdock mt-4 space-y-0.5 px-3 wide:px-4"
       aria-label="Main"
@@ -153,8 +154,10 @@ export function MagnifyingDock({
           </Link>
         );
       })}
-      {labels && <DockTip bar={bar} at={hover} />}
     </nav>
+    {/* outside the nav: it's decoration (aria-hidden), not a second copy of the link names */}
+    {labels && <DockTip bar={bar} at={hover} />}
+    </>
   );
 }
 

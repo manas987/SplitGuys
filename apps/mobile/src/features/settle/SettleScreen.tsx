@@ -11,7 +11,7 @@ import { TextInput, View } from "react-native";
 import { shortDate } from "@/features/dates";
 import { DateSheet } from "@/features/expenses/DateSheet";
 import { debtText, errorMessage, isoDate } from "@/features/format";
-import { Avatar, Button, Card, Chip, Empty, Header, ListRow, Loading, Screen, Text, radius, toast, type, useColors } from "@/ui";
+import { haptic, Avatar, Button, Card, Chip, Empty, Header, ListRow, Loading, Screen, Text, radius, toast, type, useColors } from "@/ui";
 import { amountText } from "@/ui/amountFormat";
 import { friendDebts, myDebts, paymentBody, pickDebt } from "./settle";
 
@@ -42,7 +42,7 @@ export function SettleScreen() {
   return (
     <Screen testID="settle-screen"
       footer={<Button testID="settle-save" label="Record payment" disabled={!built?.ok} loading={pay.isPending}
-        onPress={() => { if (!built?.ok) return; pay.fire(built.body); toast(onlineManager.isOnline() ? "Payment recorded" : "Payment saved offline. It syncs when you're back online."); router.back(); }} />}>
+        onPress={() => { if (!built?.ok) return; haptic.success(); pay.fire(built.body); toast(onlineManager.isOnline() ? "Payment recorded" : "Payment saved offline. It syncs when you're back online."); router.back(); }} />}>
       <Header close title="Settle up" testID="settle-close" />
       {loading ? <Loading /> : (
         <>

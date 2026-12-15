@@ -5,6 +5,7 @@ import { isApiError } from "@repo/api-client";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowLeft, Plus, Settings } from "lucide-react";
+import { ShareInviteButton } from "../components/InviteLink";
 import { useState } from "react";
 import { AvatarStack, GroupTile } from "../components/Avatar";
 import { BalanceBadge } from "../components/BalanceBadge";
@@ -42,6 +43,7 @@ export function GroupView() {
           title={<span data-testid="group-title">{g.name}</span>}
           eyebrow={<span className="flex items-center gap-2"><GroupTile type={g.type} size={32} /><span className="capitalize">{g.type}</span>{g.deletedAt && <span className="micro rounded-full bg-warning-bg px-2 py-0.5 text-text">Deleted</span>}</span>}
           actions={<>
+            {!g.deletedAt && <ShareInviteButton groupId={g.id} groupName={g.name} />}
             <Button variant="secondary" data-testid="group-settle" onClick={() => set({ settle: "1", groupId: g.id })}>Settle up</Button>
             <Button data-testid="group-add-expense" onClick={add}><Plus className="size-4" /> Add expense</Button>
             <Link href={`/groups/${g.id}/settings`} aria-label="Group settings" data-testid="group-settings-link" className={buttonStyles({ size: "icon", variant: "secondary" })}><Settings className="size-[18px]" /></Link>

@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, View } from "react-native";
+import { haptic } from "./haptics";
 import { Text } from "./Text";
 import { radius, useColors } from "./theme";
 
@@ -18,7 +19,7 @@ export function Segmented<T extends string>({ options, value, onChange, testID }
             accessibilityRole="tab"
             accessibilityLabel={o.a11y ?? o.label}
             accessibilityState={{ selected: on }}
-            onPress={() => onChange(o.value)}
+            onPress={() => { if (o.value !== value) haptic.select(); onChange(o.value); }}
             style={[styles.item, { borderColor: on ? c.borderStrong : "transparent" }, on && { backgroundColor: c.surfaceRaised }]}
           >
             <Text variant="caption" color={on ? "text" : "textMuted"} style={{ fontWeight: "600" }} numberOfLines={1}>{o.label}</Text>

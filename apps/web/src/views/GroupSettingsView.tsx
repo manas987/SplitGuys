@@ -13,6 +13,7 @@ import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
 import { Avatar } from "../components/Avatar";
 import { AddMemberForm } from "../components/AddMemberForm";
+import { InviteLinkCard } from "../components/InviteLink";
 import { useConfirm } from "../components/ConfirmDialog";
 import { NotFound } from "../components/NotFound";
 import { Card, PageHeader, SectionLabel } from "../components/PageHeader";
@@ -128,6 +129,12 @@ export function GroupSettingsView() {
           <AddMemberForm groupId={g.id} memberIds={g.members.map((m) => m.id)} add={add} />
         </Card>
       </section>
+      {!g.deletedAt && (
+        <section>
+          <SectionLabel>Invite link</SectionLabel>
+          <Card><InviteLinkCard groupId={g.id} groupName={g.name} /></Card>
+        </section>
+      )}
 
       <FormError>{error}</FormError>
       <section>

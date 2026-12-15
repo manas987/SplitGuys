@@ -125,7 +125,7 @@ export function activityText(a: ActivityLike, meId: string, groupName?: string, 
     case "group_updated": return `${who} updated the group ${theGroup}`;
     case "group_deleted": return `${who} deleted the group ${theGroup}`;
     case "group_restored": return `${who} restored the group ${theGroup}`;
-    case "member_added": return `${who} added ${member} to ${theGroup}`;
+    case "member_added": return uid && uid === a.actor.id ? `${who} joined ${theGroup}` : `${who} added ${member} to ${theGroup}`;
     case "member_removed": return `${who} removed ${member} from ${theGroup}`;
     case "friend_added": return str("name") ? `${who} added ${str("name")} as a friend` : `${who} added a friend`;
     case "friend_removed": return `${who} removed a friend`;

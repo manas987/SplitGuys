@@ -79,7 +79,7 @@ export function GroupDetailScreen() {
           ListFooterComponent={ex.isFetchingNextPage ? <ActivityIndicator color={c.textMuted} style={{ padding: 16 }} /> : <View style={{ height: insets.bottom + 48 }} />}
         />
       )}
-      <CoverButtons id={id} />
+      <CoverButtons id={id} name={group && !group.deletedAt ? group.name : undefined} />
     </View>
   );
 }

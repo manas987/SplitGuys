@@ -22,6 +22,11 @@ export const queries = {
       queryKey: keys.comments(expenseId),
       queryFn: ({ signal }) => api.comments.list(expenseId, signal),
     }),
+  // Rates move daily; refetch at most every 6h, and never fail loudly (callers fall back to per-currency).
+  fx: (api: Api) => queryOptions({ queryKey: keys.fx(), queryFn: ({ signal }) => api.fx(signal), staleTime: 6 * 3600_000, retry: 1 }),
+  invite: (api: Api, code: string) =>
+    queryOptions({ queryKey: ["invites", code] as const, queryFn: ({ signal }) => api.invites.preview(code, signal), retry: false }),
+  spending: (api: Api) => queryOptions({ queryKey: keys.spending(), queryFn: ({ signal }) => api.me.spending(signal) }),
   balances: (api: Api) =>
     queryOptions({ queryKey: keys.balances(), queryFn: ({ signal }) => api.balances.get(signal) }),
   expenses: (api: Api, filter: ExpenseFilter = {}) =>
@@ -50,3 +55,6 @@ export const useComments = (expenseId: string) => useQuery(queries.comments(useA
 export const useBalances = () => useQuery(queries.balances(useApi()));
 export const useExpenses = (filter?: ExpenseFilter) => useInfiniteQuery(queries.expenses(useApi(), filter));
 export const useActivity = () => useInfiniteQuery(queries.activity(useApi()));
+export const useFx = () => useQuery(queries.fx(useApi()));
+export const useSpending = () => useQuery(queries.spending(useApi()));
+export const useInvitePreview = (code: string) => useQuery(queries.invite(useApi(), code));

@@ -16,3 +16,4 @@ export { Empty, ErrorState, Loading } from "./States";
 export { Text } from "./Text";
 export { toast, ToastHost } from "./Toast";
 export * from "./theme";
+export { haptic } from "./haptics";

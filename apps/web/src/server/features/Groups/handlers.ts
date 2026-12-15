@@ -3,6 +3,7 @@ import { pool } from "../../db/client";
 import { json } from "../../http/json";
 import type { AuthCtx as C } from "../../http/route";
 import * as svc from "./groupsService";
+import * as invites from "./invites";
 
 export const MEMBER_LIMIT = { name: "add-member", limit: 60, windowMs: 3_600_000, per: "user" as const };
 
@@ -25,3 +26,9 @@ export const addMember = async ({ user, params, body }: C<typeof AddMember>) =>
 
 export const removeMember = ({ user, params }: C) =>
   svc.removeMember(pool(), user.id, params.id!, params.userId!);
+
+export const JOIN_LIMIT = { name: "join-group", limit: 30, windowMs: 3_600_000, per: "user" as const };
+export const invite = ({ user, params }: C) => invites.inviteLink(pool(), user.id, params.id!);
+export const resetInvite = ({ user, params }: C) => invites.inviteLink(pool(), user.id, params.id!, true);
+export const previewInvite = ({ user, params }: C) => invites.previewInvite(pool(), user.id, params.code!);
+export const join = ({ user, params }: C) => invites.joinByInvite(pool(), user.id, params.code!);

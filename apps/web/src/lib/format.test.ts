@@ -106,3 +106,8 @@ test("monthGrid: Monday-first weeks, padded with nulls", () => {
   expect(g[0]).toEqual([null, 1, 2, 3, 4, 5, 6]);
   expect(g.at(-1)).toEqual([28, 29, 30, 31, null, null, null]);
 });
+
+test("activityText: adding yourself (join link) reads as joined", () => {
+  const actor = { id: "e", name: "Eve", email: "", status: "active" as const };
+  expect(activityText({ type: "member_added", actor, payload: { userId: "e" } }, "me", "Goa")).toBe("Eve joined Goa");
+});

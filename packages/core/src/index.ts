@@ -9,3 +9,5 @@ export * from "./debts";
 export * from "./balances";
 export * from "./splitwiseCsv";
 export * from "./realtime";
+export * from "./fx";
+export * from "./spending";

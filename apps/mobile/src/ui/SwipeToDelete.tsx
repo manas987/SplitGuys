@@ -3,14 +3,15 @@ import type { ReactNode } from "react";
 import { Pressable } from "react-native";
 import Swipeable from "react-native-gesture-handler/ReanimatedSwipeable";
 import Animated, { interpolate, useAnimatedStyle, type SharedValue } from "react-native-reanimated";
+import { haptic } from "./haptics";
 import { radius, useColors } from "./theme";
 
 // Swipe a row left to reveal a red trash button; tap it to delete. The bin grows in as it's pulled.
 export function SwipeToDelete({ onDelete, enabled = true, testID, children }: { onDelete: () => void; enabled?: boolean; testID: string; children: ReactNode }) {
   if (!enabled) return <>{children}</>;
   return (
-    <Swipeable friction={1.6} rightThreshold={40} overshootRight={false}
-      renderRightActions={(progress, _t, swipe) => <Bin progress={progress} testID={testID} onPress={() => { swipe.close(); onDelete(); }} />}>
+    <Swipeable friction={1.6} rightThreshold={40} overshootRight={false} onSwipeableWillOpen={haptic.tap}
+      renderRightActions={(progress, _t, swipe) => <Bin progress={progress} testID={testID} onPress={() => { swipe.close(); haptic.warn(); onDelete(); }} />}>
       {children}
     </Swipeable>
   );

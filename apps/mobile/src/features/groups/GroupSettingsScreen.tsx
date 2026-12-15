@@ -4,7 +4,8 @@ import X from "lucide-react-native/icons/x";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { errorMessage, userMeta } from "@/features/format";
-import { Avatar, Button, Card, Chip, Header, Input, ListRow, Loading, Screen, Text, toast, useColors, useConfirm } from "@/ui";
+import { useShareInvite } from "./shareInvite";
+import { haptic, Avatar, Button, Card, Chip, Header, Input, ListRow, Loading, Screen, Text, toast, useColors, useConfirm } from "@/ui";
 
 export function GroupSettingsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -17,6 +18,7 @@ export function GroupSettingsScreen() {
   const del = useDeleteGroup();
   const restore = useRestoreGroup();
   const rename = useUpdateGroup();
+  const invite = useShareInvite();
   const [confirm, ask] = useConfirm();
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
@@ -33,13 +35,15 @@ export function GroupSettingsScreen() {
     });
   const saveTitle = () => {
     const t = title?.trim();
-    if (t && t !== group.name) rename.mutate({ groupId: id, input: { name: t } }, { onSuccess: () => { setTitle(null); toast("Group renamed"); } });
+    if (t && t !== group.name && !rename.isPending) rename.mutate({ groupId: id, input: { name: t } }, { onSuccess: () => { setTitle(null); haptic.success(); toast("Group renamed"); } });
   };
 
   return (
     <Screen testID="group-settings-screen">
       <Header title="Group settings" />
-      <Input testID="group-settings-name" label="Group name" value={title ?? group.name} onChangeText={setTitle} onBlur={saveTitle} onSubmitEditing={saveTitle} returnKeyType="done" />
+      <Input testID="group-settings-name" label="Group name" value={title ?? group.name} onChangeText={setTitle} onSubmitEditing={saveTitle} returnKeyType="done"
+        trailing={title !== null && title.trim() && title.trim() !== group.name
+          ? <Button testID="group-settings-name-save" label="Save" size="sm" onPress={saveTitle} loading={rename.isPending} /> : null} />
       <Text variant="micro" color="textMuted">Members</Text>
       <Card>
         {group.members.map((m) => (
@@ -69,6 +73,17 @@ export function GroupSettingsScreen() {
       <Input testID="group-add-email" label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
       <Input testID="group-add-name" label="Name" hint="If they're new, we'll email them an invite." value={name} onChangeText={setName} />
       <Button testID="group-add-submit" label="Add member" variant="secondary" onPress={addEmail} disabled={!email.trim()} loading={add.isPending} />
+      {!group.deletedAt ? (
+        <>
+          <Text variant="micro" color="textMuted">Invite link</Text>
+          <Text color="textMuted">Anyone with the link can join after signing in.</Text>
+          <View style={{ flexDirection: "row", gap: 8 }}>
+            <View style={{ flex: 1 }}><Button testID="group-invite-share" label="Share link" onPress={() => invite.share(id, group.name)} loading={invite.pending} /></View>
+            <View style={{ flex: 1 }}><Button testID="group-invite-reset" label="Reset link" variant="secondary"
+              onPress={() => ask({ title: "Reset invite link?", message: "Old links stop working. You'll share a new one.", confirmLabel: "Reset", onConfirm: () => invite.share(id, group.name, true) })} /></View>
+          </View>
+        </>
+      ) : null}
       {err ? <Text testID="group-settings-error" color="danger">{errorMessage(err)}</Text> : null}
       <View style={{ height: 16 }} />
       <Text variant="micro" color="textMuted">Leave or delete</Text>

@@ -1,6 +1,6 @@
 "use client";
 // Balance hero + Friends | Groups list, Add expense + Settle up; right rail with settle shortcuts and activity (≥lg).
-import { useBalances, useGroups, useMe } from "@repo/api-client/react";
+import { useBalances, useFx, useGroups, useMe } from "@repo/api-client/react";
 import type { Money } from "@repo/validator/responses";
 import Link from "next/link";
 import { ChevronDown, Plus } from "lucide-react";
@@ -69,6 +69,7 @@ function RowList({ rows, kind }: { rows: Row[]; kind: "friends" | "groups" }) {
 export function DashboardView() {
   const me = useMe().data;
   const q = useBalances();
+  const fx = useFx();
   const types = new Map((useGroups().data ?? []).map((g) => [g.id, g.type]));
   const { set } = useQueryParams();
   const [tab, setTab] = useState<"friends" | "groups">("friends");
@@ -91,7 +92,7 @@ export function DashboardView() {
         <div className="min-w-0">
           {brandNew && <ImportCard className="mb-6" />}
           <PendingWrites />
-          {q.isPending ? <CardSkeleton className="h-56" /> : q.error ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : <BalanceHero totals={q.data.totals} defaultCurrency={me?.defaultCurrency} />}
+          {q.isPending ? <CardSkeleton className="h-56" /> : q.error ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : <BalanceHero totals={q.data.totals} defaultCurrency={me?.defaultCurrency} rates={fx.data?.rates} />}
           <div className="mb-3 mt-10 flex items-center justify-between">
             <Segmented value={tab} onChange={setTab} testIdPrefix="dashboard-tab" options={[{ value: "friends", label: "Friends" }, { value: "groups", label: "Groups" }]} />
           </div>

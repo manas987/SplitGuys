@@ -80,3 +80,8 @@ test("userMeta: deleted users never show their placeholder email; invited are ma
   expect(userMeta({ email: "a@x.io", status: "invited" })).toBe("a@x.io · invited");
   expect(userMeta({ email: "deleted+u1@invalid", status: "deleted" })).toBe("Account deleted");
 });
+
+test("someone adding themselves (join link) reads as joined", () => {
+  const actor = { id: "e", name: "Eve", email: "", status: "active" as const };
+  expect(activityText({ type: "member_added", actor, payload: { userId: "e" } } as never, "me")).toBe("Eve joined the group");
+});

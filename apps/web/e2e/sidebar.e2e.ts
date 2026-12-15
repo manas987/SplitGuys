@@ -5,7 +5,7 @@ test.use({ viewport: { width: 1280, height: 800 } });
 
 const TABS = [
   ["Dashboard", "/dashboard"], ["Groups", "/groups"], ["Friends", "/friends"],
-  ["Activity", "/activity"], ["All expenses", "/expenses"],
+  ["Activity", "/activity"], ["Spending", "/spending"], ["All expenses", "/expenses"],
 ] as const;
 
 test("toggle collapses to an icon rail, persists, and Cmd/Ctrl+B expands it", async ({ page }) => {

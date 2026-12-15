@@ -1,0 +1,40 @@
+"use client";
+// /join/<code>: what you're joining, then one button. Signed-out visitors were already sent through login (proxy, ?next=).
+import { useInvitePreview, useJoinGroup } from "@repo/api-client/react";
+import { Users } from "lucide-react";
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
+import { EmptyState } from "../components/EmptyState";
+import { CardSkeleton } from "../components/States";
+import { Button, buttonStyles } from "../components/ui/button";
+import { FormError } from "../components/ui/field";
+import { isApiError } from "@repo/api-client";
+
+export function JoinView() {
+  const { code } = useParams<{ code: string }>();
+  const router = useRouter();
+  const q = useInvitePreview(code);
+  const join = useJoinGroup();
+  if (q.isPending) return <div className="mx-auto max-w-md pt-10"><CardSkeleton className="h-64" /></div>;
+  if (q.error || !q.data)
+    return <EmptyState className="mx-auto mt-10 max-w-md" title="This link doesn’t work" body="It may have been reset, or the group was deleted. Ask for a new link." action={<Link href="/dashboard" className={buttonStyles({ variant: "secondary" })}>Go to dashboard</Link>} />;
+  const g = q.data;
+  return (
+    <section data-testid="join-card" className="mx-auto mt-10 max-w-md rounded-xl border border-border bg-surface p-8 text-center shadow-2">
+      <span className="mx-auto mb-5 inline-flex size-16 items-center justify-center rounded-full bg-bg-subtle"><Users className="size-7" strokeWidth={1.75} /></span>
+      <p className="micro text-muted">{g.isMember ? "You’re already in" : "You’re invited to join"}</p>
+      <h1 data-testid="join-group-name" className="mt-2 font-display text-[32px] leading-[38px] tracking-[-0.01em]">{g.name}</h1>
+      <p className="mt-2 text-muted">{g.memberCount} member{g.memberCount === 1 ? "" : "s"}</p>
+      <div className="mt-8 space-y-3">
+        {g.isMember ? (
+          <Link href={`/groups/${g.groupId}`} data-testid="join-open" className={buttonStyles({ className: "w-full" })}>Open group</Link>
+        ) : (
+          <Button data-testid="join-submit" className="w-full" loading={join.isPending} onClick={() => join.mutate(code, { onSuccess: (r) => router.replace(`/groups/${r.groupId}`) })}>
+            Join group
+          </Button>
+        )}
+        <FormError>{join.error ? (isApiError(join.error) ? join.error.message : "Couldn’t join. Check your connection and try again.") : null}</FormError>
+      </div>
+    </section>
+  );
+}
