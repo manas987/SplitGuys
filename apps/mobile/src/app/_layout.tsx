@@ -6,12 +6,13 @@ import { ApiProvider, onRestored, registerQueue, useLiveSync, useMe } from "@rep
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { useFonts } from "expo-font";
-import { Stack } from "expo-router";
+import { router, Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { type ReactNode, useEffect, useMemo } from "react";
 import { makeApi } from "@/state/api";
 import { AuthProvider, useAuth } from "@/state/AuthProvider";
+import { takeJoin } from "@/state/pendingJoin";
 import { persist, queryClient } from "@/state/queryClient";
 import { ToastHost } from "@/ui/Toast";
 import { useColors } from "@/ui/theme";
@@ -20,7 +21,7 @@ SplashScreen.preventAutoHideAsync();
 
 const SIGNED_IN = [
   "(tabs)", "groups/new", "groups/[id]/index", "groups/[id]/settings", "friends/index", "friends/add",
-  "friends/[id]", "expenses/[id]/index", "expenses/[id]/edit", "account/delete", "import", "spending",
+  "friends/[id]", "expenses/[id]/index", "expenses/[id]/edit", "account/delete", "import", "spending", "join/[code]",
 ];
 const MODALS = ["expenses/new", "settle"];
 
@@ -33,6 +34,11 @@ function RootStack() {
   useEffect(() => {
     if (ready) SplashScreen.hideAsync();
   }, [ready]);
+  // A join link opened while signed out: go there as soon as sign-in finishes.
+  useEffect(() => {
+    const code = status === "signedIn" ? takeJoin() : null;
+    if (code) router.push(`/join/${code}`);
+  }, [status]);
 
   if (!ready) return null;
   return (

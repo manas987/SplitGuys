@@ -21,6 +21,12 @@ ${domains}
 `;
 }
 
+// Links are made by the web app (APP_ORIGIN), which is the API host for https builds; local http builds use production's.
+const appLinkHost = (apiUrl: string | undefined) => {
+  const u = apiUrl ? URL.parse(apiUrl) : null;
+  return u?.protocol === "https:" ? u.hostname : "split-guys-wine.vercel.app";
+};
+
 const DEV_SCHEME = "exp+splitguys";
 
 // network_security_config.xml + moves the dev-client scheme out of the main (release) manifest into debug only.
@@ -89,6 +95,14 @@ const config: ExpoConfig = {
     package: "dev.splitguys.app",
     // Google Play: bump on EVERY upload (Play rejects a reused versionCode). See docs/play-store.md.
     versionCode: 1,
+    // Android App Links: https://<web host>/join/<code> opens the app. Verified against the web's
+    // /.well-known/assetlinks.json (apps/web/public), which must list this signing key's SHA-256.
+    intentFilters: [{
+      action: "VIEW",
+      autoVerify: true,
+      data: [{ scheme: "https", host: appLinkHost(process.env.EXPO_PUBLIC_API_URL), pathPrefix: "/join/" }],
+      category: ["BROWSABLE", "DEFAULT"],
+    }],
     // Auth tokens live in expo-secure-store; never back app data up.
     allowBackup: false,
     blockedPermissions: [
