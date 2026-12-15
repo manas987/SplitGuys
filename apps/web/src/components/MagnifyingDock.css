@@ -1,0 +1,60 @@
+/* ══ magnifying dock (MagnifyingDock.tsx) ══════════════════
+   After Bencho's dock (MIT). Its tokens map to ours:
+   --ink/--on-ink are ours already, --fill-on/--fill-slab fall
+   back to them, --font-ui is --font-sans. The glass material
+   (--pane, --g-*, rims, stroke, flat) is left out: the rail is
+   already the surface, and a pane inside it reads as a box. */
+
+/* sideways is the page's, up and down is the rail's — a finger
+   sliding down it is picking, not scrolling */
+.gdock { touch-action: pan-x; }
+
+/* the magnification lives here, so the active pill keeps its
+   own size. Grows from the rail's edge, out into the page. */
+.gdock-glyph {
+  display: grid; place-items: center;
+  transform-origin: left center;
+  transition: transform 420ms cubic-bezier(0.24, 1.34, 0.38, 1);}
+
+.gdock-item[data-near="0"] { color: var(--text); }
+
+/* ONE tip for the whole dock: a dark pill beside the rail that
+   slides to the icon under the pointer and grows or shrinks to
+   the word, both on the same 160ms curve. The word is centred in
+   a box whose width animates, and the box clips it, so a longer
+   word is uncovered rather than squeezed. */
+.gdock-tip {
+  position: fixed;
+  left: 0; top: 0;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--fill-on, var(--ink));
+  color: var(--fill-slab, var(--on-ink));
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 32px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 40;
+  transition:
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 160ms cubic-bezier(0.22, 1, 0.36, 1);}
+
+.gdock-tip > span { flex: none; }
+
+.gdock-tip:not([data-ready]) { transition: opacity 160ms cubic-bezier(0.22, 1, 0.36, 1); }
+
+.gdock-tip[data-on="true"] { opacity: 1; }
+
+/* expanded sidebar: labels are showing, so no zoom and no tip */
+@media (width >= 64rem) {
+  [data-sidebar="expanded"] .gdock-glyph { transform: none !important; }
+  [data-sidebar="expanded"] .gdock-tip { display: none; }
+  [data-sidebar="expanded"] .gdock { touch-action: auto; }
+}

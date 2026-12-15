@@ -8,7 +8,7 @@ import { ChevronRight, PanelLeftClose, PanelLeftOpen, Plus } from "lucide-react"
 import { cn } from "../lib/cn";
 import { Avatar } from "./Avatar";
 import { Logo } from "./Logo";
-import { NAV, isActive } from "./nav";
+import { MagnifyingDock } from "./MagnifyingDock";
 import { Skeleton } from "./States";
 
 // Status marks differ in shape, not just color: ● you owe, ○ owes you, ◐ mixed, – settled.
@@ -58,14 +58,7 @@ export function Sidebar({ onAdd, collapsed, onToggle }: { onAdd: () => void; col
           <Plus className="size-4" /> <span className="hidden wide:inline">Add expense</span>
         </button>
       </div>
-      <nav className="mt-4 space-y-0.5 px-3 wide:px-4" aria-label="Main">
-        {NAV.map(({ href, label, icon: Icon }) => (
-          <Link key={href} href={href} title={label} aria-label={label} className={cn(link, "justify-center wide:justify-start", isActive(pathname, href) && "bg-surface text-text shadow-1")}>
-            <Icon className="size-[18px] shrink-0" strokeWidth={1.75} />
-            <span className="hidden wide:inline">{label}</span>
-          </Link>
-        ))}
-      </nav>
+      <MagnifyingDock itemClass={link} />
       <div data-testid="sidebar-lists" className="mt-6 hidden min-h-0 flex-1 overflow-y-auto px-4 wide:block">
         <p className="micro mb-1 px-3 text-muted">Groups</p>
         {groupsQ.isPending && <Loading />}
