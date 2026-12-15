@@ -8,6 +8,7 @@ export { Halftone } from "./Halftone";
 export { Header, IconButton } from "./Header";
 export { Input } from "./Input";
 export { ListRow } from "./ListRow";
+export { SwipeToDelete } from "./SwipeToDelete";
 export { Screen } from "./Screen";
 export { Segmented } from "./Segmented";
 export { Sheet } from "./Sheet";

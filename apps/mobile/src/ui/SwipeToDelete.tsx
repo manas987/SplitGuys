@@ -1,0 +1,30 @@
+import Trash from "lucide-react-native/icons/trash-2";
+import type { ReactNode } from "react";
+import { Pressable } from "react-native";
+import Swipeable from "react-native-gesture-handler/ReanimatedSwipeable";
+import Animated, { interpolate, useAnimatedStyle, type SharedValue } from "react-native-reanimated";
+import { radius, useColors } from "./theme";
+
+// Swipe a row left to reveal a red trash button; tap it to delete. The bin grows in as it's pulled.
+export function SwipeToDelete({ onDelete, enabled = true, testID, children }: { onDelete: () => void; enabled?: boolean; testID: string; children: ReactNode }) {
+  if (!enabled) return <>{children}</>;
+  return (
+    <Swipeable friction={1.6} rightThreshold={40} overshootRight={false}
+      renderRightActions={(progress, _t, swipe) => <Bin progress={progress} testID={testID} onPress={() => { swipe.close(); onDelete(); }} />}>
+      {children}
+    </Swipeable>
+  );
+}
+
+function Bin({ progress, onPress, testID }: { progress: SharedValue<number>; onPress: () => void; testID: string }) {
+  const c = useColors();
+  const grow = useAnimatedStyle(() => ({ opacity: interpolate(progress.value, [0, 0.5, 1], [0, 0.6, 1]), transform: [{ scale: interpolate(progress.value, [0, 1], [0.6, 1], "clamp") }] }));
+  return (
+    <Animated.View style={[{ width: 76, paddingLeft: 8, justifyContent: "center" }, grow]}>
+      <Pressable testID={testID} accessibilityRole="button" accessibilityLabel="Delete" onPress={onPress}
+        style={{ flex: 1, marginVertical: 4, borderRadius: radius.md, backgroundColor: c.danger, alignItems: "center", justifyContent: "center" }}>
+        <Trash color="#fff" size={20} />
+      </Pressable>
+    </Animated.View>
+  );
+}

@@ -1,10 +1,11 @@
 import type { Expense } from "@repo/api-client";
-import { dismissWrite, type PendingExpense } from "@repo/api-client/react";
+import { dismissWrite, useDeleteExpense, useRestoreExpense, type PendingExpense } from "@repo/api-client/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { ActivityIndicator, View } from "react-native";
 import { shortDate } from "@/features/dates";
-import { Amount, ListRow, Text } from "@/ui";
+import { errorMessage } from "@/features/format";
+import { Amount, ListRow, SwipeToDelete, Text, toast } from "@/ui";
 import { amountText } from "@/ui/amountFormat";
 import { CategoryTile } from "./CategoryTile";
 import { expenseMeta, myNetWords } from "./expenseText";
@@ -16,7 +17,14 @@ export function ExpenseRow({ e, me }: { e: Expense; me: string }) {
   const qc = useQueryClient();
   const p = "pendingKey" in e ? (e as PendingExpense) : null;
   const onPress = p ? (p.failed ? () => dismissWrite(qc, p.pendingKey) : undefined) : () => router.push(`/expenses/${e.id}`);
+  const del = useDeleteExpense();
+  const restore = useRestoreExpense();
+  const remove = () => del.mutate(e.id, {
+    onSuccess: (r) => toast(r === null ? "Delete saved offline" : `${e.isPayment ? "Payment" : "Expense"} deleted`, r === null ? undefined : { label: "Undo", onPress: () => restore.mutate(e.id) }),
+    onError: (err) => toast(errorMessage(err) ?? "Couldn't delete"),
+  });
   return (
+    <SwipeToDelete testID={`expense-swipe-delete-${e.description}`} enabled={!p && !e.deletedAt} onDelete={remove}>
     <ListRow
       testID={`expense-row-${e.description}`}
       title={e.isPayment ? "Payment" : e.description}
@@ -41,5 +49,6 @@ export function ExpenseRow({ e, me }: { e: Expense; me: string }) {
         )
       }
     />
+    </SwipeToDelete>
   );
 }

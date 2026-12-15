@@ -3,6 +3,7 @@ import { Lora_400Regular_Italic } from "@expo-google-fonts/lora/400Regular_Itali
 import { Inter_400Regular } from "@expo-google-fonts/inter/400Regular";
 import { Inter_600SemiBold } from "@expo-google-fonts/inter/600SemiBold";
 import { ApiProvider, onRestored, registerQueue, useLiveSync, useMe } from "@repo/api-client/react";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
@@ -71,6 +72,7 @@ function Api({ children }: { children: ReactNode }) {
 
 export default function RootLayout() {
   return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
     <PersistQueryClientProvider client={queryClient} persistOptions={persist} onSuccess={() => onRestored(queryClient)}>
       <AuthProvider>
         <Api>
@@ -78,5 +80,6 @@ export default function RootLayout() {
         </Api>
       </AuthProvider>
     </PersistQueryClientProvider>
+    </GestureHandlerRootView>
   );
 }
