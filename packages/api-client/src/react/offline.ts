@@ -6,6 +6,7 @@ import {
   useMutation, useMutationState, useQueryClient,
 } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
+import { useHydrated } from "./queries.ts";
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
 import { removeOldestQuery } from "@tanstack/react-query-persist-client";
 import type { Api, ExpenseInputBody, PaymentInputBody } from "../endpoints.ts";
@@ -139,8 +140,9 @@ function describe(name: Queued, v: any, key: number): PendingWrite {
 
 /** Queued writes not yet confirmed by the server, optionally only those touching a group or a friend. */
 export function usePendingWrites(only: { groupId?: string; friendId?: string } = {}): PendingWrite[] {
+  const hydrated = useHydrated(); // queued writes come from storage: none on the server, so none while hydrating
   const all = useMutationState({ filters: { predicate: (m) => m.state.status === "pending" || m.state.status === "error" }, select: pendingWrite });
-  return all.filter((w): w is PendingWrite =>
+  return !hydrated ? [] : all.filter((w): w is PendingWrite =>
     !!w && (!only.groupId || w.groupId === only.groupId) && (!only.friendId || w.userIds.includes(only.friendId)));
 }
 

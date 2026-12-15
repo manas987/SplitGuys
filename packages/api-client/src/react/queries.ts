@@ -1,5 +1,6 @@
 // Query option factories (testable without rendering) + the hooks the apps use.
 import { infiniteQueryOptions, queryOptions, useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useSyncExternalStore } from "react";
 import type { Api } from "../endpoints.ts";
 import { keys, type ExpenseFilter } from "../keys.ts";
 import { useApi } from "./ApiProvider.tsx";
@@ -45,16 +46,26 @@ export const queries = {
     }),
 };
 
-export const useMe = () => useQuery(queries.me(useApi()));
-export const useFriends = () => useQuery(queries.friends(useApi()));
-export const useFriend = (userId: string) => useQuery(queries.friend(useApi(), userId));
-export const useGroups = () => useQuery(queries.groups(useApi()));
-export const useGroup = (groupId: string) => useQuery(queries.group(useApi(), groupId));
-export const useExpense = (expenseId: string) => useQuery(queries.expense(useApi(), expenseId));
-export const useComments = (expenseId: string) => useQuery(queries.comments(useApi(), expenseId));
-export const useBalances = () => useQuery(queries.balances(useApi()));
-export const useExpenses = (filter?: ExpenseFilter) => useInfiniteQuery(queries.expenses(useApi(), filter));
-export const useActivity = () => useInfiniteQuery(queries.activity(useApi()));
-export const useFx = () => useQuery(queries.fx(useApi()));
-export const useSpending = () => useQuery(queries.spending(useApi()));
-export const useInvitePreview = (code: string) => useQuery(queries.invite(useApi(), code));
+const never = () => () => {};
+/** False on the server and while this component hydrates server HTML; true otherwise (React Native never hydrates).
+ *  Read per component, so it holds however late Next hydrates a given chunk of the page. */
+export const useHydrated = () => useSyncExternalStore(never, () => true, () => false);
+/** While hydrating, swap in a key nothing has (and don't fetch), so the hook is "pending" exactly as on the server,
+ *  even if the cache was already restored from storage. The real key takes over on the next render. */
+export function useHeld<T extends { queryKey: readonly unknown[] }>(o: T): T {
+  return useHydrated() ? o : ({ ...o, queryKey: ["__hydrating", ...o.queryKey], enabled: false } as T);
+}
+
+export const useMe = () => useQuery(useHeld(queries.me(useApi())));
+export const useFriends = () => useQuery(useHeld(queries.friends(useApi())));
+export const useFriend = (userId: string) => useQuery(useHeld(queries.friend(useApi(), userId)));
+export const useGroups = () => useQuery(useHeld(queries.groups(useApi())));
+export const useGroup = (groupId: string) => useQuery(useHeld(queries.group(useApi(), groupId)));
+export const useExpense = (expenseId: string) => useQuery(useHeld(queries.expense(useApi(), expenseId)));
+export const useComments = (expenseId: string) => useQuery(useHeld(queries.comments(useApi(), expenseId)));
+export const useBalances = () => useQuery(useHeld(queries.balances(useApi())));
+export const useExpenses = (filter?: ExpenseFilter) => useInfiniteQuery(useHeld(queries.expenses(useApi(), filter)));
+export const useActivity = () => useInfiniteQuery(useHeld(queries.activity(useApi())));
+export const useFx = () => useQuery(useHeld(queries.fx(useApi())));
+export const useSpending = () => useQuery(useHeld(queries.spending(useApi())));
+export const useInvitePreview = (code: string) => useQuery(useHeld(queries.invite(useApi(), code)));
