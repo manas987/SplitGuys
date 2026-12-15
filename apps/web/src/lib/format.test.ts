@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   activityEffect, activityText, avatarTint, balanceTone, dayLabel, initials, monthLabel, relativeTime, safeNext, sortBalances,
-  amountTyped,
+  amountTyped, monthGrid,
 } from "./format";
 
 test("balanceTone: sign → tone + words", () => {
@@ -94,4 +94,15 @@ test("amount boxes keep only digits and one dot", () => {
   expect(amountTyped("jj")).toBe("");
   expect(amountTyped("1,2a3.4.5")).toBe("123.45");
   expect(amountTyped(".5")).toBe(".5");
+});
+
+test("amount boxes also take maths: + - * / x ( )", () => {
+  expect(amountTyped("10+20")).toBe("10+20");
+  expect(amountTyped("(1.5 x 2)/3-1a")).toBe("(1.5 x 2)/3-1");
+});
+
+test("monthGrid: Monday-first weeks, padded with nulls", () => {
+  const g = monthGrid(2026, 11); // December 2026 starts on a Tuesday
+  expect(g[0]).toEqual([null, 1, 2, 3, 4, 5, 6]);
+  expect(g.at(-1)).toEqual([28, 29, 30, 31, null, null, null]);
 });

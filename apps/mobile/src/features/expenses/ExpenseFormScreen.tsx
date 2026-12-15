@@ -107,7 +107,7 @@ export function ExpenseFormScreen({ initial, expense }: { initial: With; expense
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
           <Chip testID="expense-currency" label={`${form.currencyCode} ▾`} onPress={() => setSheet("currency")} />
           <TextInput testID="expense-amount" accessibilityLabel="Amount" placeholder={getCurrency(form.currencyCode).decimals ? "0.00" : "0"}
-            placeholderTextColor={c.textFaint} keyboardType="decimal-pad" value={form.amount}
+            placeholderTextColor={c.textFaint} keyboardType="numbers-and-punctuation" value={form.amount}
             onChangeText={(v) => set({ amount: sanitizeAmount(v, form.amount) })} style={[type.display, { flex: 1, color: c.text }]} />
         </View>
       </Card>

@@ -134,6 +134,16 @@ export function activityText(a: ActivityLike, meId: string, groupName?: string, 
 
 /** What an amount box keeps while typing: digits and one ".", commas dropped ("1,2a3.4.5" → "123.45"). */
 export const amountTyped = (v: string) => {
+  // maths ("10+20", "3 x 4") is kept as typed; parseMoney works it out on save
+  if (/[-+*/x×÷()]/i.test(v)) return v.replace(/[^\d.+\-*/()x×÷ ]/gi, "");
   const [int, ...rest] = v.replace(/[^\d.]/g, "").split(".");
   return rest.length ? `${int}.${rest.join("")}` : int!;
 };
+
+/** Weeks of a month (Monday first) for the date picker; null = padding. Same as the mobile DateSheet's. */
+export function monthGrid(year: number, month: number): (number | null)[][] {
+  const lead = (new Date(year, month, 1).getDay() + 6) % 7;
+  const cells = [...Array<null>(lead).fill(null), ...Array.from({ length: new Date(year, month + 1, 0).getDate() }, (_, i) => i + 1)];
+  while (cells.length % 7) cells.push(null);
+  return Array.from({ length: cells.length / 7 }, (_, w) => cells.slice(w * 7, w * 7 + 7));
+}

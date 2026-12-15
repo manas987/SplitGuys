@@ -11,11 +11,54 @@ export function toMinor(s: string): Minor {
 /** User-typed decimal ("12.3") → minor units. Non-negative, at most the currency's decimals. */
 export function parseMoney(input: string, code: string): Minor {
   const { decimals } = getCurrency(code);
+  if (/[-+*/x×÷()]/i.test(input)) return inRange(calc(input, decimals));
   const m = /^(\d+)(?:\.(\d+))?$/.exec(input);
   if (!m || (m[2] ?? "").length > decimals) throw new Error(`Invalid amount: ${JSON.stringify(input)}`);
-  const minor = BigInt(m[1]! + (m[2] ?? "").padEnd(decimals, "0"));
+  return inRange(BigInt(m[1]! + (m[2] ?? "").padEnd(decimals, "0")));
+}
+
+function inRange(minor: Minor): Minor {
   if (minor > MAX_AMOUNT_MINOR) throw new SplitError("AMOUNT_OUT_OF_RANGE");
   return minor;
+}
+
+/* "10+20", "(2+3)*4", "100/3": exact fractions in bigint (no floats), rounded half-up to the
+   currency's minor unit once at the end. A recursive-descent parser, never eval. */
+function calc(input: string, decimals: number): Minor {
+  const toks = input.replace(/[x×]/gi, "*").replace(/÷/g, "/").match(/\d+(?:\.\d+)?|\S/g) ?? [];
+  let i = 0;
+  const bad = () => new Error(`Invalid amount: ${JSON.stringify(input)}`);
+  type Q = [bigint, bigint]; // numerator, positive denominator
+  const num = (): Q => {
+    const t = toks[i++];
+    if (t === "(") { const q = sum(); if (toks[i++] !== ")") throw bad(); return q; }
+    if (!t || !/^\d/.test(t)) throw bad();
+    const [a, b = ""] = t.split(".");
+    return [BigInt(a! + b), 10n ** BigInt(b.length)];
+  };
+  const prod = (): Q => {
+    let [n, d] = num();
+    while (toks[i] === "*" || toks[i] === "/") {
+      const op = toks[i++];
+      const [m, e] = num();
+      if (op === "*") { n *= m; d *= e; }
+      else { if (m === 0n) throw bad(); n *= e; d *= m; }
+    }
+    return d < 0n ? [-n, -d] : [n, d];
+  };
+  const sum = (): Q => {
+    let [n, d] = prod();
+    while (toks[i] === "+" || toks[i] === "-") {
+      const op = toks[i++];
+      const [m, e] = prod();
+      n = n * e + (op === "+" ? m : -m) * d;
+      d *= e;
+    }
+    return [n, d];
+  };
+  const [n, d] = sum();
+  if (i !== toks.length || n < 0n) throw bad();
+  return (n * 10n ** BigInt(decimals) * 2n + d) / (2n * d);
 }
 
 function split(minor: Minor, code: string): [neg: boolean, int: string, frac: string] {

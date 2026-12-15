@@ -84,3 +84,12 @@ test("money.ts uses no division by 100 or Number()", () => {
   const src = readFileSync(new URL("./money.ts", import.meta.url), "utf8");
   expect(src).not.toMatch(/\/\s*100|Number\(|parseFloat|toFixed/);
 });
+
+describe("parseMoney does maths", () => {
+  test.each([
+    ["10+20", "USD", 3000n], ["10*2", "USD", 2000n], ["10 x 2", "USD", 2000n], ["100-25.5", "USD", 7450n],
+    ["2+3*4", "USD", 1400n], ["(2+3)*4", "USD", 2000n], ["100/3", "USD", 3333n], ["200/3", "USD", 6667n],
+    ["10÷4", "USD", 250n], ["1.5*3", "JPY", 5n], ["0.0005*3", "KWD", 2n],
+  ])("%p in %p = %p", (s, c, want) => expect(parseMoney(s, c)).toBe(want));
+  test.each(["1+", "5-10", "1/0", "(1+2", "1+a", "2**3", "1.2.3+1"])("rejects %p", (s) => expect(() => parseMoney(s, "USD")).toThrow());
+});

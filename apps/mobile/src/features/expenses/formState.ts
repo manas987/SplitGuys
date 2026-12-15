@@ -4,8 +4,9 @@ import { buildExpenseInput, type ExpenseForm, type SplitType } from "./splitForm
 
 /** Accepts the edit only if it is still a plain decimal; "," is typed as ".". */
 export function sanitizeAmount(next: string, prev: string): string {
-  const v = next.replace(",", ".");
-  return /^\d*\.?\d*$/.test(v) ? v : prev;
+  // digits plus maths ("10+20", "3 x 4", worked out on save by parseMoney); one dot per number
+  const v = next.replace(/,/g, ".");
+  return /^[\d.+\-*/()x×÷ ]*$/i.test(v) && v.split(/[^\d.]/).every((n) => /^\d*\.?\d*$/.test(n)) ? v : prev;
 }
 
 export function switchSplit(f: ExpenseForm, splitType: SplitType): ExpenseForm {

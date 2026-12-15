@@ -9,6 +9,9 @@ test("sanitizeAmount keeps digits and one decimal separator, comma becomes dot",
   expect(sanitizeAmount("12,5", "12")).toBe("12.5");
   expect(sanitizeAmount("Lunch", "")).toBe("");
   expect(sanitizeAmount("1.2.3", "1.2")).toBe("1.2");
+  expect(sanitizeAmount("10+2,5*2", "")).toBe("10+2.5*2");
+  expect(sanitizeAmount("(1 x 2)/3-1", "")).toBe("(1 x 2)/3-1");
+  expect(sanitizeAmount("1+1.2.3", "1+1.2")).toBe("1+1.2");
 });
 
 test("switchSplit resets values; shares default to 1 each", () => {
