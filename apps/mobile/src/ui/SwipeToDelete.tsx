@@ -7,10 +7,13 @@ import { haptic } from "./haptics";
 import { radius, useColors } from "./theme";
 
 // Swipe a row left to reveal a red trash button; tap it to delete. The bin grows in as it's pulled.
+// The swipe only claims the touch after a clear 40px leftward pull (default is 10px either way), so a
+// slightly diagonal scroll is taken by the list first. Rightward drags never activate (nothing on the left).
 export function SwipeToDelete({ onDelete, enabled = true, testID, children }: { onDelete: () => void; enabled?: boolean; testID: string; children: ReactNode }) {
   if (!enabled) return <>{children}</>;
   return (
     <Swipeable friction={1.6} rightThreshold={40} overshootRight={false} onSwipeableWillOpen={haptic.tap}
+      dragOffsetFromRight={-40} dragOffsetFromLeft={9999}
       renderRightActions={(progress, _t, swipe) => <Bin progress={progress} testID={testID} onPress={() => { swipe.close(); haptic.warn(); onDelete(); }} />}>
       {children}
     </Swipeable>
