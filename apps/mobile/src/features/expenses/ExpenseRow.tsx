@@ -1,5 +1,5 @@
 import type { Expense } from "@repo/api-client";
-import { dismissWrite, useDeleteExpense, useRestoreExpense, type PendingExpense } from "@repo/api-client/react";
+import { retryWrite, useDeleteExpense, useRestoreExpense, type PendingExpense } from "@repo/api-client/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { ActivityIndicator, View } from "react-native";
@@ -16,7 +16,7 @@ export function ExpenseRow({ e, me }: { e: Expense; me: string }) {
   const net = myNetWords(e);
   const qc = useQueryClient();
   const p = "pendingKey" in e ? (e as PendingExpense) : null;
-  const onPress = p ? (p.failed ? () => dismissWrite(qc, p.pendingKey) : undefined) : () => router.push(`/expenses/${e.id}`);
+  const onPress = p ? (p.failed ? () => retryWrite(qc, p.pendingKey) : undefined) : () => router.push(`/expenses/${e.id}`);
   const del = useDeleteExpense();
   const restore = useRestoreExpense();
   const remove = () => del.mutate(e.id, {
@@ -44,7 +44,7 @@ export function ExpenseRow({ e, me }: { e: Expense; me: string }) {
                 <Text variant="caption" color="textMuted">Saving</Text>
               </View>
             ) : null}
-            {p?.failed ? <Text variant="caption" color="owe">Couldn't save · tap to dismiss</Text> : null}
+            {p?.failed ? <Text variant="caption" color="owe">Couldn't save · tap to retry</Text> : null}
           </View>
         )
       }

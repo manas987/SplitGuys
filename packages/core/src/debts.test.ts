@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { expenseDebts, netOf, pairwiseDebts, simplifyDebts } from "./debts";
+import { expenseDebts, friendSettleDebts, netOf, pairwiseDebts, simplifyDebts } from "./debts";
 import { prng } from "./prng";
 import { computeShares } from "./splits";
 import type { Debt } from "./types";
@@ -94,4 +94,15 @@ describe("pairwiseDebts", () => {
   test("different currencies never combined", () =>
     expect(pairwiseDebts([d("A", "B", 10n, "USD"), d("B", "A", 4n, "EUR")])).toEqual([d("B", "A", 4n, "EUR"), d("A", "B", 10n, "USD")]));
   test("empty → []", () => expect(pairwiseDebts([])).toEqual([]));
+});
+
+test("friendSettleDebts: a friend's balance per group (+ = they owe me) → directed debts tagged with that group", () => {
+  const groups = [
+    { groupId: "trip", balances: [{ currencyCode: "USD", amountMinor: "700" }, { currencyCode: "INR", amountMinor: "0" }] },
+    { groupId: null, balances: [{ currencyCode: "EUR", amountMinor: "-300" }] },
+  ];
+  expect(friendSettleDebts("f", "me", groups)).toEqual([
+    { groupId: "trip", fromUserId: "f", toUserId: "me", currencyCode: "USD", amountMinor: "700" },
+    { groupId: null, fromUserId: "me", toUserId: "f", currencyCode: "EUR", amountMinor: "300" },
+  ]);
 });

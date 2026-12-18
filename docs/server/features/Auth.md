@@ -36,6 +36,6 @@
 - Account deletion deletes all sessions; there's no "sign out other devices" endpoint.
 
 ## Known issues
-B-04 (client side of 401), B-31.
+B-31.
 
 See also [../../architecture/auth-and-security.md](../../architecture/auth-and-security.md).

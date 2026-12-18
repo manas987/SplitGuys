@@ -17,7 +17,11 @@ const invalidate =
   (qc: QueryClient) =>
     Promise.all(ks.map((queryKey) => qc.invalidateQueries({ queryKey })));
 const signedIn = (qc: QueryClient, r: AuthResponse) => {
-  qc.clear(); // never show the previous user's cached data
+  // Never show the previous user's cached data. Writes queued offline survive signing back in as the
+  // same person (e.g. after a 401), but are never sent as someone else.
+  const prev = qc.getQueryData<AuthResponse["user"]>(keys.me())?.id;
+  if (prev === r.user.id) qc.getQueryCache().clear();
+  else qc.clear();
   qc.setQueryData(keys.me(), r.user);
 };
 

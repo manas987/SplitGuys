@@ -75,6 +75,15 @@ test("the same file can't be imported twice (409 ALREADY_IMPORTED); preview poin
   expect((await (await call(previewRoute, { body: { csv: CSV }, as })).json()).alreadyImported).toBe(first.groupId);
 });
 
+test("two imports of the same file at once (double submit) make one group, not two", async () => {
+  const { me, ben, as } = await setup();
+  const body = { csv: CSV, groupName: "Trip", people: [{ kind: "me" }, { kind: "user", userId: ben.id }, { kind: "email", email: "c@example.com", name: "Chen" }] };
+  const rs = await Promise.all([call(importRoute, { body, as }), call(importRoute, { body, as })]);
+  expect(rs.map((r) => r.status).sort()).toEqual([201, 409]);
+  const { rows } = await pool().query("SELECT count(*)::int AS n FROM groups WHERE created_by = $1", [me.id]);
+  expect(rows[0].n).toBe(1);
+});
+
 test("mapping errors: wrong count, nobody is me, the same person twice, a non-friend user id", async () => {
   const { me, ben, as } = await setup();
   const stranger = await makeUser();

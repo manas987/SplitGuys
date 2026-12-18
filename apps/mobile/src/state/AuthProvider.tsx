@@ -3,7 +3,7 @@ import { authReducer, type AuthState, initialAuth } from "./authReducer";
 import { queryClient } from "./queryClient";
 import { tokenStore } from "./tokenStore";
 
-type Auth = AuthState & { signIn: (token: string) => Promise<void>; signOut: (notice?: string) => Promise<void> };
+type Auth = AuthState & { signIn: (token: string) => Promise<void>; signOut: (notice?: string, expired?: boolean) => Promise<void> };
 
 const AuthContext = createContext<Auth | null>(null);
 
@@ -25,9 +25,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   // notice: shown once on the login screen (e.g. after account deletion).
-  const signOut = useCallback(async (notice?: string) => {
+  // expired (a 401): keep the cache, so writes queued offline still sync once the same person signs back in.
+  const signOut = useCallback(async (notice?: string, expired = false) => {
     await tokenStore.clear();
-    queryClient.clear();
+    if (!expired) queryClient.clear();
     dispatch({ type: "signOut", notice });
   }, []);
 

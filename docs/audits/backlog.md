@@ -8,15 +8,15 @@
 
 | ID | Sev | Issue | Where |
 |---|---|---|---|
-| B-01 | 🔴 | Double-tap Save creates duplicate expense or payment: `fire()` makes a new uuid per call, button not disabled | `apps/mobile/src/features/expenses/ExpenseFormScreen.tsx` (save), `apps/mobile/src/features/settle/SettleScreen.tsx` |
-| B-02 | 🔴 | Web: receipt upload fails after the expense saved → modal stays open → Save again makes a 2nd expense | `apps/web/src/components/AddExpenseModal.tsx` |
-| B-03 | 🔴 | Tapping a failed pending row ("Couldn't save") discards it instantly, with no confirm, retry or undo | `apps/web/src/components/ExpenseList.tsx`, `ExpenseRow.tsx`; `apps/mobile/src/features/expenses/ExpenseRow.tsx` |
-| B-04 | 🔴 | Queued offline writes wiped by sign-out, 401 then re-login (`qc.clear()`), a `CACHE_VERSION` bump, or the 7-day `maxAge` | `packages/api-client/src/react/offline.ts`, `mutations.ts`; `apps/mobile/src/state/AuthProvider.tsx` |
-| B-05 | 🔴 | Online but API unreachable: NetworkError retried forever, not paused, so not persisted; lost if the app is killed | `packages/api-client/src/react/offline.ts` (retry rule, `shouldDehydrateMutation`) |
-| B-06 | 🔴 | Settling with a friend records `groupId: null` for a debt that lives in a group, so the group balance stays and an opposite non-group balance appears | `apps/mobile/src/features/settle/SettleScreen.tsx` |
-| B-07 | 🔴 | Editing a non-group expense builds people from the friends list, so non-friends on the expense are dropped and the split changes | `apps/mobile/src/features/expenses/usePeople.ts`, `app/expenses/[id]/edit.tsx` |
-| B-08 | 🔴 | In edit mode, a change in `peopleKey` (refetch, live sync) rebuilds the form with `newForm`, resetting payer and split | `ExpenseFormScreen.tsx` (people effect) |
-| B-09 | 🔴 | Double-submitting a CSV import creates 2 groups with doubled balances (dedupe check outside the tx; upsert overwrites) | `apps/web/src/server/features/Import/importService.ts` |
+| B-01 | ✅ | **Fixed** · Double-tap Save creates duplicate expense or payment: `fire()` makes a new uuid per call, button not disabled | `apps/mobile/src/features/expenses/ExpenseFormScreen.tsx` (save), `apps/mobile/src/features/settle/SettleScreen.tsx` |
+| B-02 | ✅ | **Fixed** · Web: receipt upload fails after the expense saved → modal stays open → Save again makes a 2nd expense | `apps/web/src/components/AddExpenseModal.tsx` |
+| B-03 | ✅ | **Fixed** · Tapping a failed pending row ("Couldn't save") discards it instantly, with no confirm, retry or undo | `apps/web/src/components/ExpenseList.tsx`, `ExpenseRow.tsx`; `apps/mobile/src/features/expenses/ExpenseRow.tsx` |
+| B-04 | ✅ | **Fixed** · Queued offline writes wiped by sign-out, 401 then re-login (`qc.clear()`), a `CACHE_VERSION` bump, or the 7-day `maxAge` | `packages/api-client/src/react/offline.ts`, `mutations.ts`; `apps/mobile/src/state/AuthProvider.tsx` |
+| B-05 | ✅ | **Fixed** · Online but API unreachable: NetworkError retried forever, not paused, so not persisted; lost if the app is killed | `packages/api-client/src/react/offline.ts` (retry rule, `shouldDehydrateMutation`) |
+| B-06 | ✅ | **Fixed** · Settling with a friend records `groupId: null` for a debt that lives in a group, so the group balance stays and an opposite non-group balance appears | `apps/mobile/src/features/settle/SettleScreen.tsx` |
+| B-07 | ✅ | **Fixed** · Editing a non-group expense builds people from the friends list, so non-friends on the expense are dropped and the split changes | `apps/mobile/src/features/expenses/usePeople.ts`, `app/expenses/[id]/edit.tsx` |
+| B-08 | ✅ | **Fixed** · In edit mode, a change in `peopleKey` (refetch, live sync) rebuilds the form with `newForm`, resetting payer and split | `ExpenseFormScreen.tsx` (people effect) |
+| B-09 | ✅ | **Fixed** · Double-submitting a CSV import creates 2 groups with doubled balances (dedupe check outside the tx; upsert overwrites) | `apps/web/src/server/features/Import/importService.ts` |
 | B-10 | 🟠 | Group co-members who aren't friends appear on `/balances` but `/friends/:id` and `?friendId=` return 404 | `server/features/Balances/balancesService.ts`, `Friends/friendsService.ts`, `Expenses/expensesService.ts` |
 | B-11 | 🟠 | Member removal or account deletion can happen with non-zero balance: races with expense delete/update; debts in soft-deleted groups ignored | `Groups/membersService.ts`, `Expenses/lifecycle.ts`, `Me/deleteAccount.ts`, `shared/ledger.ts` |
 | B-12 | 🟠 | Friend removal checks the balance outside its transaction | `Friends/friendsService.ts` |

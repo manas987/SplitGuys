@@ -40,8 +40,8 @@
 `Import/handlers.test.ts`: preview suggestions and totals, full import with invites and exact balances, duplicate 409, mapping errors, bad file 400, 401. Parser tests in `packages/core/src/splitwiseCsv.test.ts`. No e2e with a real upload (T-03).
 
 ## Gotchas
-- `existingImport` runs before the tx and the `imports` insert is an upsert, so two concurrent imports both succeed (B-09).
+- The tx takes `pg_advisory_xact_lock(hashtext('import:<me>:<hash>'))` and re-checks `existingImport`, so a double submit makes one group (the other gets 409). The `imports` insert stays an upsert so a file can be re-imported after its group is deleted.
 - Long files run in one transaction (`ponytail:` note, `maxDuration = 60`).
 
 ## Known issues
-B-09, B-17, B-34, T-03, T-05 (`importPrompt.test.ts`).
+B-17, B-34, T-03, T-05 (`importPrompt.test.ts`).

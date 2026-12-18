@@ -40,4 +40,4 @@
 - Concurrent uploads can hit the `expense_id` UNIQUE → 500 (B-21).
 
 ## Known issues
-B-02, B-13, B-14, B-21, U-05, U-09, U-14, F-12, F-13.
+B-13, B-14, B-21, U-05, U-09, U-14, F-12, F-13.

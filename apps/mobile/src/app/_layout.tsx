@@ -69,7 +69,7 @@ function LiveSync() {
 function Api({ children }: { children: ReactNode }) {
   const { signOut } = useAuth();
   const api = useMemo(() => {
-    const a = makeApi(() => void signOut());
+    const a = makeApi(() => void signOut(undefined, true));
     registerQueue(queryClient, a); // queued writes restored from storage run through this api
     return a;
   }, [signOut]);

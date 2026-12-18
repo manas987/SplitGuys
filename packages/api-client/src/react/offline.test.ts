@@ -2,7 +2,7 @@ import { afterEach, expect, test } from "bun:test";
 import { dehydrate, hydrate, onlineManager, QueryClient } from "@tanstack/react-query";
 import { createApi } from "../endpoints.ts";
 import { fakeFetch, json } from "../testUtils.ts";
-import { pendingWrite, persistOptions, queryDefaults, registerQueue, send } from "./offline.ts";
+import { CACHE_VERSION, pendingWrite, persistOptions, queryDefaults, registerQueue, retryWrite, send } from "./offline.ts";
 
 const exp = { groupId: "g", description: "Dinner", currencyCode: "INR", amountMinor: "120000", date: "2026-01-01",
   payers: [{ userId: "a", amountMinor: "120000" }], split: { type: "equal" as const, userIds: ["a", "b"] } };
@@ -51,13 +51,41 @@ test("online: send returns the server response", async () => {
   expect(await send(qc, "createPayment", { groupId: null, fromUserId: "a", toUserId: "b", amountMinor: "1", currencyCode: "USD", date: "2026-01-01", id: "p1" })).toEqual({ id: "p1" } as never);
 });
 
-test("only paused queueable writes and successful queries are persisted", () => {
+test("queueable writes not yet confirmed (paused, still retrying, or failed) and successful queries are persisted", () => {
   const { dehydrateOptions: d } = persistOptions({ getItem: () => null, setItem: () => {}, removeItem: () => {} });
-  const m = (key: string, isPaused: boolean) => ({ options: { mutationKey: [key] }, state: { isPaused } }) as never;
-  expect(d.shouldDehydrateMutation!(m("createExpense", true))).toBe(true);
-  expect(d.shouldDehydrateMutation!(m("createExpense", false))).toBe(false);
-  expect(d.shouldDehydrateMutation!(m("addFriend", true))).toBe(false);
+  const m = (key: string, status: string, isPaused = false) => ({ options: { mutationKey: [key] }, state: { status, isPaused } }) as never;
+  expect(d.shouldDehydrateMutation!(m("createExpense", "pending", true))).toBe(true);
+  expect(d.shouldDehydrateMutation!(m("createExpense", "pending"))).toBe(true); // server unreachable: retrying
+  expect(d.shouldDehydrateMutation!(m("createExpense", "error"))).toBe(true);
+  expect(d.shouldDehydrateMutation!(m("createExpense", "success"))).toBe(false);
+  expect(d.shouldDehydrateMutation!(m("addFriend", "pending", true))).toBe(false);
   expect(d.shouldDehydrateQuery!({ state: { status: "error" } } as never)).toBe(false);
+});
+
+const stored = (over: object) => {
+  const mem = new Map<string, string>();
+  const mutation = (status: string, isPaused: boolean) =>
+    ({ mutationKey: ["createExpense"], state: { status, isPaused, variables: exp, data: undefined, error: null, failureCount: 1, failureReason: null, submittedAt: 1, context: undefined } });
+  mem.set("splitguys-cache", JSON.stringify({ timestamp: Date.now(), buster: CACHE_VERSION,
+    clientState: { queries: [{ queryKey: ["groups"], queryHash: '["groups"]', state: { status: "success", data: [] } }], mutations: [mutation("pending", false), mutation("error", false)] }, ...over }));
+  return persistOptions({ getItem: async (k) => mem.get(k) ?? null, setItem: async () => {}, removeItem: async () => {} }).persister.restoreClient();
+};
+
+test("a cache-version bump or a month away drops cached reads but never queued writes", async () => {
+  for (const over of [{ buster: "old" }, { timestamp: Date.now() - 40 * 24 * 3600_000 }]) {
+    const c = (await stored(over))!;
+    expect(c.buster).toBe(CACHE_VERSION);
+    expect(Date.now() - c.timestamp).toBeLessThan(60_000);
+    expect(c.clientState.queries).toHaveLength(0);
+    expect(c.clientState.mutations).toHaveLength(2);
+  }
+  expect((await stored({}))!.clientState.queries).toHaveLength(1);
+});
+
+test("a write cut off mid-send (app killed) comes back paused, so it resumes; a failed one stays failed", async () => {
+  const [pending, failed] = (await stored({}))!.clientState.mutations;
+  expect(pending!.state).toMatchObject({ status: "pending", isPaused: true });
+  expect(failed!.state).toMatchObject({ status: "error", isPaused: false });
 });
 
 test("online, don't wait: resolves null at once, stays listed until the server answers; a rejected write stays listed as failed", async () => {
@@ -74,4 +102,21 @@ test("online, don't wait: resolves null at once, stays listed until the server a
   await new Promise((r) => setTimeout(r, 10));
   expect(m!.state.status).toBe("error");
   expect(pendingWrite(m!)).toMatchObject({ description: "Dinner", failed: "Nope" });
+});
+
+test("retryWrite re-sends a failed write with the same id and drops the failed copy", async () => {
+  let n = 0;
+  const f = fakeFetch((c) => (++n === 1 ? json(500, { error: { code: "X", message: "Boom" } }) : json(200, { id: JSON.parse(String(c.init.body)).id })));
+  const qc = new QueryClient({ defaultOptions: queryDefaults });
+  registerQueue(qc, createApi({ baseUrl: "", fetch: f.fetch }));
+  await send(qc, "createExpense", exp, false);
+  await new Promise((r) => setTimeout(r, 10));
+  const [failed] = qc.getMutationCache().getAll();
+  expect(failed!.state.status).toBe("error");
+  retryWrite(qc, failed!.mutationId);
+  await new Promise((r) => setTimeout(r, 10));
+  const all = qc.getMutationCache().getAll();
+  expect(all).toHaveLength(1);
+  expect(all[0]!.state.status).toBe("success");
+  expect(JSON.parse(String(f.calls[1]!.init.body)).id).toBe((failed!.state.variables as { id: string }).id);
 });

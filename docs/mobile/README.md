@@ -53,8 +53,8 @@
 
 ## Gotchas
 - Lint is broken: typescript-eslint doesn't support TS 7 (T-02).
-- `signOut` clears the cache, including queued writes (B-04).
+- `signOut` clears the cache (the confirm warns about unsynced writes); `signOut(undefined, true)` on a 401 keeps it so queued writes sync after signing back in.
 - During UI work, avoid rebuilding the APK after every change; rely on hot reload.
 
 ## Known issues
-B-04, B-15, U-10, U-12, U-13, U-19, F-06, F-07, F-13, T-02.
+B-15, U-10, U-12, U-13, U-19, F-06, F-07, F-13, T-02.

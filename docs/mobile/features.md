@@ -30,7 +30,7 @@
 
 ### Expense detail, rows, comments
 - `ExpenseDetailScreen`: shares, `ReceiptImage` (Bearer header via `receiptHeaders`), upload/remove receipt, `Comments` (`CommentComposer` pinned in the Screen footer, long-press delete), edit/delete/restore.
-- `ExpenseRow`: pending rows show "Saving"; tapping a failed one calls `dismissWrite`. `expenseText.ts`: `nameIn`, `expenseMeta`, `myNetWords` (payments read "settled").
+- `ExpenseRow`: pending rows show "Saving"; tapping a failed one calls `retryWrite`. `expenseText.ts`: `nameIn`, `expenseMeta`, `myNetWords` (payments read "settled").
 - `CategoryTile`, `categoryLabel` (bare "Other" names its group).
 
 ### Settle (`settle/`)
@@ -60,9 +60,8 @@
 `expenses/splitForm.test.ts`, `formState.test.ts`, `expenseText.test.ts`, `settle/settle.test.ts`, `account/deleteAccount.test.ts`, `home/importPrompt.test.ts` (source grep), `features/format.test.ts`, `dates.test.ts`.
 
 ## Gotchas
-- Double-tap Save can create duplicates (B-01); settling a group debt from a friend uses `groupId: null` (B-06).
-- Edit mode: people come from the friends list (B-07) and a `peopleKey` change rebuilds the form (B-08); people can't be changed (U-04).
+- Edit mode: people can't be changed (U-04). The form is built once; a new form rebuilds only when the chosen group/friends change (`withKey`), never on a refetch.
 - `keyboardType="numbers-and-punctuation"` is iOS-only (B-15); camera permission denial does nothing (U-14).
 
 ## Known issues
-B-01, B-06, B-07, B-08, B-15, U-03, U-04, U-05, U-11, U-12, U-13, U-14, U-17, C-01, C-02, C-03, C-04, C-05, C-06, F-01, F-07.
+B-15, U-03, U-04, U-05, U-11, U-12, U-13, U-14, U-17, C-01, C-02, C-03, C-04, C-05, C-06, F-01, F-07.

@@ -45,8 +45,8 @@ Signed-in screens and modals are listed in `SIGNED_IN` / `MODALS` in `src/app/_l
 Screens have no component tests; pure helpers are tested (see [features.md](features.md)). `e2e/smoke.ts` drives the app over adb.
 
 ## Gotchas
-- `edit.tsx` builds people from the friends list for non-group expenses (B-07) and shows no Screen/close while loading (U-12).
+- `edit.tsx` shows no Screen/close while loading (U-12). People on the expense who aren't friends (or left the group) are kept via `usePeople(w, expense.users)`.
 - Lists use `ScrollView` + `map` (U-19).
 
 ## Known issues
-B-06, B-07, U-11, U-12, U-13, U-19, F-01, F-07.
+U-11, U-12, U-13, U-19, F-01, F-07.

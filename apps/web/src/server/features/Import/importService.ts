@@ -92,6 +92,9 @@ export async function importSplitwise(db: Db, me: string, i: z.output<typeof Imp
 
   const invited: Invitee[] = [];
   const groupId = await withTx(async (c) => {
+    // Same person + same file waits here, then sees the first import (a double submit makes one group).
+    await c.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`import:${me}:${hash}`]);
+    if (await existingImport(c, me, hash)) throw conflict("ALREADY_IMPORTED", "You've already imported this file");
     const ids = await resolve(c, me, i.people, invited);
     const { rows } = await c.query<{ id: string }>(
       "INSERT INTO groups (name, type, default_currency, created_by) VALUES ($1, 'other', $2, $3) RETURNING id",

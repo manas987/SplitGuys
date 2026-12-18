@@ -1,19 +1,19 @@
-import type { Debt } from "@repo/api-client";
 import { queries, useApi, useCreatePayment, useMe } from "@repo/api-client/react";
-import { toDecimalString } from "@repo/core";
+import { friendSettleDebts, type GroupDebt, toDecimalString } from "@repo/core";
 import { onlineManager, useQuery } from "@tanstack/react-query";
+import { randomUUID } from "expo-crypto";
 import { router, useLocalSearchParams } from "expo-router";
 import ArrowRight from "lucide-react-native/icons/arrow-right";
 import Calendar from "lucide-react-native/icons/calendar";
 import Check from "lucide-react-native/icons/check";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { TextInput, View } from "react-native";
 import { shortDate } from "@/features/dates";
 import { DateSheet } from "@/features/expenses/DateSheet";
 import { debtText, errorMessage, isoDate } from "@/features/format";
 import { haptic, Avatar, Button, Card, Chip, Empty, Header, ListRow, Loading, Screen, Text, radius, toast, type, useColors } from "@/ui";
 import { amountText } from "@/ui/amountFormat";
-import { friendDebts, myDebts, paymentBody, pickDebt } from "./settle";
+import { myDebts, paymentBody, pickDebt } from "./settle";
 
 export function SettleScreen() {
   const { groupId, friendId, from, to, currency } = useLocalSearchParams<{ groupId?: string; friendId?: string; from?: string; to?: string; currency?: string }>();
@@ -23,26 +23,29 @@ export function SettleScreen() {
   const group = useQuery({ ...queries.group(api, groupId ?? ""), enabled: !!groupId });
   const friend = useQuery({ ...queries.friend(api, friendId ?? ""), enabled: !!friendId });
   const pay = useCreatePayment();
-  const [picked, setPicked] = useState<Debt | null>(null);
+  const [picked, setPicked] = useState<GroupDebt | null>(null);
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState(isoDate());
   const [dateOpen, setDateOpen] = useState(false);
+  const [draftId] = useState(randomUUID); // a double tap re-sends the same payment; the server records it once
+  const sent = useRef(false);
 
-  const debts = group.data ? myDebts(group.data.simplifiedDebts, me) : friend.data ? friendDebts(friend.data.user.id, me, friend.data.balances) : [];
+  const debts = group.data ? myDebts(group.data.simplifiedDebts, me, group.data.id) : friend.data ? friendSettleDebts(friend.data.user.id, me, friend.data.groups) : [];
+  const groupName = (id: string | null) => friend.data?.groups.find((g) => g.groupId === id)?.groupName ?? "Non-group";
   const users = group.data?.members ?? (friend.data ? [friend.data.user] : []);
   const nameOf = (id: string) => (id === me ? "You" : users.find((u) => u.id === id)?.name ?? "Someone");
   const realName = (id: string) => users.find((u) => u.id === id)?.name ?? nameOf(id); // avatars keep real initials
   const loading = (!!groupId && group.isPending) || (!!friendId && friend.isPending) || !me;
-  const choose = (d: Debt) => { setPicked(d); setAmount(toDecimalString(BigInt(d.amountMinor), d.currencyCode)); };
-  const built = picked ? paymentBody(picked, amount, groupId ?? null, date) : null;
+  const choose = (d: GroupDebt) => { setPicked(d); setAmount(toDecimalString(BigInt(d.amountMinor), d.currencyCode)); };
+  const built = picked ? paymentBody(picked, amount, date) : null;
   const pre = pickDebt(debts, { from, to, currency });
   useEffect(() => { if (pre && !picked) choose(pre); }, [pre]); // eslint-disable-line react-hooks/exhaustive-deps
-  const same = (d: Debt) => !!picked && d.fromUserId === picked.fromUserId && d.toUserId === picked.toUserId && d.currencyCode === picked.currencyCode;
+  const same = (d: GroupDebt) => !!picked && d.groupId === picked.groupId && d.fromUserId === picked.fromUserId && d.toUserId === picked.toUserId && d.currencyCode === picked.currencyCode;
 
   return (
     <Screen testID="settle-screen"
       footer={<Button testID="settle-save" label="Record payment" disabled={!built?.ok} loading={pay.isPending}
-        onPress={() => { if (!built?.ok) return; haptic.success(); pay.fire(built.body); toast(onlineManager.isOnline() ? "Payment recorded" : "Payment saved offline. It syncs when you're back online."); router.back(); }} />}>
+        onPress={() => { if (!built?.ok || sent.current) return; sent.current = true; haptic.success(); pay.fire({ ...built.body, id: draftId }); toast(onlineManager.isOnline() ? "Payment recorded" : "Payment saved offline. It syncs when you're back online."); router.back(); }} />}>
       <Header close title="Settle up" testID="settle-close" />
       {loading ? <Loading /> : (
         <>
@@ -57,7 +60,7 @@ export function SettleScreen() {
                       <Avatar id={d.fromUserId} name={realName(d.fromUserId)} size={28} /><ArrowRight color={c.textMuted} size={14} /><Avatar id={d.toUserId} name={realName(d.toUserId)} size={28} />
                     </View>
                   }
-                  meta={d.fromUserId === me ? "you pay" : "you receive"}
+                  meta={`${d.fromUserId === me ? "you pay" : "you receive"}${friendId ? ` · ${groupName(d.groupId)}` : ""}`}
                   trailing={
                     <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: on ? c.ink : c.borderStrong, backgroundColor: on ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>
                       {on ? <Check color={c.onInk} size={14} /> : null}

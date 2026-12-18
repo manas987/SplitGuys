@@ -59,13 +59,13 @@ Offline queue and live sync: see [../architecture/offline-and-sync.md](../archit
 
 ### Mutations (`react/mutations.ts`)
 - `mutations` map of `{fn, after}`; `mutationOptions(name, api, qc)`; type `Mutations`.
-- Hooks: `useAuthStart`, `useVerifyCode` (clears cache, seeds `me`), `useLogout`, `useUpdateMe`, `useDeleteAccount`, `useAddFriend`, `useRemoveFriend`, `useCreateGroup`, `useUpdateGroup`, `useDeleteGroup`, `useRestoreGroup`, `useAddMember`, `useRemoveMember`, `useGroupInvite`, `useJoinGroup`, `useRestoreExpense`, `usePreviewSplitwise`, `useImportSplitwise`, `useDeleteComment`, `useUploadReceipt`, `useDeleteReceipt`.
+- Hooks: `useAuthStart`, `useVerifyCode` (clears cached reads; keeps queued writes only for the same user; seeds `me`), `useLogout`, `useUpdateMe`, `useDeleteAccount`, `useAddFriend`, `useRemoveFriend`, `useCreateGroup`, `useUpdateGroup`, `useDeleteGroup`, `useRestoreGroup`, `useAddMember`, `useRemoveMember`, `useGroupInvite`, `useJoinGroup`, `useRestoreExpense`, `usePreviewSplitwise`, `useImportSplitwise`, `useDeleteComment`, `useUploadReceipt`, `useDeleteReceipt`.
 - Money-moving writes invalidate expenses, balances, groups, friends, activity.
 
 ### Offline (`react/offline.ts`)
 - `CACHE_VERSION`, `queryDefaults`, `QUEUED`, `Queued`, `withId`, `queuedOptions`, `registerQueue`, `send`.
 - Queued hooks: `useCreateExpense`, `useUpdateExpense`, `useDeleteExpense`, `useCreatePayment`, `useCreateComment` (each also has `fire`).
-- `PendingWrite`, `pendingWrite(m)`, `usePendingWrites(only)`, `dismissWrite(qc, key)`.
+- `PendingWrite`, `pendingWrite(m)`, `usePendingWrites(only)`, `retryWrite(qc, key)` (re-send a failed write, same id), `dismissWrite(qc, key)`.
 - `persistOptions(storage)`, `useOnline()`, `onRestored(qc)`.
 
 ### Pending (`react/pending.ts`)
@@ -88,4 +88,4 @@ Offline queue and live sync: see [../architecture/offline-and-sync.md](../archit
 - `useInvitePreview` key is not under any invalidated prefix (B-27).
 
 ## Known issues
-B-04, B-05, B-23, B-24, B-25, B-26, B-27, B-28, T-05, T-06.
+B-23, B-24, B-25, B-26, B-27, B-28, T-05, T-06.

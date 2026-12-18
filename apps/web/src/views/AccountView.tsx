@@ -1,6 +1,6 @@
 "use client";
 // Profile card, grouped settings rows, theme, sign out.
-import { useLogout, useMe, useUpdateMe } from "@repo/api-client/react";
+import { useLogout, useMe, usePendingWrites, useUpdateMe } from "@repo/api-client/react";
 import { CURRENCIES } from "@repo/core";
 import { useRouter } from "next/navigation";
 import { ChartColumn, Coins, ExternalLink, FileUp, LogOut, Palette, Trash2 } from "lucide-react";
@@ -42,6 +42,7 @@ export function AccountView() {
   const me = useMe();
   const update = useUpdateMe();
   const logout = useLogout();
+  const waiting = usePendingWrites().length;
   const router = useRouter();
   const [theme, setTheme] = useTheme();
   const [name, setName] = useState<string | null>(null);
@@ -49,7 +50,10 @@ export function AccountView() {
 
   if (!me.data) return <ListSkeleton rows={3} />;
   const u = me.data;
-  const signOut = () => logout.mutate(undefined, { onSettled: () => router.replace("/login") });
+  const signOut = () => {
+    if (waiting && !window.confirm(`${waiting} change${waiting > 1 ? "s haven't" : " hasn't"} synced yet and will be lost. Sign out anyway?`)) return;
+    logout.mutate(undefined, { onSettled: () => router.replace("/login") });
+  };
 
   return (
     <div className="max-w-[672px] space-y-8">

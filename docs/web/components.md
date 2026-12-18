@@ -40,7 +40,7 @@ All paths below are under `apps/web/src/components/`.
 | `ComposerContext.tsx` | `ComposerContext` | "With you and…": group select, friend chips, "+ Add person" by email |
 | `SplitEditor.tsx` | `SplitEditor` | split modes with a live preview from core `computeShares` |
 | `PayerPicker.tsx` | `PayerPicker` | single payer select or multiple payers with "left" footer |
-| `ExpenseList.tsx` | `ExpenseList`, `groupByMonth` | infinite list by month, merges pending rows (`useWithPending`); tapping a failed pending row dismisses it |
+| `ExpenseList.tsx` | `ExpenseList`, `groupByMonth` | infinite list by month, merges pending rows (`useWithPending`); tapping a failed pending row retries it |
 | `ExpenseRow.tsx` | `ExpenseRow` | date block, category tile, title/meta, lent/borrowed/settled |
 | `ExpenseDrawer.tsx` | `ExpenseDrawer` | `?expense=<id>`: details, paid/owed, receipt, comments, edit/delete/restore |
 | `ReceiptUploader.tsx` | `ReceiptUploader`, `RECEIPT`, `receiptProblem` | client checks mirror the server (≤5 MB, jpeg/png/webp) |
@@ -86,9 +86,9 @@ All paths below are under `apps/web/src/components/`.
 `BalanceHero.test.tsx`, `ConfirmDialog.test.tsx`, `ExpenseRow.test.tsx`, `SplitEditor.test.tsx`, `OfflineSync.test.tsx`, `money.test.tsx`, `misc.test.tsx`, `userLine.test.ts`.
 
 ## Gotchas
-- `AddExpenseModal` keeps the modal open if the receipt upload fails after save; saving again duplicates (B-02).
+- `AddExpenseModal` keeps the modal open if the receipt upload fails after save; saving again edits the saved expense (`savedId`) instead of adding another.
 - Hover-only comment delete (U-06); reasons only in `title` tooltips (U-08).
 - `BalanceAmount` and `Textarea` are dead exports (C-07); `select.tsx` duplicates field styles.
 
 ## Known issues
-B-02, B-03, B-19, U-02, U-03, U-06, U-08, U-09, U-17, U-18, C-05, C-06, C-07.
+B-19, U-02, U-03, U-06, U-08, U-09, U-17, U-18, C-05, C-06, C-07.

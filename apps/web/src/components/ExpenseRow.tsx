@@ -7,7 +7,7 @@ import { cn } from "../lib/cn";
 import { CategoryTile } from "./CategoryTile";
 import { MoneyText } from "./MoneyText";
 
-/** `saving`: not on the server yet (spinner). `failed`: the server rejected it (reason shown; click dismisses). */
+/** `saving`: not on the server yet (spinner). `failed`: the server rejected it (reason shown; click retries). */
 type Props = { expense: Expense; meId: string; onOpen?: (id: string) => void; groupName?: string; saving?: boolean; failed?: string };
 
 /** [who paid, amount], rendered as one run ("Alice paid $90.00"). */
@@ -36,7 +36,7 @@ export function ExpenseRow({ expense: e, meId, onOpen, groupName, saving, failed
       data-testid={`expense-row-${e.description}`}
       data-deleted={deleted ? "true" : undefined}
       data-saving={saving || failed ? "true" : undefined}
-      title={failed ? `Couldn't save: ${failed}. Click to dismiss.` : undefined}
+      title={failed ? `Couldn't save: ${failed}. Click to try again.` : undefined}
       onClick={onOpen && (() => onOpen(e.id))}
       className={cn(
         "flex w-full items-center gap-2.5 px-4 py-[14px] sm:gap-3 text-left transition-colors duration-150 hover:bg-bg-subtle",

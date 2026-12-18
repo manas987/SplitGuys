@@ -92,6 +92,16 @@ describe("mutations", () => {
     });
   }
 
+  test("verifyCode as the same user (after a 401) keeps writes queued offline; another user's sign-in drops them", async () => {
+    for (const [prev, kept] of [["u9", 1], ["u1", 0]] as const) {
+      const { qc, run } = setup({ user: { id: "u9" }, token: "t" });
+      qc.setQueryData(["me"], { id: prev });
+      qc.getMutationCache().build(qc, { mutationKey: ["createExpense"] });
+      await run("verifyCode", { email: "a@x.io", name: "A", code: "123456", client: "mobile" });
+      expect(qc.getMutationCache().getAll().filter((m) => m.options.mutationKey?.[0] === "createExpense")).toHaveLength(kept);
+    }
+  });
+
   for (const [name, path] of [["authStart", "start"]] as const) {
     test(`${name} → POST /api/auth/${path}, touches no cache`, async () => {
       const { qc, calls, invalidated, run } = setup({ newUser: true });

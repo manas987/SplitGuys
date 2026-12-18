@@ -2,6 +2,7 @@ import type { Expense } from "@repo/api-client";
 import { onlineManager } from "@tanstack/react-query";
 import { useCreateExpense, useUpdateExpense, useUploadReceipt } from "@repo/api-client/react";
 import { getCurrency, suggestCategory } from "@repo/core";
+import { randomUUID } from "expo-crypto";
 import { Image } from "expo-image";
 import { router, usePreventRemove } from "expo-router";
 import Calendar from "lucide-react-native/icons/calendar";
@@ -36,28 +37,33 @@ export function ExpenseFormScreen({ initial, expense }: { initial: With; expense
   const amountRef = useRef<ComponentRef<typeof TextInput>>(null);
   const [categoryPicked, setCategoryPicked] = useState(!!expense);
   const [showNotes, setShowNotes] = useState(!!expense?.details);
-  const { me, people, ready, defaultCurrency, groupName } = usePeople(w);
+  const { me, people, ready, defaultCurrency, groupName } = usePeople(w, expense?.users);
   const [form, setForm] = useState<ExpenseForm | null>(null);
   const base = useRef<ExpenseForm | null>(null);
   const [leaving, setLeaving] = useState(false);
   const [sheet, setSheet] = useState<SheetName>(null);
   const [receipt, setReceipt] = useState<PickedReceipt | null>(null);
+  // One id per form: a double tap or a retry re-sends the same create, which the server answers once.
+  const [draftId] = useState(randomUUID);
+  const sent = useRef(false);
   const [confirm, ask] = useConfirm();
   const create = useCreateExpense();
   const update = useUpdateExpense();
   const upload = useUploadReceipt();
-  const peopleKey = people.map((p) => p.id).join(",");
+  // Rebuild only when *who* changes (picked group/friends), not when a refetch or live sync reshuffles people:
+  // that would reset the payer and split someone already set. Editing never rebuilds.
+  const withKey = `${w.groupId}|${w.friendIds.join(",")}`;
   const title = expense ? "Edit expense" : "Add expense";
 
   useEffect(() => {
     if (!ready || !me) return;
     const ids = people.map((p) => p.id);
     setForm((f) => {
-      if (!f && expense) return (base.current = formFromExpense(expense, ids));
+      if (expense) return f ?? (base.current = formFromExpense(expense, ids));
       const fresh = newForm({ me: me.id, people: ids, currencyCode: f?.currencyCode ?? defaultCurrency, groupId: w.groupId, date: f?.date ?? isoDate() });
       return f ? { ...fresh, description: f.description, amount: f.amount, category: f.category, details: f.details } : (base.current = fresh);
     });
-  }, [ready, peopleKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ready, withKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Closing a filled form asks first (X, back gesture, hardware back).
   const dirty = !!form && (isDirty(base.current, form) || !!receipt);
@@ -82,8 +88,10 @@ export function ExpenseFormScreen({ initial, expense }: { initial: With; expense
   const optIcon = (I: typeof Wallet) => <I color={c.text} size={14} />;
 
   const save = () => {
-    if (!built.ok) return;
+    if (!built.ok || sent.current) return;
+    sent.current = true;
     haptic.success();
+    const body = { ...built.body, id: draftId };
     const done = (e: Expense | null) => {
       allowLeave();
       setLeaving(true);
@@ -97,14 +105,15 @@ export function ExpenseFormScreen({ initial, expense }: { initial: With; expense
     };
     if (!receipt) { // instant: leave now; the row shows "Saving" until the server confirms
       if (expense) update.fire({ expenseId: expense.id, input: built.body });
-      else create.fire(built.body);
+      else create.fire(body);
       allowLeave();
       setLeaving(true);
       toast(!onlineManager.isOnline() ? "Saved offline. It syncs when you're back online." : expense ? "Changes saved" : `"${built.body.description}" added`);
       return router.back();
     }
-    if (expense) update.mutate({ expenseId: expense.id, input: built.body }, { onSuccess: done });
-    else create.mutate(built.body, { onSuccess: done });
+    const onError = () => { sent.current = false; };
+    if (expense) update.mutate({ expenseId: expense.id, input: built.body }, { onSuccess: done, onError });
+    else create.mutate(body, { onSuccess: done, onError });
   };
   const withLabel = w.groupId ? `${groupName ?? "Group"}${people.length ? ` · ${people.length}` : ""}` : people.slice(1).map((p) => p.name).join(", ");
   const pickGroup = (groupId: string) => { setW({ groupId, friendIds: [] }); descRef.current?.focus(); };

@@ -34,8 +34,8 @@ Edits: `PATCH /api/expenses/:id` refuses payments with 400 ("delete and re-recor
 `Payments/paymentsService.test.ts`: group payment settles to zero, payment-shaped expense, group and non-group eligibility, route 201 and self-payment 400. Idempotency in `shared/sync.test.ts`.
 
 ## Gotchas
-- The `groupId` the client sends decides which ledger is settled. Paying a group debt with `groupId: null` leaves the group balance and creates an opposite non-group one (client bug B-06).
+- The `groupId` the client sends decides which ledger is settled. Paying a group debt with `groupId: null` would leave the group balance and create an opposite non-group one, so both apps settle a friend per group (`friendSettleDebts` in `@repo/core`, from `FriendDetail.groups`).
 - No partial/advance payment UI and no from/to choice (U-03); the API itself accepts any amount.
 
 ## Known issues
-B-01, B-06, U-03, F-04, F-10.
+U-03, F-04, F-10.

@@ -5,7 +5,7 @@
 ## Files
 | Path | Role |
 |---|---|
-| `packages/api-client/src/react/offline.ts` | `queryDefaults`, `QUEUED`, `withId`, `queuedOptions`, `registerQueue`, `send`, `useCreateExpense`… (`useQueued`), `pendingWrite`, `usePendingWrites`, `dismissWrite`, `persistOptions`, `useOnline`, `onRestored` |
+| `packages/api-client/src/react/offline.ts` | `queryDefaults`, `QUEUED`, `withId`, `queuedOptions`, `registerQueue`, `send`, `useCreateExpense`… (`useQueued`), `pendingWrite`, `usePendingWrites`, `retryWrite`, `dismissWrite`, `persistOptions`, `useOnline`, `onRestored` |
 | `packages/api-client/src/react/pending.ts` | `pendingExpense`, `useWithPending` (unconfirmed adds/edits/deletes shown in lists) |
 | `packages/api-client/src/react/queries.ts` | `useHydrated`, `useHeld` (hydration guard) |
 | `packages/api-client/src/react/sync.ts` | `startLiveSync`, `useLiveSync` (Ably) |
@@ -23,7 +23,7 @@
 ## How it works
 ### Reads
 1. `queryDefaults` (`offline.ts:21`): `staleTime: Infinity`, `gcTime` 1 week, `networkMode: "offlineFirst"`, `refetchOnWindowFocus` and `refetchOnReconnect: "always"`, retry once unless a 4xx `ApiError`.
-2. `persistOptions(storage)` (`offline.ts:158`): async persister under key `splitguys-cache`, `maxAge` 1 week, `buster: CACHE_VERSION` (`"1"`). Only `success` queries and paused queueable mutations are dehydrated. Web storage = `localStorage` (undefined during SSR); mobile = AsyncStorage.
+2. `persistOptions(storage)` (`offline.ts:158`): async persister under key `splitguys-cache`, `maxAge` 1 week, `buster: CACHE_VERSION` (`"1"`). Dehydrated: `success` queries, and queueable mutations still `pending` (paused offline, or retrying because the server is unreachable) or `error` (so they can be retried). Its `restoreClient` wrapper drops only the *queries* on a version bump or after a week away (never queued writes), and marks restored `pending` writes paused so `onRestored` resumes them (same client id, no duplicate). Web storage = `localStorage` (undefined during SSR); mobile = AsyncStorage.
 3. After restore, `onRestored(qc)` resumes paused mutations and invalidates every query (the "pull on start").
 
 ### Writes (the queue)
@@ -37,7 +37,8 @@
 ### Pending rows
 - `useWithPending(saved, {groupId?|friendId?})` (`pending.ts:59`) merges unconfirmed writes into a list: adds rebuilt with `computeShares` (same maths as the server) and inserted by date, edits shown with new values, deletes shown as deleted. Each carries `pendingKey` and `failed` if the server rejected it.
 - `usePendingWrites` lists queued writes; both apps only show `comment` ones in the "Saving… / Waiting to sync" box (`PendingWrites.tsx:39`, `SyncStatus.tsx:50`); the rest show in place.
-- Tapping a failed row calls `dismissWrite(qc, key)`, removing the mutation (web `ExpenseList.tsx:54`, mobile `ExpenseRow.tsx:19`).
+- Tapping a failed row calls `retryWrite(qc, key)`: same variables, so the same client id (web `ExpenseList.tsx`, mobile `ExpenseRow.tsx`). Dismissing lives in the "Waiting to sync" box (`dismissWrite`).
+- Forms use one client id per form (`draftId`), so a double tap or a re-save sends the same create; mobile also guards with a `sent` ref.
 - Web `OfflineBanner` shows when `useOnline()` is false.
 
 ### Hydration guard (web SSR)
@@ -55,16 +56,14 @@
 - Queued writes run serially in scope `sync`; don't give a queueable mutation a different scope.
 - Pings carry no data; correctness comes from refetching. Missing a ping costs only freshness (focus/reconnect refetch is the safety net).
 - `/api` responses are never cached by the service worker (`public/sw.js`).
-- Sign-in, logout and account deletion call `qc.clear()` so one user never sees another's cache (`mutations.ts` `signedIn`).
+- Logout and account deletion call `qc.clear()` (sign-out warns when writes are still waiting). Sign-in (`mutations.ts` `signedIn`) clears queries; it keeps queued writes only when the same user signs back in (e.g. after a 401), never for someone else. A mobile 401 signs out without clearing the cache (`signOut(undefined, true)`).
 
 ## Tests
 `packages/api-client/src/react/offline.test.ts`, `pending.test.ts`, `sync.test.ts`, `mutations.test.ts`, `queries.test.ts`; server `features/shared/sync.test.ts` (idempotent creates, pings); `server/realtime/ably.test.ts`; web `components/OfflineSync.test.tsx`, `lib/hydration.test.tsx`. No e2e for the offline queue (T-03).
 
 ## Gotchas
-- Online but server unreachable: `NetworkError` retries forever instead of pausing (B-05).
-- `qc.clear()` on sign-out/401 also drops queued writes (B-04).
 - Mobile needs the `crypto.randomUUID` polyfill (`state/queryClient.ts`), Hermes lacks it.
 - Comment delete, receipt changes and profile edits log no activity, so they ping nobody (`ponytail:` in `shared/activity.ts`).
 
 ## Known issues
-B-01, B-03, B-04, B-05, B-23, B-24, B-25, B-26, B-32, T-03, T-05.
+B-23, B-24, B-25, B-26, B-32, T-03, T-05.

@@ -39,7 +39,7 @@ One toast at a time: `toast(message, {duration = 4000, action})` replaces the cu
 `useQueryParams()` → `{params, set(patch)}`; `set` merges, deletes `null` keys and `router.push`es with `scroll: false`. `closeOverlay` nulls every overlay key.
 
 ### Offline UI
-`OfflineBanner` (when `useOnline()` is false), pending rows inside `ExpenseList` ("Saving"/failed, tap failed to dismiss), `PendingWrites` box for queued comments. Model: [../architecture/offline-and-sync.md](../architecture/offline-and-sync.md).
+`OfflineBanner` (when `useOnline()` is false), pending rows inside `ExpenseList` ("Saving"/failed, tap failed to retry), `PendingWrites` box for queued comments. Model: [../architecture/offline-and-sync.md](../architecture/offline-and-sync.md).
 
 ## Rules and invariants
 - Never convert money with `Number()`; use `parseMoney`/`toDecimalString` (C-01 lists where web still slips).
@@ -55,4 +55,4 @@ One toast at a time: `toast(message, {duration = 4000, action})` replaces the cu
 - `toast.test.ts` is timing-sensitive (T-05).
 
 ## Known issues
-B-02, B-03, B-19, B-24, U-09, U-16, C-01, C-02, C-03, C-04, T-05.
+B-19, B-24, U-09, U-16, C-01, C-02, C-03, C-04, T-05.

@@ -64,3 +64,18 @@ export function pairwiseDebts(debts: Debt[]): Debt[] {
         : { fromUserId: hi, toUserId: lo, currencyCode, amountMinor: -net },
     );
 }
+
+type WireMoney = { currencyCode: string; amountMinor: string };
+export type GroupDebt = { groupId: string | null; fromUserId: string; toUserId: string; currencyCode: string; amountMinor: string };
+
+/**
+ * A friend's balances per group (+ = they owe me) as directed debts, each tagged with the group it lives in,
+ * so a settle-up payment is recorded where the debt is (a non-group payment wouldn't clear a group debt).
+ */
+export const friendSettleDebts = (friendId: string, me: string, groups: { groupId: string | null; balances: WireMoney[] }[]): GroupDebt[] =>
+  groups.flatMap((g) => g.balances.flatMap((m) => {
+    const v = BigInt(m.amountMinor);
+    if (v === 0n) return [];
+    const [fromUserId, toUserId] = v > 0n ? [friendId, me] : [me, friendId];
+    return [{ groupId: g.groupId, fromUserId, toUserId, currencyCode: m.currencyCode, amountMinor: String(v > 0n ? v : -v) }];
+  }));

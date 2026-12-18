@@ -4,16 +4,26 @@ import { useQuery } from "@tanstack/react-query";
 
 export type With = { groupId: string | null; friendIds: string[] };
 
-// Who can be on the expense: the group's members, or me + the chosen friends.
-export function usePeople(w: With): { me: PublicUser | undefined; people: PublicUser[]; ready: boolean; defaultCurrency: string; groupName?: string } {
+/**
+ * Who can be on the expense: the group's members, or me + the chosen friends. `onExpense` (editing) adds
+ * anyone already on it who isn't a friend or has left the group, so editing never silently drops them.
+ */
+export function peopleFor(me: PublicUser, w: With, friends: PublicUser[], members: PublicUser[] | undefined, onExpense: PublicUser[]): PublicUser[] {
+  const base = w.groupId
+    ? (members ?? [])
+    : [me, ...w.friendIds.flatMap((id) => [...friends, ...onExpense].find((u) => u.id === id) ?? [])];
+  return [...base, ...onExpense.filter((u) => !base.some((p) => p.id === u.id))];
+}
+
+export function usePeople(w: With, onExpense: PublicUser[] = []): { me: PublicUser | undefined; people: PublicUser[]; ready: boolean; defaultCurrency: string; groupName?: string } {
   const api = useApi();
   const me = useMe().data;
   const friends = useFriends();
   const group = useQuery({ ...queries.group(api, w.groupId ?? ""), enabled: !!w.groupId });
   if (!me) return { me, people: [], ready: false, defaultCurrency: "USD" };
+  const people = peopleFor(me, w, (friends.data ?? []).map((f) => f.user), group.data?.members, onExpense);
   if (w.groupId) {
-    return { me, people: group.data?.members ?? [], ready: !!group.data, defaultCurrency: group.data?.defaultCurrency ?? me.defaultCurrency, groupName: group.data?.name };
+    return { me, people, ready: !!group.data, defaultCurrency: group.data?.defaultCurrency ?? me.defaultCurrency, groupName: group.data?.name };
   }
-  const chosen = (friends.data ?? []).filter((f) => w.friendIds.includes(f.user.id)).map((f) => f.user);
-  return { me, people: [me, ...chosen], ready: !w.friendIds.length || !!friends.data, defaultCurrency: me.defaultCurrency };
+  return { me, people, ready: !w.friendIds.length || !!friends.data || onExpense.length > 0, defaultCurrency: me.defaultCurrency };
 }

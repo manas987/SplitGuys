@@ -8,7 +8,7 @@ import {
 import { useSyncExternalStore } from "react";
 import { useHydrated } from "./queries.ts";
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
-import { removeOldestQuery } from "@tanstack/react-query-persist-client";
+import { type PersistedClient, removeOldestQuery } from "@tanstack/react-query-persist-client";
 import type { Api, ExpenseInputBody, PaymentInputBody } from "../endpoints.ts";
 import { isApiError, NetworkError } from "../errors.ts";
 import { useApi } from "./ApiProvider.tsx";
@@ -146,6 +146,15 @@ export function usePendingWrites(only: { groupId?: string; friendId?: string } =
     !!w && (!only.groupId || w.groupId === only.groupId) && (!only.friendId || w.userIds.includes(only.friendId)));
 }
 
+/** Sends a failed write again (same vars, so the same client id: the server can't make a duplicate). */
+export const retryWrite = (qc: QueryClient, key: number) => {
+  const m = qc.getMutationCache().getAll().find((x) => x.mutationId === key);
+  const name = m?.options.mutationKey?.[0];
+  if (!m || !isQueued(name)) return;
+  qc.getMutationCache().remove(m);
+  void send(qc, name, m.state.variables as never, false);
+};
+
 /** Drops a failed write from the pending list. */
 export const dismissWrite = (qc: QueryClient, key: number) => {
   const m = qc.getMutationCache().getAll().find((x) => x.mutationId === key);
@@ -154,16 +163,32 @@ export const dismissWrite = (qc: QueryClient, key: number) => {
 
 type Storage = Parameters<typeof createAsyncStoragePersister>[0]["storage"];
 
-/** For PersistQueryClientProvider: successful reads and paused queueable writes, kept a week. */
-export const persistOptions = (storage: Storage) => ({
-  persister: createAsyncStoragePersister({ storage, key: "splitguys-cache", throttleTime: 1000, retry: removeOldestQuery }),
-  maxAge: WEEK,
-  buster: CACHE_VERSION,
-  dehydrateOptions: {
-    shouldDehydrateQuery: (q: { state: { status: string } }) => q.state.status === "success",
-    shouldDehydrateMutation: (m: Mutation<any, any, any, any>) => m.state.isPaused && isQueued(m.options.mutationKey?.[0]),
-  },
-});
+/**
+ * For PersistQueryClientProvider: successful reads, and queueable writes the server hasn't confirmed
+ * (paused offline, still retrying because the server is unreachable, or failed so they can be retried).
+ */
+export const persistOptions = (storage: Storage) => {
+  const persister = createAsyncStoragePersister({ storage, key: "splitguys-cache", throttleTime: 1000, retry: removeOldestQuery });
+  // A CACHE_VERSION bump or a long time away drops cached reads, never queued writes.
+  // A write cut off mid-send (app killed) comes back paused, so onRestored resumes it (same id: no duplicate).
+  const restoreClient = async (): Promise<PersistedClient | undefined> => {
+    const c = await persister.restoreClient();
+    if (!c) return c;
+    const stale = c.buster !== CACHE_VERSION || Date.now() - c.timestamp > WEEK;
+    const mutations = c.clientState.mutations.map((m) => (m.state.status === "pending" ? { ...m, state: { ...m.state, isPaused: true } } : m));
+    return { buster: CACHE_VERSION, timestamp: stale ? Date.now() : c.timestamp, clientState: { mutations, queries: stale ? [] : c.clientState.queries } };
+  };
+  return {
+    persister: { ...persister, restoreClient },
+    maxAge: WEEK,
+    buster: CACHE_VERSION,
+    dehydrateOptions: {
+      shouldDehydrateQuery: (q: { state: { status: string } }) => q.state.status === "success",
+      shouldDehydrateMutation: (m: Mutation<any, any, any, any>) =>
+        isQueued(m.options.mutationKey?.[0]) && (m.state.status === "pending" || m.state.status === "error"),
+    },
+  };
+};
 
 /** Live online/offline state (onlineManager: browser events on web, NetInfo on mobile). */
 export const useOnline = () =>

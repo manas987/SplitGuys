@@ -2,7 +2,7 @@
 // ?settle=1&groupId|friendId[&from&to&currency&amount] → record a payment.
 import { onlineManager } from "@tanstack/react-query";
 import { useBalances, useCreatePayment, useMe } from "@repo/api-client/react";
-import { parseMoney, toDecimalString } from "@repo/core";
+import { friendSettleDebts, parseMoney, toDecimalString } from "@repo/core";
 import type { PublicUser } from "@repo/validator/responses";
 import { ArrowRight, Calendar, Check } from "lucide-react";
 import { useState } from "react";
@@ -32,7 +32,10 @@ const abs = (s: string) => (s.startsWith("-") ? s.slice(1) : s);
 export function SettleUpModal({ onClose, groupId, friendId, preset }: Props) {
   const me = useMe().data;
   const group = useGroupMaybe(groupId);
-  const friend = useFriendMaybe(friendId);
+  // From the dashboard (no group or friend yet) you pick a friend first: their debts live in groups.
+  const [chosen, setChosen] = useState<string | null>(null);
+  const fid = friendId ?? chosen;
+  const friend = useFriendMaybe(fid);
   const balances = useBalances();
   const pay = useCreatePayment();
   const [picked, setPicked] = useState(0);
@@ -46,25 +49,20 @@ export function SettleUpModal({ onClose, groupId, friendId, preset }: Props) {
   if (me) users.set(me.id, { id: me.id, name: me.name, email: me.email, status: me.status });
 
   let options: Option[] = [];
-  const loading = !me || (groupId && !group.data) || (friendId && !friend.data) || (!groupId && !friendId && !balances.data);
+  const loading = !me || (groupId && !group.data) || (fid && !friend.data) || (!groupId && !fid && !balances.data);
   if (me && preset) options = [{ ...preset, amountMinor: preset.amount, groupId: groupId ?? null }];
   else if (me && group.data) {
     const g = group.data;
     options = (g.simplifyDebts ? g.simplifiedDebts : g.originalDebts)
       .filter((d) => d.fromUserId === me.id || d.toUserId === me.id)
       .map((d) => ({ from: d.fromUserId, to: d.toUserId, currency: d.currencyCode, amountMinor: d.amountMinor, groupId: g.id }));
-  } else if (me) {
-    const friends = friend.data ? [friend.data] : (balances.data?.friends ?? []);
-    options = friends.flatMap((f) =>
-      f.balances
-        .filter((b) => BigInt(b.amountMinor) !== 0n)
-        .map((b) => {
-          const theyOwe = BigInt(b.amountMinor) > 0n;
-          return { from: theyOwe ? f.user.id : me.id, to: theyOwe ? me.id : f.user.id, currency: b.currencyCode, amountMinor: abs(b.amountMinor), groupId: null };
-        }),
-    );
+  } else if (me && friend.data) {
+    options = friendSettleDebts(friend.data.user.id, me.id, friend.data.groups)
+      .map((d) => ({ from: d.fromUserId, to: d.toUserId, currency: d.currencyCode, amountMinor: d.amountMinor, groupId: d.groupId }));
     options.sort((a, b) => Number(b.from === me.id) - Number(a.from === me.id)); // ones I owe first
   }
+  const where = (o: Option) => (fid ? ` · ${friend.data?.groups.find((g) => g.groupId === o.groupId)?.groupName ?? "Non-group"}` : "");
+  const friendsToPick = !groupId && !fid ? (balances.data?.friends ?? []).filter((f) => f.balances.some((b) => BigInt(b.amountMinor) !== 0n)) : [];
   const opt = options[Math.min(picked, options.length - 1)];
   const value = amount ?? (opt ? toDecimalString(BigInt(opt.amountMinor), opt.currency) : "");
   const name = (id: string) => (id === me?.id ? "You" : (users.get(id)?.name ?? "Someone"));
@@ -87,6 +85,20 @@ export function SettleUpModal({ onClose, groupId, friendId, preset }: Props) {
     <Dialog open onClose={onClose} title="Settle up" width={560} testId="settle-modal">
       {loading ? (
         <div className="space-y-3 p-6"><Skeleton className="h-14 w-full" /><Skeleton className="h-40 w-full rounded-xl" /></div>
+      ) : friendsToPick.length ? (
+        <ul aria-label="Who to settle with" className="mx-6 mb-6 divide-y divide-border overflow-hidden rounded-lg border border-border">
+          {friendsToPick.map((f) => (
+            <li key={f.user.id}>
+              <button type="button" data-testid="settle-friend" onClick={() => setChosen(f.user.id)} className="flex min-h-12 w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-bg-subtle">
+                <Avatar user={f.user} size={32} />
+                <span className="flex-1 text-[14px] font-semibold">{f.user.name}</span>
+                {f.balances.filter((b) => BigInt(b.amountMinor) !== 0n).map((b) => (
+                  <MoneyText key={b.currencyCode} minor={abs(b.amountMinor)} currency={b.currencyCode} className={cn("font-semibold", BigInt(b.amountMinor) > 0n ? "text-owed" : "text-owe")} />
+                ))}
+              </button>
+            </li>
+          ))}
+        </ul>
       ) : !opt ? (
         <EmptyState title="You're all settled up" body="Nothing to pay back here." className="border-0 py-6" action={<Button onClick={onClose}>Done</Button>} />
       ) : (
@@ -94,12 +106,12 @@ export function SettleUpModal({ onClose, groupId, friendId, preset }: Props) {
           {options.length > 1 && (
             <ul role="radiogroup" aria-label="Which debt" className="divide-y divide-border overflow-hidden rounded-lg border border-border">
               {options.map((o, i) => (
-                <li key={`${o.from}-${o.to}-${o.currency}`}>
+                <li key={`${o.groupId}-${o.from}-${o.to}-${o.currency}`}>
                   <button type="button" role="radio" aria-checked={i === picked} onClick={() => (setPicked(i), setAmount(null))} className={cn("flex min-h-12 w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-bg-subtle", i === picked && "bg-bg-subtle")}>
                     <span className={cn("inline-flex size-5 shrink-0 items-center justify-center rounded-full border-2", i === picked ? "border-ink bg-ink text-on-ink" : "border-border-strong")}>
                       {i === picked && <Check className="size-3" strokeWidth={3} />}
                     </span>
-                    <span className="flex-1 text-[14px]"><b className="font-semibold">{name(o.from)}</b> → <b className="font-semibold">{name(o.to)}</b> <span className="text-muted">· {o.currency}</span></span>
+                    <span className="flex-1 text-[14px]"><b className="font-semibold">{name(o.from)}</b> → <b className="font-semibold">{name(o.to)}</b> <span className="text-muted">· {o.currency}{where(o)}</span></span>
                     <MoneyText minor={o.amountMinor} currency={o.currency} className={cn("font-semibold", o.from === me?.id ? "text-owe" : "text-owed")} />
                   </button>
                 </li>

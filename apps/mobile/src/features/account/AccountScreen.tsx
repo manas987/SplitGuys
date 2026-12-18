@@ -1,4 +1,4 @@
-import { useLogout, useMe, useUpdateMe } from "@repo/api-client/react";
+import { useLogout, useMe, usePendingWrites, useUpdateMe } from "@repo/api-client/react";
 import { CURRENCIES } from "@repo/core";
 import Constants from "expo-constants";
 import { router } from "expo-router";
@@ -18,6 +18,7 @@ export function AccountScreen() {
   const me = useMe();
   const update = useUpdateMe();
   const logout = useLogout();
+  const waiting = usePendingWrites().length;
   const [confirm, ask] = useConfirm();
   const [name, setName] = useState<string | null>(null);
   const [currencyOpen, setCurrencyOpen] = useState(false);
@@ -26,7 +27,8 @@ export function AccountScreen() {
   const u = me.data;
   const cur = CURRENCIES.find((x) => x.code === u?.defaultCurrency);
   // Server logout is best effort; the local token is cleared either way.
-  const out = () => ask({ title: "Sign out?", message: "You'll get a new code by email to sign back in.", confirmLabel: "Sign out",
+  const out = () => ask({ title: "Sign out?", confirmLabel: "Sign out",
+    message: waiting ? `${waiting} change${waiting > 1 ? "s haven't" : " hasn't"} synced yet and will be lost.` : "You'll get a new code by email to sign back in.",
     onConfirm: () => logout.mutate(undefined, { onSettled: () => void signOut() }) });
   const saveName = () => {
     const n = name?.trim();

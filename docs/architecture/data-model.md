@@ -122,4 +122,4 @@ Index `(group_id, date DESC, id DESC)` for keyset pages.
 - `seed.ts` TRUNCATEs every table: never point it at production.
 
 ## Known issues
-B-09 (imports dedupe outside tx), B-35 (invited status unconstrained), B-11 (debts in soft-deleted groups), B-13 (writes to soft-deleted rows), B-20 (`retryDead`), B-21 (23505 → 500), B-22, U-20.
+B-35 (invited status unconstrained), B-11 (debts in soft-deleted groups), B-13 (writes to soft-deleted rows), B-20 (`retryDead`), B-21 (23505 → 500), B-22, U-20.
