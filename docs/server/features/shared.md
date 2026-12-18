@@ -1,0 +1,51 @@
+# shared (server helpers)
+
+> Cross-feature helpers: access checks, activity logging, idempotent creates, ledger loading, user lookups. Last verified against code: 2026-12-18.
+
+## Files
+| Path | Role |
+|---|---|
+| `apps/web/src/server/features/shared/access.ts` | `visibleTo`, `GroupRow`, `GROUP_COLS`, `requireMember`, `memberIds`, `areFriends`, `friendsAmong`, `befriend` |
+| `.../activity.ts` | `logActivity` |
+| `.../idempotent.ts` | `alreadyCreated` |
+| `.../ledger.ts` | `LedgerRow`, `loadLedger`, `money`, `debt` |
+| `.../users.ts` | `USER_COLS`, `PUBLIC_COLS`, `publicUsers`, `findOrInvite` |
+| `.../sync.test.ts` | tests for idempotent creates and realtime pings |
+
+## API / interface
+### access.ts
+- `visibleTo(n)` → SQL predicate on alias `e`: share for user `$n` or current member of `e.group_id`.
+- `requireMember(db, groupId, userId, lock=false)` → `GroupRow` (deleted groups included) or 404; `lock` adds `FOR SHARE OF m`.
+- `memberIds(db, groupId)` → ids ordered.
+- `areFriends(db, a, b)`, `friendsAmong(db, userId, ids)` → `Set`, `befriend(db, a, b)` → true if created (self → false).
+
+### activity.ts
+- `logActivity(db, {actorId, type, groupId?, expenseId?, payload?, visibleTo})`: insert with `visible_to` = unique(actor ∪ visibleTo), payload via bigint-safe `stringify`, then `notify(users)`.
+
+### idempotent.ts
+- `alreadyCreated(db, "expenses"|"comments", id?, me)` → false (no id / not found), true (exists and owner = me), or throws 409 `ID_TAKEN` (owner ≠ me). Owner column: `created_by` for expenses, `user_id` for comments.
+
+### ledger.ts
+- `loadLedger(db, {groupId} | {userId})` → `LedgerRow[] {groupId, currencyCode, shares}`: non-deleted expenses not in deleted groups; for `userId`, every expense I have a share in.
+- `money(m)`, `debt(d)` → wire shapes with string amounts.
+
+### users.ts
+- `USER_COLS` (incl. `defaultCurrency`), `PUBLIC_COLS = "id, name, email, status"`.
+- `publicUsers(db, ids)` → sorted by name, id.
+- `findOrInvite(db, email, name?, invited?)` → existing user; `deleted` → 422; unknown + no name → 400; unknown + name → new `invited` user, pushed to `invited` for mailing after commit.
+
+## Rules and invariants
+- Authorisation failures are 404, not 403 (existence never leaks).
+- Call `requireMember(…, true)` inside the write transaction, never before it.
+- Invite mails are sent only after the creating transaction commits (`mail/invite.ts` `sendInvites`).
+
+## Tests
+`shared/sync.test.ts`; the helpers are covered through every feature's tests and `server/security/authz*.test.ts`.
+
+## Gotchas
+- `alreadyCreated` is check-then-insert: concurrent same-id creates can 500 (`ponytail:`, B-21).
+- `PUBLIC_COLS` exposes email to co-members (U-20).
+- Friend-id SQL is repeated in `friendsService.ts`, `importService.ts` and `friendsAmong` (C-06).
+
+## Known issues
+B-11, B-21, B-32, C-06, U-20.

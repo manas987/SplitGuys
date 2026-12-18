@@ -1,7 +1,7 @@
 # Web UI audit (apps/web)
 
 Date: 2026-12-11. Build: local dev server (`localhost:3000`).
-Compared against: `docs/design-system.md` and the reference images in `~/Desktop/ui references` (Caravan 10.07.48, Kora 10.08.07, Grain 10.12.33, Recline 10.14.53, travel app 11-17 5.43.15, and the rest of the 12-11 set).
+Compared against: `docs/product/design-system.md` and the reference images in `~/Desktop/ui references` (Caravan 10.07.48, Kora 10.08.07, Grain 10.12.33, Recline 10.14.53, travel app 11-17 5.43.15, and the rest of the 12-11 set).
 
 **Method.** A throwaway Playwright script took full-page screenshots at 1440x900 (`-d-`) and 390x844 (`-m-`, `isMobile`, touch), in light and dark (`prefers-color-scheme`; the app follows the system theme unless Account → Theme overrides it). It also measured every interactive element at both widths to find tap targets under 44px, and computed WCAG contrast from the tokens in `globals.css`. Seeded accounts were used for the populated screens. A freshly signed-up user was used for the empty states. Screenshots are in
 `/private/tmp/claude-501/-Users-manaskushwaha-Desktop-projects-Splitwise/53bc29f8-745e-411f-8ab0-039df33a5e8e/scratchpad/ui-web/`, named `<nn>-<screen>-<d|m>-<light|dark>.png`.

@@ -1,0 +1,94 @@
+# @repo/core
+
+> Pure TypeScript domain logic shared by server, web and mobile: money, splits, balances, debts, FX, spending, categories, Splitwise CSV. No I/O. Last verified against code: 2026-12-18.
+
+## Files
+| Path | Role |
+|---|---|
+| `packages/core/src/index.ts` | re-exports every module below (not `prng.ts`) |
+| `types.ts`, `errors.ts` | shared types, `SplitError` |
+| `currencies.ts`, `money.ts`, `allocate.ts`, `splits.ts` | money and splitting |
+| `debts.ts`, `balances.ts` | nets, debts, balances |
+| `fx.ts`, `spending.ts` | display conversion, spending analytics |
+| `categories.ts` | category tree and keyword guesser |
+| `splitwiseCsv.ts` | Splitwise export parser |
+| `realtime.ts` | Ably channel naming |
+| `prng.ts` | test-only seeded PRNG (mulberry32) |
+
+## How it works
+See [../architecture/money-and-splits.md](../architecture/money-and-splits.md) for the money flow. CSV import flow: `parseSplitwiseCsv` → server preview (`checkTotals`) → `swShares` per row at import ([../server/features/Import.md](../server/features/Import.md)).
+
+## API / interface
+### Types (`types.ts`, `errors.ts`)
+- `Minor` = bigint; `Share {userId, paidMinor, owedMinor}`; `Debt {fromUserId, toUserId, currencyCode, amountMinor}`; `Money {currencyCode, amountMinor}`.
+- `SplitInput` (equal / exact / percent / shares / adjustment), `SplitType`, `ExpenseCalcInput {amountMinor, payers, split}`.
+- `SplitError(code)`; `SplitErrorCode`: NO_PAYERS, NO_PARTICIPANTS, DUPLICATE_USER, NEGATIVE_AMOUNT, PAYERS_SUM_MISMATCH, EXACT_SUM_MISMATCH, PERCENT_NOT_100, ZERO_SHARES, ADJUSTMENT_EXCEEDS_TOTAL, AMOUNT_OUT_OF_RANGE.
+- `MAX_AMOUNT_MINOR = 100_000_000_000n`.
+
+### Currencies (`currencies.ts`)
+- `CURRENCIES` (30 entries `{code, symbol, decimals}`), `isCurrency(code)`, `getCurrency(code)` (throws on unknown).
+
+### Money (`money.ts`)
+- `toMinor(s)` strict integer string → bigint (throws).
+- `parseMoney(input, code)` user decimal or arithmetic (`+ - * / x × ÷ ( )`) → minor, half-up rounding, range-checked.
+- `toDecimalString(minor, code)` → `"12.30"`.
+- `formatMoney(minor|string, code, {signed?})` → `"$1,234.50"` (`+` prefix when signed and positive).
+
+### Splits (`allocate.ts`, `splits.ts`)
+- `byId(a, b)` string comparator used for every deterministic tie-break.
+- `allocate(total, [{userId, weight}])` largest remainder; ties → lowest id.
+- `splitEqual`, `splitExact`, `splitPercent` (basis points, Σ=10000), `splitShares`, `splitAdjustment` → `Map<userId, owed>`.
+- `computeShares(ExpenseCalcInput)` → `Share[]` (validated, sorted, zero rows dropped).
+- `paymentShares(from, to, amount)` → two shares.
+
+### Debts and balances (`debts.ts`, `balances.ts`)
+- `netOf(shares)` → `Map<userId, paid−owed>`.
+- `expenseDebts(shares, code)` / `simplifyDebts(nets, code)` → greedy min-cash-flow `Debt[]` (same algorithm).
+- `pairwiseDebts(debts)` → one net debt per unordered pair and currency.
+- `BalanceExpense {currencyCode, shares}`.
+- `netByCurrency(expenses)` → currency → user → net.
+- `friendBalances(expenses, meId)` → friend → `Money[]` (+ = they owe me).
+- `groupBalances(expenses, memberIds, simplify)` → `{memberBalances, originalDebts, simplifiedDebts}`.
+- `totals(friendBalances)` → per currency `{owedToMeMinor, iOweMinor, netMinor}`.
+
+### FX (`fx.ts`)
+- `Rates` = units per 1 base.
+- `convertMinor(minor, from, to, rates)` → minor or null (float maths, display only).
+- `sumIn(items, to, rates)` → `{minor, missing, mixed}`.
+- `combineTotals(totals, to, rates)` → one ≈ totals row or null.
+
+### Spending (`spending.ts`)
+- `SpendRow`, `SpendFilter {from?, to?, groupIds?, categories?}`, `Period` (`month | lastMonth | 3months | year | all`).
+- `periodRange(period, todayIso)` → inclusive `{from?, to?}`.
+- `summarizeSpending(rows, filter, toCurrency, rates)` → `{total, count, missing, byCategory, byGroup, byMonth (gap-filled), top (5)}`.
+
+### Categories (`categories.ts`)
+- `Category {id, label, group}`; `CATEGORIES` (7 groups, `general` under Uncategorized); `isCategory(id)`.
+- `suggestCategory(description)` keyword regex → id or null (`ponytail:` keyword table).
+
+### Splitwise CSV (`splitwiseCsv.ts`)
+- `SwRow`, `SwFile {people, rows, skipped, totals}`.
+- `parseSplitwiseCsv(text)` → `SwFile`; throws when the header isn't `Date, Description, Category, Cost, Currency, <people…>` (≥2 people). Per-row skips: unsupported currency, unreadable amount, missing date/cost, all-zero nets, nets not summing to 0. "Total balance" rows go to `totals`.
+- `swCategory(name)` Splitwise category label → our id (fallback `general`).
+- `checkTotals(file)` → mismatches between imported rows and Splitwise's totals.
+- `swShares(row, ids)` → `{payment, amountMinor, shares}`: a 1→1 payment row becomes a payment; one payer rebuilds paid/owed from cost; several payers keep the nets.
+
+### Realtime (`realtime.ts`)
+- `channelFor(userId)` → `"user:<id>"`; `REALTIME_EVENT = "changed"`.
+
+## Rules and invariants
+- No floats in money except `fx.ts` (`ponytail:` note at `fx.ts:2`).
+- Every tie-break uses `byId`, so results are deterministic across platforms.
+- `computeShares` guarantees Σpaid = Σowed = amount; DB re-checks.
+- Pure: no Date.now, no I/O (callers pass `today`, `rates`).
+
+## Tests
+One `*.test.ts` per module in `packages/core/src` (allocate, balances, categories, currencies, debts, fx, money, spending, splits, splitwiseCsv). Property tests use `prng.ts`. Run `bun test src` in `packages/core` or `bun run test` at the root.
+
+## Gotchas
+- `getCurrency` throws on unknown codes; `convertMinor` catches that and returns null.
+- `expenseDebts` and `simplifyDebts` are the same function under two names (C-07).
+- `swShares` with several payers uses the nets as paid/owed, so the stored amount is Σpositive nets, not the CSV cost.
+
+## Known issues
+B-16, B-17, B-28, C-01…C-07 (plan to move form logic, sanitizer, dates and wording into core).

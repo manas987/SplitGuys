@@ -1,0 +1,91 @@
+# @repo/api-client
+
+> Platform-neutral fetch client for the REST API plus the React Query layer (queries, mutations, offline queue, pending rows, live sync) shared by web and mobile. Last verified against code: 2026-12-18.
+
+## Files
+| Path | Role |
+|---|---|
+| `packages/api-client/src/index.ts` | exports client, errors, endpoints, keys, response types |
+| `src/client.ts` | `createClient`: fetch wrapper, `/api` prefix, Bearer or cookie, error mapping |
+| `src/errors.ts` | `ApiError`, `NetworkError`, `isApiError` |
+| `src/endpoints.ts` | `createApi`: one typed function per endpoint; input types |
+| `src/keys.ts` | query keys |
+| `src/react/index.ts` | exports `ApiProvider`, `useApi`, queries, mutations, offline, sync, pending |
+| `src/react/ApiProvider.tsx` | context for the `Api` instance |
+| `src/react/queries.ts` | query option factories, `use*` hooks, `useHydrated`, `useHeld` |
+| `src/react/mutations.ts` | mutation definitions + cache invalidation, `use*` hooks |
+| `src/react/offline.ts` | offline queue, persistence options |
+| `src/react/pending.ts` | unconfirmed writes rendered as rows |
+| `src/react/sync.ts` | Ably live sync |
+| `src/testUtils.ts` | test helpers |
+
+Imports: `@repo/api-client` (non-React), `@repo/api-client/react`. Peer deps: `@tanstack/react-query`, `react`.
+
+## How it works
+`createApi({baseUrl, credentials?, getToken?, onUnauthorized?, fetch?})` → `request(method, path, {body, query, signal})`:
+1. Prefix `/api`; JSON body sets `Content-Type`; `FormData` passes through (multipart).
+2. `getToken()` → `Authorization: Bearer` (mobile); web passes `credentials: "include"` and `baseUrl: ""`.
+3. fetch throws → `NetworkError` (AbortError re-thrown). Non-2xx → `ApiError(status, code, message, details, retryAfterSec)` from the `{error}` body (unparsable → code `INTERNAL`); `UNAUTHENTICATED` calls `onUnauthorized()`.
+4. 204 → undefined; else `JSON.parse(text)`. Money stays as strings.
+
+Offline queue and live sync: see [../architecture/offline-and-sync.md](../architecture/offline-and-sync.md).
+
+## API / interface
+### Client (`client.ts`, `errors.ts`)
+- `createClient(opts)` → `{request, url}`; types `Client`, `ClientOptions`, `Method`, `Query`, `RequestOptions`.
+- `ApiError {status, code, details?, retryAfterSec?}`; `NetworkError`; `isApiError(e, code?)`.
+
+### Endpoints (`endpoints.ts`, `createApi`)
+- `auth.start`, `auth.verify`, `auth.logout`
+- `me.get`, `me.spending`, `me.update`, `me.delete`
+- `friends.list`, `friends.add`, `friends.get`, `friends.remove`
+- `groups.list`, `create`, `get`, `update`, `remove`, `restore`, `addMember`, `removeMember`, `invite(groupId, reset)` (POST, or PATCH when reset)
+- `invites.preview(code)`, `invites.join(code)`
+- `expenses.list(query)`, `create`, `get`, `update`, `remove`, `restore`
+- `payments.create`
+- `imports.previewSplitwise(csv)`, `imports.splitwise(body)`
+- `comments.list`, `create`, `remove`
+- `receipts.upload(expenseId, Blob | {uri,name,type})`, `remove`, `url(receiptUrl)` (absolute URL; mobile adds the Bearer header itself)
+- `balances.get`, `activity.list(query)`, `realtime.token`, `fx()`, `health()`
+- Input types: `AuthStartInput`, `VerifyCodeInput`, `UpdateMeInput`, `DeleteAccountInput`, `AddFriendInput`, `CreateGroupInput`, `UpdateGroupInput`, `AddMemberInput`, `ExpenseInputBody`, `ExpenseListParams`, `PageParams`, `PaymentInputBody`, `CreateCommentInput`, `ImportSplitwiseBody`, `ReceiptFile`, `Api`.
+
+### Keys (`keys.ts`)
+`me`, `friends`, `friend(id)`, `groups`, `group(id)`, `expenses`, `expenseList(filter)`, `spending` (under `expenses`), `expense(id)`, `comments(id)` (under `expenses`), `balances`, `activity`, `fx`. Hierarchical: invalidating `["expenses"]` refreshes lists, details, comments and spending.
+
+### Queries (`react/queries.ts`)
+- `queries.*` option factories: me, friends, friend, groups, group, expense, comments, fx (staleTime 6 h, retry 1), invite (key `["invites", code]`, no retry), spending, balances, expenses (infinite, cursor), activity (infinite).
+- Hooks: `useMe`, `useFriends`, `useFriend`, `useGroups`, `useGroup`, `useExpense`, `useComments`, `useBalances`, `useExpenses(filter)`, `useActivity`, `useFx`, `useSpending`, `useInvitePreview`.
+- `useHydrated()`, `useHeld(opts)`.
+
+### Mutations (`react/mutations.ts`)
+- `mutations` map of `{fn, after}`; `mutationOptions(name, api, qc)`; type `Mutations`.
+- Hooks: `useAuthStart`, `useVerifyCode` (clears cache, seeds `me`), `useLogout`, `useUpdateMe`, `useDeleteAccount`, `useAddFriend`, `useRemoveFriend`, `useCreateGroup`, `useUpdateGroup`, `useDeleteGroup`, `useRestoreGroup`, `useAddMember`, `useRemoveMember`, `useGroupInvite`, `useJoinGroup`, `useRestoreExpense`, `usePreviewSplitwise`, `useImportSplitwise`, `useDeleteComment`, `useUploadReceipt`, `useDeleteReceipt`.
+- Money-moving writes invalidate expenses, balances, groups, friends, activity.
+
+### Offline (`react/offline.ts`)
+- `CACHE_VERSION`, `queryDefaults`, `QUEUED`, `Queued`, `withId`, `queuedOptions`, `registerQueue`, `send`.
+- Queued hooks: `useCreateExpense`, `useUpdateExpense`, `useDeleteExpense`, `useCreatePayment`, `useCreateComment` (each also has `fire`).
+- `PendingWrite`, `pendingWrite(m)`, `usePendingWrites(only)`, `dismissWrite(qc, key)`.
+- `persistOptions(storage)`, `useOnline()`, `onRestored(qc)`.
+
+### Pending (`react/pending.ts`)
+- `PendingExpense` = `Expense & {pendingKey, failed?}`; `pendingExpense(m, meId, users)`; `useWithPending(saved, only)`.
+
+### Sync (`react/sync.ts`)
+- `startLiveSync(api, qc, myId, connect?)` → stop fn; `useLiveSync(myId)`.
+
+## Rules and invariants
+- No DOM-only or Node-only APIs in `client.ts` (runs in browser and React Native).
+- The client never converts money; values stay strings.
+- Queueable writes must go through `useQueued`/`send` so they get a client id and the `sync` scope.
+
+## Tests
+`client.test.ts` (headers, errors, 401 callback, Retry-After), `endpoints.test.ts` (paths and methods), `react/mutations.test.ts`, `react/offline.test.ts`, `react/pending.test.ts`, `react/queries.test.ts`, `react/sync.test.ts`. Run `bun test src` in the package.
+
+## Gotchas
+- `Retry-After` given as an HTTP date becomes `NaN` (B-28).
+- A non-JSON 2xx (captive portal) throws inside `JSON.parse`, not a `NetworkError` (B-23).
+- `useInvitePreview` key is not under any invalidated prefix (B-27).
+
+## Known issues
+B-04, B-05, B-23, B-24, B-25, B-26, B-27, B-28, T-05, T-06.

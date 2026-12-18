@@ -1,0 +1,48 @@
+# Mobile UI kit
+
+> Every component in `apps/mobile/src/ui` with its props. Import from `@/ui` (`ui/index.ts`). Last verified against code: 2026-12-18.
+
+## Files
+| Path | Exports | Props |
+|---|---|---|
+| `ui/Text.tsx` | `Text` | `TextProps & {variant?: TypeVariant = "body", color?: keyof Colors = "text"}` |
+| `ui/Button.tsx` | `Button` | `{label, onPress, testID, variant?: "primary"\|"secondary"\|"ghost"\|"danger", size?: "md"\|"sm", disabled?, loading?}` |
+| `ui/Card.tsx` | `Card` | `{children, style?, testID?}` |
+| `ui/Chip.tsx` | `Chip` | `{label, onPress?, testID, selected?, icon?, error?}` |
+| `ui/Input.tsx` | `Input` | `TextInputProps & {label, testID, error?, hint?, hideLabel?, leading?, trailing?}` |
+| `ui/ListRow.tsx` | `ListRow` | `{title, titleLines? = 1, meta?, below?, leading?, trailing?, onPress?, onLongPress?, selected?, testID}` |
+| `ui/Header.tsx` | `Header`, `IconButton` | Header `{title?, right?, close?, testID? = "header-back", onBack?}`; IconButton `{onPress, testID, label, children}` |
+| `ui/Screen.tsx` | `Screen` | `{children, testID?, scroll? = true, footer?, refresh?: {refreshing, onRefresh}}`; safe area + KeyboardAvoidingView; `scroll={false}` when the child scrolls |
+| `ui/Segmented.tsx` | `Segmented<T>` | `{options: {value, label, a11y?}[], value, onChange, testID}` |
+| `ui/Sheet.tsx` | `Sheet` | `{visible, title, onClose, children, footer?, testID, done? = true}` bottom sheet modal |
+| `ui/Confirm.tsx` | `useConfirm()` | returns `[element, ask({title, message?, confirmLabel, onConfirm})]`; render `element`; testIDs `confirm-dialog`, `confirm-cancel`, `confirm-ok` |
+| `ui/States.tsx` | `Loading`, `ErrorState`, `Empty` | Loading `{rows? = 3}`; ErrorState `{message, onRetry?}`; Empty `{text, title?, action?, secondary?, testID? = "empty"}` |
+| `ui/SwipeToDelete.tsx` | `SwipeToDelete` | `{onDelete, enabled? = true, testID, children}` |
+| `ui/Avatar.tsx` | `Avatar`, `AvatarStack` | Avatar `{id, name, size? = 40, square?, ring?}`; AvatarStack `{users, size? = 24, max? = 5}` |
+| `ui/Amount.tsx` | `Amount` | `{minor: bigint\|string, currencyCode, variant? = "bodyStrong", testID?}`; tone colour by sign |
+| `ui/amountFormat.ts` | `amountTone`, `amountText`, `AmountTone` | sign → owed/owe/settled; absolute formatted amount (core `formatMoney`) |
+| `ui/Halftone.tsx`, `halftonePath.ts` | `Halftone` | `{height, opacity? = 0.85, color?}` dotted hills (SVG path builder) |
+| `ui/Toast.tsx` | `toast(message, action?)`, `ToastHost` | one toast at a time; `ToastHost` mounted once in `_layout.tsx` |
+| `ui/SyncStatus.tsx` | `OfflineBanner`, `PendingWrites`, `PendingWritesView` | offline banner; queued comments list (`{only?: {groupId?, friendId?}}`) |
+| `ui/haptics.ts` | `haptic` | `select`, `tap`, `success`, `warn` |
+| `ui/theme.ts` | `useColors`, `usePastels`, `fonts`, `type`, `space`, `radius`, `pastels`, `Colors`, `TypeVariant` | light/dark tokens |
+
+## How it works
+- Colours come from `useColors()` (light/dark by system scheme). Tokens: `bg`, `bgSubtle`, `surface`, `surfaceRaised`, `border`, `borderStrong`, `text`, `textMuted`, `textFaint`, `ink`, `onInk`, `owed`, `owedBg`, `owe`, `oweBg`, `settled`, `accent`, `danger`, `warningBg`.
+- Type scale `type.*`: display 40, title1 28, title2 20, title3 17, body 15, bodyStrong, caption 13, micro 11 uppercase.
+- Spacing `space` xs 4 … section 32; `radius` sm 8, md 12, lg 20, xl 28, full.
+
+## Rules and invariants
+- Every interactive kit component takes a required `testID` (used by `e2e/smoke.ts`).
+- Amount colour shows direction; text shows the absolute value and callers add words ("you owe").
+- Theme values must match web `globals.css` and `docs/product/design-system.md` by hand.
+
+## Tests
+`ui/amountFormat.test.ts`, `ui/halftonePath.test.ts`.
+
+## Gotchas
+- Chips and some checkboxes are under 44 px (U-17); swipe trash icon colour in dark mode (U-18).
+- Toast replaces the previous one (same as web, U-09).
+
+## Known issues
+U-09, U-17, U-18, C-05.

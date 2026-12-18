@@ -1,0 +1,57 @@
+# Groups (server)
+
+> Groups, members, soft delete/restore, balances per group, and join-by-link invites. Last verified against code: 2026-12-18.
+
+## Files
+| Path | Role |
+|---|---|
+| `apps/web/src/server/features/Groups/handlers.ts` | handlers + `MEMBER_LIMIT`, `JOIN_LIMIT` |
+| `.../groupsService.ts` | `listGroups`, `createGroup`, `updateGroup`, `deleteGroup`, `restoreGroup`; re-exports `groupDetail`, `addMember`, `removeMember` |
+| `.../groupView.ts` | `groupDetail`, `detailOf` (balances via core `groupBalances`), `summary` (strip debts) |
+| `.../membersService.ts` | `addMember`, `removeMember`, `removeMemberIn` |
+| `.../invites.ts` | `inviteLink`, `previewInvite`, `joinByInvite` |
+| `apps/web/src/app/api/groups/**`, `api/invites/[code]/route.ts` | route wiring |
+
+## How it works
+- **List**: my non-deleted groups by name; each built with `detailOf` then `summary` (N queries per group, `ponytail:`).
+- **Create**: other `memberIds` must all be my friends (else 422); in a tx insert group (currency = input or my `default_currency`), insert me + others as members, log `group_created`. Returns `GroupDetail` (201).
+- **Detail**: `requireMember` (deleted groups included) → members, `loadLedger({groupId})` → `groupBalances(ledger, memberIds, simplifyDebts)` → `memberBalances`, `originalDebts`, `simplifiedDebts`, `myBalances`. A deleted group's ledger is empty, so it shows no balances.
+- **Update**: in a tx, `requireMember(lock)`, COALESCE patch of name/type/simplifyDebts/defaultCurrency, log `group_updated {changes}`.
+- **Delete / restore**: any member; sets/clears `deleted_at/by`, logs `group_deleted` / `group_restored`. No balance check (the group's debts just leave every balance until restored).
+- **Add member** (`membersService.ts`): tx with `requireMember(lock)`. By `userId` → must be me or my friend (422). By email → `findOrInvite` (unknown → `invited` placeholder, name required) and befriend me. Duplicate → 409 `ALREADY_MEMBER`. Logs `member_added`. After commit `sendInvites` mails new placeholders (capped per inviter).
+- **Remove member / leave** (`removeMemberIn`): 404 if the group is deleted. Locks the target row `FOR UPDATE NOWAIT`; lock held by an in-flight expense (`55P03`) → 409 `BALANCE_NOT_ZERO` "try again". Target not a member → 404. Any non-zero net in the group ledger → 409. Logs `member_removed` visible to members before removal. Any member can remove any other member.
+- **Invites** (`invites.ts`): `POST /groups/:id/invite` → `COALESCE(invite_code, gen_random_uuid())`; `PATCH` → always a new code. Member-only, 404 for deleted groups. `GET /invites/:code` → `{groupId, name, memberCount, isMember}`; `POST /invites/:code` → idempotent join (`ON CONFLICT DO NOTHING`), logs `member_added {via: "link"}` only when newly added.
+
+## API / interface
+| Method | Path | Input → Output | Errors |
+|---|---|---|---|
+| GET | `/api/groups` | → `Group[]` | |
+| POST | `/api/groups` | `CreateGroup` → 201 `GroupDetail` | 400, 422 non-friend |
+| GET | `/api/groups/:id` | → `GroupDetail` | 404 |
+| PATCH | `/api/groups/:id` | `UpdateGroup` → `GroupDetail` | 404 |
+| DELETE | `/api/groups/:id` | → 204 | 404 |
+| POST | `/api/groups/:id/restore` | → `GroupDetail` | 404 |
+| POST | `/api/groups/:id/members` | `AddMember` → 201 `GroupDetail` (rate 60/h/user) | 400 name required, 404, 409 `ALREADY_MEMBER`, 422 |
+| DELETE | `/api/groups/:id/members/:userId` | → 204 | 404, 409 `BALANCE_NOT_ZERO` |
+| POST / PATCH | `/api/groups/:id/invite` | → `GroupInvite {code, url}` | 404 |
+| GET | `/api/invites/:code` | → `InvitePreview` | 404 |
+| POST | `/api/invites/:code` | → `{groupId}` (rate 30/h/user) | 404 |
+
+All need auth. Invite codes are uuids, so `route()`'s uuid param check applies.
+
+## Rules and invariants
+- Every write runs `requireMember(..., lock=true)` inside its tx, so membership is checked without a TOCTOU gap (`shared/access.ts`).
+- Removal requires zero group balance per currency and no in-flight expense holding the row (`membersService.ts`).
+- Ex-members with a balance stay in `memberBalances` (core `groupBalances`).
+- Invite `url` = `${APP_ORIGIN}/join/<code>`.
+
+## Tests
+`groupsService.test.ts` (create, detail debts, list, deleted exclusion, update, add/remove member, in-tx membership), `handlers.test.ts` (status codes, stranger 404), `invites.test.ts` (stable link, join once, reset, non-member). Also `server/security/authz*.test.ts`, `audit/removedMember.test.ts`.
+
+## Gotchas
+- `setDeleted` logs and pings even if nothing changed (B-29).
+- `updateGroup` and `addMember` don't refuse soft-deleted groups (B-13).
+- `PublicUser` (members) includes email (U-20).
+
+## Known issues
+B-11, B-13, B-29, B-33, C-08, F-01, F-08, F-09, T-04, U-20.

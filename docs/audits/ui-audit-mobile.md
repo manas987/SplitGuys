@@ -12,7 +12,7 @@ All file paths below are relative to `apps/mobile/src/`.
 Severity:
 - **P1**: broken or blocking. Content is hidden or unreachable, data can be lost, or the screen overlaps system UI.
 - **P2**: clearly wrong or inconsistent. Hurts usability or trust.
-- **P3**: polish, or a gap against `docs/design-system.md`.
+- **P3**: polish, or a gap against `docs/product/design-system.md`.
 
 ---
 

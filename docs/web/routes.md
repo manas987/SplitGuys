@@ -1,0 +1,54 @@
+# Web routes
+
+> Every page route → its view → the main components and data hooks it uses. Last verified against code: 2026-12-18.
+
+## Files
+| Path | Role |
+|---|---|
+| `apps/web/src/app/**/page.tsx` | route entry, sets `metadata.title`, renders a view |
+| `apps/web/src/views/*.tsx` | view components |
+| `apps/web/src/proxy.ts` | auth redirects for app routes |
+
+## Public routes
+| Route | Page file | View | Main components / notes |
+|---|---|---|---|
+| `/` | `app/page.tsx` | `LandingView` (`deleted` from `?deleted=1`) | `landing/ReceiptPile`, `landing/SmoothScroll`, `Logo` |
+| `/login` | `app/(auth)/login/page.tsx` (in `Suspense`) | `LoginView` → `AuthForm` | `useAuthStart`, `useVerifyCode`, `safeNext` |
+| `/signup` | `app/(auth)/signup/page.tsx` | none | `redirect("/login")` |
+| `/privacy` | `app/privacy/page.tsx` | `PrivacyView` | `Logo` |
+| `/download` | `app/download/page.tsx` | `DownloadView` (`playUrl` = `NEXT_PUBLIC_PLAY_STORE_URL`) | badge hidden when unset |
+| `/delete-account` | `app/delete-account/page.tsx` | `DeleteAccountInfoView` | Google Play account-deletion URL: how to delete, what goes, what stays |
+| 404 | `app/not-found.tsx` | `NotFound` (`signedIn` = cookie present) | |
+
+## App routes (`app/(app)/`, wrapped in `AppShell`)
+| Route | View | Data hooks | Main components |
+|---|---|---|---|
+| `/dashboard` | `DashboardView` | `useBalances`, `useFx`, `useGroups`, `useMe` | `BalanceHero`, `BalanceBadge`, `DashboardRail`, `PendingWrites`, `AddFriendDialog`, `NewGroupDialog`, `import/ImportCard` |
+| `/groups` | `GroupsView` | `useGroups` | `NewGroupDialog` (`?new=1`), `BalanceBadge`, `Avatar` |
+| `/groups/[id]` | `GroupView` | `useGroup`, `useMe` | `ExpenseList`, `GroupBalances`, `MyGroupDebts`, `InviteLink`; Expenses / Balances tabs (`Segmented`, local state) |
+| `/groups/[id]/settings` | `GroupSettingsView` | `useGroup`, `useMe`, `useUpdateGroup`, `useAddMember`, `useRemoveMember`, `useDeleteGroup`, `useRestoreGroup` | `AddMemberForm`, `InviteLink`, `Switch` (simplify debts), `ConfirmDialog` |
+| `/friends` | `FriendsView` | `useFriends`, `useBalances`, `useAddFriend` | `AddFriendDialog` (`?invite=1`), `BalanceBadge` |
+| `/friends/[id]` | `FriendView` | `useFriend`, `useBalances`, `useGroups`, `useRemoveFriend`, `useAddFriend` | `ExpenseList` (friend filter), `ConfirmDialog`, `NotFound` |
+| `/expenses` | `AllExpensesView` | `useGroups` | `ExpenseList` with a group filter |
+| `/activity` | `ActivityView` | `useActivity`, `useGroups`, `useMe`, `useRestoreExpense` | `InfiniteSentinel`, `MoneyText`, `Segmented` filter |
+| `/spending` | `SpendingView` | `useSpending`, `useFx`, `useMe` | `SpendingCharts` (`RankedBars`, `MonthBars`), `CategoryTile`; core `summarizeSpending`, `periodRange` |
+| `/import` | `ImportView` | `usePreviewSplitwise`, `useImportSplitwise` | `import/ImportGuide`, `import/ImportPeople` |
+| `/join/[code]` | `JoinView` | `useInvitePreview`, `useJoinGroup` | `EmptyState`, `States` |
+| `/account` | `AccountView` | `useMe`, `useUpdateMe`, `useLogout` | `Segmented` (theme), `DeleteAccountDialog` (email code → `useDeleteAccount`) |
+
+Overlays (`?add`, `?edit`, `?expense`, `?settle`) can open on any app route: see [README.md](README.md#overlays-via-query-params).
+
+## Rules and invariants
+- Every app route is listed in `proxy.ts` `APP` and `config.matcher`; add both when you add a route.
+- Pages only set `metadata` and render a view.
+
+## Tests
+`apps/web/src/proxy.test.ts` (redirect rules); view tests `views/DeleteAccount.test.tsx`, `DownloadView.test.tsx`, `LandingView.test.tsx`, `PrivacyView.test.tsx`, `importPrompt.test.ts`. E2E per journey in `apps/web/e2e/` (auth, balances, delete-account, download, expense-lifecycle, groups, import, landing, pwa-privacy, sidebar, splits, stale-session, theme).
+
+## Gotchas
+- `/expenses` and `/friends` aren't reachable from the phone bottom nav (U-01).
+- A deleted group still shows Add expense / Settle up (U-07).
+- Activity filter with no match hides the infinite sentinel (B-18).
+
+## Known issues
+B-18, U-01, U-07, U-08, U-15, F-05, F-07, T-03, T-07 (privacy placeholder).

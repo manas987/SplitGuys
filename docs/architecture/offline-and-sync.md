@@ -1,0 +1,70 @@
+# Offline and live sync
+
+> How both apps work without a connection (persisted React Query cache, paused write queue, pending rows) and stay fresh (Ably pings). Last verified against code: 2026-12-18.
+
+## Files
+| Path | Role |
+|---|---|
+| `packages/api-client/src/react/offline.ts` | `queryDefaults`, `QUEUED`, `withId`, `queuedOptions`, `registerQueue`, `send`, `useCreateExpense`… (`useQueued`), `pendingWrite`, `usePendingWrites`, `dismissWrite`, `persistOptions`, `useOnline`, `onRestored` |
+| `packages/api-client/src/react/pending.ts` | `pendingExpense`, `useWithPending` (unconfirmed adds/edits/deletes shown in lists) |
+| `packages/api-client/src/react/queries.ts` | `useHydrated`, `useHeld` (hydration guard) |
+| `packages/api-client/src/react/sync.ts` | `startLiveSync`, `useLiveSync` (Ably) |
+| `apps/web/src/server/realtime/ably.ts` | `realtimeToken` (JWT), `notify` (REST batch publish) |
+| `apps/web/src/server/features/shared/activity.ts` | `logActivity` → `notify(visibleTo)` |
+| `apps/web/src/server/features/shared/idempotent.ts` | `alreadyCreated` (client-id creates) |
+| `apps/web/src/app/providers.tsx` | web QueryClient + localStorage persister + service worker |
+| `apps/web/public/sw.js` | offline app shell (never caches `/api`) |
+| `apps/web/src/components/AppShell.tsx:52` | web `useLiveSync` |
+| `apps/web/src/components/OfflineBanner.tsx`, `PendingWrites.tsx`, `ExpenseList.tsx` | web offline UI |
+| `apps/mobile/src/state/queryClient.ts` | AsyncStorage persister, NetInfo → onlineManager, AppState → focusManager, `crypto.randomUUID` polyfill |
+| `apps/mobile/src/app/_layout.tsx` | `PersistQueryClientProvider`, `registerQueue`, `<LiveSync/>` |
+| `apps/mobile/src/ui/SyncStatus.tsx`, `features/expenses/ExpenseRow.tsx` | mobile offline UI |
+
+## How it works
+### Reads
+1. `queryDefaults` (`offline.ts:21`): `staleTime: Infinity`, `gcTime` 1 week, `networkMode: "offlineFirst"`, `refetchOnWindowFocus` and `refetchOnReconnect: "always"`, retry once unless a 4xx `ApiError`.
+2. `persistOptions(storage)` (`offline.ts:158`): async persister under key `splitguys-cache`, `maxAge` 1 week, `buster: CACHE_VERSION` (`"1"`). Only `success` queries and paused queueable mutations are dehydrated. Web storage = `localStorage` (undefined during SSR); mobile = AsyncStorage.
+3. After restore, `onRestored(qc)` resumes paused mutations and invalidates every query (the "pull on start").
+
+### Writes (the queue)
+1. Queueable: `createExpense`, `updateExpense`, `deleteExpense`, `createPayment`, `createComment` (`QUEUED`, `offline.ts:32`). Everything else is a plain `useMutation` (`mutations.ts`).
+2. `withId` gives creates a client uuid before anything pauses, so a replay hits the server's idempotent path (`alreadyCreated`: same id + same owner → return existing; other owner → 409 `ID_TAKEN`).
+3. `queuedOptions`: `mutationKey: [name]`, `scope: { id: "sync" }` → one serial lane, so a comment on an offline-created expense waits for it. Retry only on `NetworkError`.
+4. `registerQueue(qc, api)` sets mutation defaults per key, so writes restored from storage after a restart know their `mutationFn`. Both apps call it once at startup.
+5. Hooks from `useQueued`: `mutateAsync` (online → waits for server; offline → `send()` resolves `null` at once), `mutate`, and `fire(v)` (never waits; the form closes and the row shows as pending). Web `AddExpenseModal`, `SettleUpModal` and mobile `ExpenseFormScreen`, `SettleScreen` use `fire`.
+6. On success the mutation's `after` invalidates `expenses`, `balances`, `groups`, `friends`, `activity` (`mutations.ts` `money`).
+
+### Pending rows
+- `useWithPending(saved, {groupId?|friendId?})` (`pending.ts:59`) merges unconfirmed writes into a list: adds rebuilt with `computeShares` (same maths as the server) and inserted by date, edits shown with new values, deletes shown as deleted. Each carries `pendingKey` and `failed` if the server rejected it.
+- `usePendingWrites` lists queued writes; both apps only show `comment` ones in the "Saving… / Waiting to sync" box (`PendingWrites.tsx:39`, `SyncStatus.tsx:50`); the rest show in place.
+- Tapping a failed row calls `dismissWrite(qc, key)`, removing the mutation (web `ExpenseList.tsx:54`, mobile `ExpenseRow.tsx:19`).
+- Web `OfflineBanner` shows when `useOnline()` is false.
+
+### Hydration guard (web SSR)
+- `useHydrated()` = `useSyncExternalStore` returning false on the server and during hydration, true after (always true on React Native).
+- `useHeld(opts)` swaps the query key for `["__hydrating", …]` with `enabled: false` while hydrating, so the first client render matches the server ("pending") even if the cache was already restored. Every `use*` query hook wraps its options in `useHeld`; `usePendingWrites` returns `[]` while hydrating.
+
+### Live sync
+1. Server: every `logActivity` inserts the row and calls `notify(users)` (`shared/activity.ts`). `notify` runs after the response via `bg.after` and POSTs one batch to `https://rest.ably.io/messages` on channels `user:<id>` with event `changed`, using a 60 s server JWT. No `ABLY_API_KEY` → no-op.
+2. `GET /api/realtime/token` → Ably JWT (HS256, `kid` = key name) for my own channel, subscribe-only, 1 h; 503 `REALTIME_OFF` without a key.
+3. Client `startLiveSync` (`sync.ts:12`): Ably client with `authCallback` → token endpoint; 4xx/503 is reported as 403 so Ably stops retrying. A ping or a re-connect (not the first connect) triggers `qc.invalidateQueries()` debounced 300 ms.
+4. Mounted once while signed in: web `AppShell`, mobile `<LiveSync/>` in `app/_layout.tsx`.
+
+## Rules and invariants
+- Never create a queued expense/payment/comment without a client id; `withId` does it, callers must not bypass `send`/`useQueued`.
+- Queued writes run serially in scope `sync`; don't give a queueable mutation a different scope.
+- Pings carry no data; correctness comes from refetching. Missing a ping costs only freshness (focus/reconnect refetch is the safety net).
+- `/api` responses are never cached by the service worker (`public/sw.js`).
+- Sign-in, logout and account deletion call `qc.clear()` so one user never sees another's cache (`mutations.ts` `signedIn`).
+
+## Tests
+`packages/api-client/src/react/offline.test.ts`, `pending.test.ts`, `sync.test.ts`, `mutations.test.ts`, `queries.test.ts`; server `features/shared/sync.test.ts` (idempotent creates, pings); `server/realtime/ably.test.ts`; web `components/OfflineSync.test.tsx`, `lib/hydration.test.tsx`. No e2e for the offline queue (T-03).
+
+## Gotchas
+- Online but server unreachable: `NetworkError` retries forever instead of pausing (B-05).
+- `qc.clear()` on sign-out/401 also drops queued writes (B-04).
+- Mobile needs the `crypto.randomUUID` polyfill (`state/queryClient.ts`), Hermes lacks it.
+- Comment delete, receipt changes and profile edits log no activity, so they ping nobody (`ponytail:` in `shared/activity.ts`).
+
+## Known issues
+B-01, B-03, B-04, B-05, B-23, B-24, B-25, B-26, B-32, T-03, T-05.

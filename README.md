@@ -52,4 +52,4 @@ bun run db:down -- -v && bun run db:up
 
 `apps/web` (UI + API route handlers), `apps/mobile` (Expo app), `packages/core` (pure domain logic),
 `packages/validator` (zod schemas + response types), `packages/api-client` (fetch client + react-query hooks).
-The source of truth for everything is [`docs/spec.md`](docs/spec.md).
+The source of truth for everything is [`docs/product/spec.md`](docs/product/spec.md).

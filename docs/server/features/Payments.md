@@ -1,0 +1,41 @@
+# Payments (server)
+
+> Settle-up records. A payment is an `expenses` row with `is_payment = true`, `split_type = 'payment'`. Last verified against code: 2026-12-18.
+
+## Files
+| Path | Role |
+|---|---|
+| `apps/web/src/server/features/Payments/handlers.ts` | `create` → 201 |
+| `.../paymentsService.ts` | `createPayment(db, me, PaymentInput)` |
+| `apps/web/src/app/api/payments/route.ts` | `POST` with `PaymentInput` body |
+| `packages/core/src/splits.ts` | `paymentShares(from, to, amount)` |
+
+## How it works
+1. `alreadyCreated(db, "expenses", p.id, me)` → return the existing one (retry-safe, offline queue).
+2. In `withTx`: `checkEligibility(c, me, groupId, [from, to])`:
+   - group: I'm a member (404) and both parties are members (422), memberships locked FOR SHARE.
+   - no group: I must be `from` or `to` (422), and the other must be my friend (422).
+3. `writeExpense` with description `"Payment"`, category `general`, `splitType: "payment"`, shares from `paymentShares` (from: paid = amount; to: owed = amount), and a stored `splitInput` (exact split) that `loadExpenses` hides (`splitInput: null` for payments).
+4. `logExpenseActivity(..., "payment_created")` and return the `Expense`.
+
+Edits: `PATCH /api/expenses/:id` refuses payments with 400 ("delete and re-record"). Delete/restore use the normal expense endpoints.
+
+## API / interface
+| Method | Path | Auth | Input → Output | Errors |
+|---|---|---|---|---|
+| POST | `/api/payments` | yes | `PaymentInput {id?, groupId|null, fromUserId, toUserId, amountMinor, currencyCode, date, details?}` → 201 `Expense` | 400 (self-payment, validation), 404 not a member, 409 `ID_TAKEN`, 422 `NOT_PARTICIPANT_ELIGIBLE` |
+
+## Rules and invariants
+- `fromUserId ≠ toUserId` (zod refine + `paymentShares` throws `DUPLICATE_USER`).
+- A payment moves the payer's net up and the receiver's down by the amount; balances settle through the same ledger as expenses.
+- Any group member can record a payment between two other members.
+
+## Tests
+`Payments/paymentsService.test.ts`: group payment settles to zero, payment-shaped expense, group and non-group eligibility, route 201 and self-payment 400. Idempotency in `shared/sync.test.ts`.
+
+## Gotchas
+- The `groupId` the client sends decides which ledger is settled. Paying a group debt with `groupId: null` leaves the group balance and creates an opposite non-group one (client bug B-06).
+- No partial/advance payment UI and no from/to choice (U-03); the API itself accepts any amount.
+
+## Known issues
+B-01, B-06, U-03, F-04, F-10.

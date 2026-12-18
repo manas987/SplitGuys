@@ -10,7 +10,7 @@ relative to that folder. "SS" = "Screenshot", so `SS 12-11 10.07.48` means
 apps in the folder at all. It's a mood board. The newest batch (12-11) is
 mostly landing-page heroes. The older batches (10-23 to 11-18) are mostly
 mobile travel apps and a few dashboards. So the product UX comes from
-Splitwise itself (see `docs/splitwise-features.md`), and the folder gives us
+Splitwise itself (see `docs/product/splitwise-features.md`), and the folder gives us
 the *visual language*.
 
 ### Groups

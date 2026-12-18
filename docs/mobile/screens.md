@@ -1,0 +1,52 @@
+# Mobile screens
+
+> Every expo-router route in `apps/mobile/src/app` → the screen in `src/features` → what it does. Last verified against code: 2026-12-18.
+
+## Files
+| Path | Role |
+|---|---|
+| `apps/mobile/src/app/**` | route files (mostly 3 lines: import and render a screen) |
+| `apps/mobile/src/features/**/*Screen.tsx` | screens |
+
+## Routes
+| Route (file) | Screen | What it does / hooks |
+|---|---|---|
+| `(auth)/login.tsx` | `auth/AuthForm` | email → code (+ name if new) → `signIn(token)`; `useAuthStart`, `useVerifyCode` |
+| `(tabs)/_layout.tsx` | tabs | floating pill tab bar: Home, Groups, + FAB, Activity, Account; FAB intercepts `tabPress` → `/expenses/new` |
+| `(tabs)/index.tsx` | `home/HomeScreen` | balance hero (≈ total via `combineTotals` when rates known), people with balances, import prompt; `useBalances`, `useFx`, `useMe` |
+| `(tabs)/groups.tsx` | `groups/GroupsScreen` | group list; New group, Import; `useGroups` |
+| `(tabs)/add.tsx` | `Redirect` | only rendered on a deep link; redirects to `/expenses/new` |
+| `(tabs)/activity.tsx` | `activity/ActivityScreen` | feed with Restore on deleted expenses; `useActivity`, `useRestoreExpense` |
+| `(tabs)/account.tsx` | `account/AccountScreen` | name, default currency, appearance, Spending/Import links, sign out, delete account; `useUpdateMe`, `useLogout` |
+| `account/delete.tsx` | `account/DeleteAccountScreen` | mails a code, then `useDeleteAccount`; on success `signOut` with a notice |
+| `expenses/new.tsx` (modal) | `expenses/ExpenseFormScreen` | add; `?groupId` / `?friendId` preselect who |
+| `expenses/[id]/index.tsx` | `expenses/ExpenseDetailScreen` | details, shares, receipt (upload/remove), comments, edit/delete/restore |
+| `expenses/[id]/edit.tsx` | `expenses/ExpenseFormScreen` | edit; waits for `useExpense` + `useMe`, then builds `friendIds` from the expense's users |
+| `friends/index.tsx` | `friends/FriendsScreen` | friend list with balances; `useFriends` |
+| `friends/add.tsx` | `friends/AddFriendScreen` | add by email (+ name); then `router.replace` to the friend |
+| `friends/[id].tsx` | `friends/FriendDetailScreen` | balance per group, shared expenses (`useExpenses({friendId})` + `useWithPending`), Add expense, Settle, Remove |
+| `groups/new.tsx` | `groups/NewGroupScreen` | name, type, members from friends; `useCreateGroup` |
+| `groups/[id]/index.tsx` | `groups/GroupDetailScreen` | cover band, expenses (`useWithPending`), balances, Add expense, Settle |
+| `groups/[id]/settings.tsx` | `groups/GroupSettingsScreen` | rename, members (add/remove), share invite link, leave, delete/restore |
+| `settle.tsx` (modal) | `settle/SettleScreen` | pick a debt (`?groupId|friendId`, optional `from/to/currency`), amount, date → `useCreatePayment().fire` |
+| `join/[code].tsx` | `join/JoinScreen` | invite preview → join → `/groups/<id>` |
+| `import.tsx` | `import/ImportGuideScreen` | explains the Splitwise export; opens `${EXPO_PUBLIC_API_URL}/import` in the browser |
+| `spending.tsx` | `spending/SpendingScreen` | spending by period/group/category in my default currency; `useSpending`, `useFx` |
+| `+native-intent.tsx` | n/a | `redirectSystemPath` remembers join codes from incoming links |
+
+Signed-in screens and modals are listed in `SIGNED_IN` / `MODALS` in `src/app/_layout.tsx`; add new routes there or they won't be reachable.
+
+## Rules and invariants
+- Route files stay thin; logic lives in `features/`.
+- Modals: `expenses/new` and `settle` use `presentation: "modal"`.
+- Android App Links for `/join/*` on `splitguys.bytesac.com` and `split-guys-wine.vercel.app` (`app.config.ts`).
+
+## Tests
+Screens have no component tests; pure helpers are tested (see [features.md](features.md)). `e2e/smoke.ts` drives the app over adb.
+
+## Gotchas
+- `edit.tsx` builds people from the friends list for non-group expenses (B-07) and shows no Screen/close while loading (U-12).
+- Lists use `ScrollView` + `map` (U-19).
+
+## Known issues
+B-06, B-07, U-11, U-12, U-13, U-19, F-01, F-07.
