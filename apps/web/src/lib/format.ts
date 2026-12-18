@@ -93,11 +93,12 @@ export function safeNext(next: string | null | undefined): string {
 }
 
 /** Activity money line: payments read paid/received (+ = I paid), comments carry no amount. */
-export function activityEffect(type: Activity["type"], amountMinor: string): { tone: "owed" | "owe"; word: string } | null {
+export function activityEffect(type: Activity["type"], amountMinor: string): { tone: "owed" | "owe"; word: string; after?: string } | null {
   const v = BigInt(amountMinor);
   if (v === 0n || type === "comment_created") return null;
   const pay = type === "payment_created";
-  return v > 0n ? { tone: "owed", word: pay ? "You paid " : "You get back " } : { tone: "owe", word: pay ? "You received " : "You owe " };
+  const more = type === "expense_updated" ? { after: " more" } : {}; // edits carry the change, not the total
+  return v > 0n ? { tone: "owed", word: pay ? "You paid " : "You get back ", ...more } : { tone: "owe", word: pay ? "You received " : "You owe ", ...more };
 }
 
 type ActivityLike = Pick<Activity, "type" | "actor" | "payload">;

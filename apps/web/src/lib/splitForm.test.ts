@@ -106,6 +106,8 @@ describe("buildExpense", () => {
     expect(buildExpense(base({ amount: "1.234" }))).toMatchObject({ ok: false, code: "AMOUNT" });
     expect(buildExpense(base({ amount: "0" }))).toMatchObject({ ok: false, code: "AMOUNT" });
     expect(buildExpense(base({ participantIds: [] }))).toMatchObject({ ok: false, code: "NO_PARTICIPANTS" });
+    expect(buildExpense(base({ participantIds: [A] }))).toMatchObject({ ok: false, code: "NO_ONE_ELSE" });
+    expect(buildExpense(base({ participantIds: [A], groupId: "g1" })).ok).toBe(true);
     expect(buildExpense(base({ mode: "exact", values: { [A]: "x" } }))).toMatchObject({ ok: false, code: "INVALID_NUMBER" });
   });
 });

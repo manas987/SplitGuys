@@ -30,27 +30,7 @@ export function setMode(form: SplitForm, mode: SplitMode, memberIds: string[]): 
   return { ...form, mode, values: {}, participantIds: usesToggles(mode) ? form.participantIds : memberIds };
 }
 
-// ponytail: keyword table, not NLP; extend the list when users report misses.
-const KEYWORDS: [RegExp, string][] = [
-  [/\b(taxi|cab|uber|lyft|ola|rickshaw)\b/i, "taxi"],
-  [/\b(flight|plane|airfare)\b/i, "plane"],
-  [/\b(train|bus|metro|subway)\b/i, "bus_train"],
-  [/\b(fuel|petrol|gas station|diesel)\b/i, "gas_fuel"],
-  [/\b(parking)\b/i, "parking"],
-  [/\b(hotel|hostel|airbnb|stay)\b/i, "hotel"],
-  [/\b(dinner|lunch|breakfast|brunch|restaurant|cafe|coffee|pizza|meal)\b/i, "dining_out"],
-  [/\b(groceries|grocery|supermarket)\b/i, "groceries"],
-  [/\b(beer|wine|drinks|bar)\b/i, "liquor"],
-  [/\b(movie|movies|cinema|film)\b/i, "movies"],
-  [/\b(concert|gig|music)\b/i, "music"],
-  [/\b(rent)\b/i, "rent"],
-  [/\b(electricity|power bill)\b/i, "electricity"],
-  [/\b(water bill)\b/i, "water"],
-  [/\b(wifi|internet|phone|broadband)\b/i, "tv_phone_internet"],
-  [/\b(gift|present)\b/i, "gifts"],
-  [/\b(doctor|pharmacy|medicine|hospital)\b/i, "medical"],
-];
-export const suggestCategory = (description: string) => KEYWORDS.find(([re]) => re.test(description))?.[1] ?? null;
+export { suggestCategory } from "@repo/core";
 
 const local = (d: string) => {
   const [y, m, day] = d.split("-").map(Number);

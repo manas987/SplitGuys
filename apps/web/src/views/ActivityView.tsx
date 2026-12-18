@@ -52,7 +52,7 @@ function Item({ a, meId, groupName, userName }: { a: Activity; meId: string; gro
         <span className="mt-0.5 block text-[13px] text-muted">
           {effect && tone && (
             <span className={tone.tone === "owed" ? "text-owed" : "text-owe"}>
-              {tone.word}<MoneyText minor={effect.amountMinor} currency={effect.currencyCode} abs /> ·{" "}
+              {tone.word}<MoneyText minor={effect.amountMinor} currency={effect.currencyCode} abs />{tone.after} ·{" "}
             </span>
           )}
           {relativeTime(a.createdAt)}

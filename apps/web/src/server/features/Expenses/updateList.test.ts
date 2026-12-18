@@ -3,6 +3,7 @@ import { pool } from "../../db/client";
 import type { HttpError } from "../../http/errors";
 import { expenseInput as input, makeExpense, makeFriends, makeGroup, makeUser, resetDb } from "../../test/fixtures";
 import { deleteGroup } from "../Groups/groupsService";
+import { listActivity } from "../Activity/activityService";
 import { createExpense, listExpenses, updateExpense } from "./expensesService";
 
 beforeEach(resetDb);
@@ -12,13 +13,13 @@ const q = (o: { limit?: number; cursor?: string | null; groupId?: string; friend
   ...o,
 });
 
-test("update: full replace + system comments for amount/description/date", async () => {
-  const [a, b] = [await makeUser(), await makeUser()];
+test("update: full replace + system comments for amount/description/date/payers/shares", async () => {
+  const [a, b] = [await makeUser({ name: "Ann" }), await makeUser({ name: "Bob" })];
   const g = await makeGroup(a, [b]);
   const split = { type: "equal", userIds: [a.id, b.id] };
   const e = await createExpense(pool(), a.id, input({ groupId: g.id, payers: [{ userId: a.id, amountMinor: "1000" }], split }));
   const u = await updateExpense(pool(), b.id, e.id, input({ groupId: g.id, description: "Lunch", amountMinor: "2000", date: "2026-12-02", payers: [{ userId: b.id, amountMinor: "2000" }], split }));
-  expect(u).toMatchObject({ description: "Lunch", amountMinor: "2000", date: "2026-12-02", updatedBy: b.id, commentsCount: 3 });
+  expect(u).toMatchObject({ description: "Lunch", amountMinor: "2000", date: "2026-12-02", updatedBy: b.id, commentsCount: 5 });
   expect(u.shares).toEqual([
     { userId: a.id, paidMinor: "0", owedMinor: "1000" },
     { userId: b.id, paidMinor: "2000", owedMinor: "1000" },
@@ -28,9 +29,27 @@ test("update: full replace + system comments for amount/description/date", async
     "Amount changed from $10.00 to $20.00",
     "Date changed from 2026-12-01 to 2026-12-02",
     'Description changed from "Dinner" to "Lunch"',
+    "Paid by changed: Ann $10.00 → $0.00, Bob $0.00 → $20.00",
+    "Shares changed: Ann $5.00 → $10.00, Bob $5.00 → $10.00",
   ]);
   const act = await pool().query("SELECT 1 FROM activities WHERE type = 'expense_updated' AND expense_id = $1", [e.id]);
   expect(act.rowCount).toBe(1);
+});
+
+test("update: a quiet split change is called out, and my activity shows how much it moved me", async () => {
+  const [a, b, c] = [await makeUser({ name: "Ann" }), await makeUser({ name: "Bob" }), await makeUser({ name: "Cy" })];
+  const g = await makeGroup(a, [b, c]);
+  const pay = [{ userId: a.id, amountMinor: "900" }];
+  const e = await createExpense(pool(), a.id, input({ groupId: g.id, amountMinor: "900", payers: pay, split: { type: "equal", userIds: [a.id, b.id, c.id] } }));
+  // Bob quietly moves his share onto Cy. Same amount, same payer.
+  await updateExpense(pool(), b.id, e.id, input({ groupId: g.id, amountMinor: "900", payers: pay,
+    split: { type: "exact", entries: [{ userId: a.id, amountMinor: "300" }, { userId: b.id, amountMinor: "0" }, { userId: c.id, amountMinor: "600" }] } }));
+  const { rows } = await pool().query("SELECT content FROM comments WHERE expense_id = $1 AND kind = 'system'", [e.id]);
+  expect(rows.map((r) => r.content)).toEqual(["Shares changed: Bob $3.00 → $0.00, Cy $3.00 → $6.00"]);
+  const cy = (await listActivity(pool(), c.id, { limit: 5 })).items.find((x) => x.type === "expense_updated");
+  expect(cy?.myEffect).toEqual({ currencyCode: "USD", amountMinor: "-300" }); // Cy now owes $3.00 more
+  const ann = (await listActivity(pool(), a.id, { limit: 5 })).items.find((x) => x.type === "expense_updated");
+  expect(ann?.myEffect).toBeNull(); // nothing changed for Ann
 });
 
 test("update: moving into a group I'm not in → 404; stranger → 404; payments → 400", async () => {

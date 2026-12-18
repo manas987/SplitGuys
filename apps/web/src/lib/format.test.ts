@@ -74,6 +74,7 @@ describe("activityText", () => {
 
 test("activityEffect: payments use paid/received wording, comments show no amount", () => {
   expect(activityEffect("payment_created", "220300")).toEqual({ tone: "owed", word: "You paid " });
+  expect(activityEffect("expense_updated", "-300")).toEqual({ tone: "owe", word: "You owe ", after: " more" });
   expect(activityEffect("payment_created", "-220300")).toEqual({ tone: "owe", word: "You received " });
   expect(activityEffect("expense_created", "600000")).toEqual({ tone: "owed", word: "You get back " });
   expect(activityEffect("expense_created", "-1")).toEqual({ tone: "owe", word: "You owe " });

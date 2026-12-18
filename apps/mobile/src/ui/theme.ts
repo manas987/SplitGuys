@@ -1,6 +1,6 @@
 import { useColorScheme } from "react-native";
 
-// Copied from docs/design-system.md §2. ponytail: two copies of ~30 values (web globals.css); extract a package if they drift.
+// Copied from docs/product/design-system.md §2. ponytail: two copies of ~30 values (web globals.css); extract a package if they drift.
 const light = {
   bg: "#F7F5F0", bgSubtle: "#EFECE5", surface: "#FFFFFF", surfaceRaised: "#FFFFFF",
   border: "#E4E0D7", borderStrong: "#CFCAC0",

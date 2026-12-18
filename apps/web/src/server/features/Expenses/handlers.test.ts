@@ -31,11 +31,12 @@ test("expense routes: create 201 (money as strings), get, patch, list, delete 20
 });
 
 test("split error → 422 SPLIT_INVALID with details.reason; bad money string → 400", async () => {
-  const a = await makeUser();
+  const [a, b] = [await makeUser(), await makeUser()];
+  await makeFriends(a, b);
   const as = await authed(a);
   const body = {
     groupId: null, description: "X", currencyCode: "USD", amountMinor: "1000", date: "2026-12-01",
-    payers: [{ userId: a.id, amountMinor: "999" }], split: { type: "equal", userIds: [a.id] },
+    payers: [{ userId: a.id, amountMinor: "999" }], split: { type: "equal", userIds: [a.id, b.id] },
   };
   const r = await call(createRoute, { body, as });
   expect(r.status).toBe(422);

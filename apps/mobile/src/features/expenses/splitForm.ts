@@ -1,6 +1,6 @@
 // Add/edit expense form state → wire body. Validation runs core's computeShares so the
 // form rejects exactly what the server would (spec §4/§5). Money never goes through Number().
-import { computeShares, formatMoney, parseMoney, SplitError, toDecimalString, type SplitErrorCode, type SplitInput } from "@repo/core";
+import { computeShares, formatMoney, parseMoney, SplitError, toDecimalString, type Share, type SplitErrorCode, type SplitInput } from "@repo/core";
 import type { Expense, ExpenseInputBody } from "@repo/api-client";
 
 export type SplitType = "equal" | "exact" | "percent" | "shares" | "adjustment";
@@ -108,7 +108,7 @@ function wireSplit(s: SplitInput): ExpenseInputBody["split"] {
   }
 }
 
-type Result = { ok: true; body: ExpenseInputBody } | { ok: false; error: string };
+type Result = { ok: true; body: ExpenseInputBody; shares: Share[] } | { ok: false; error: string };
 
 export function buildExpenseInput(f: ExpenseForm): Result {
   try {
@@ -120,15 +120,17 @@ export function buildExpenseInput(f: ExpenseForm): Result {
       /* falls through to the > 0 check */
     }
     if (amountMinor <= 0n) fail("Enter a valid amount");
+    if (!f.groupId && f.people.length < 2) fail("Pick a group or a friend to split with");
     const payers =
       f.payer === "multi"
         ? f.people.map((userId) => ({ userId, amountMinor: money(f.payerAmounts[userId] ?? "", f.currencyCode) })).filter((p) => p.amountMinor > 0n)
         : [{ userId: f.payer, amountMinor }];
     const split = splitOf(f);
-    computeShares({ amountMinor, payers, split });
+    const shares = computeShares({ amountMinor, payers, split });
     const details = f.details.trim();
     return {
       ok: true,
+      shares,
       body: {
         groupId: f.groupId, description: f.description.trim(), ...(details ? { details } : {}), category: f.category,
         currencyCode: f.currencyCode, amountMinor: String(amountMinor), date: f.date,
@@ -140,6 +142,18 @@ export function buildExpenseInput(f: ExpenseForm): Result {
     if (e instanceof SplitError) return { ok: false, error: MESSAGES[e.code] };
     throw e;
   }
+}
+
+/** One-line summary under the amount: "$10.00 each · you get back $20.00". Null until the numbers add up. */
+export function preview(f: ExpenseForm, me: string): string | null {
+  const r = buildExpenseInput({ ...f, description: f.description || "-", groupId: f.groupId ?? "-" });
+  if (!r.ok) return null;
+  const owed = r.shares.filter((s) => s.owedMinor > 0n).map((s) => s.owedMinor);
+  const each = f.splitType === "equal" && owed.length > 1 && owed.every((v) => v === owed[0]) ? `${formatMoney(owed[0]!, f.currencyCode)} each` : null;
+  const mine = r.shares.find((s) => s.userId === me);
+  const net = mine ? mine.paidMinor - mine.owedMinor : 0n;
+  const you = net > 0n ? `you get back ${formatMoney(net, f.currencyCode)}` : net < 0n ? `you owe ${formatMoney(-net, f.currencyCode)}` : null;
+  return [each, you].filter(Boolean).join(" · ") || null;
 }
 
 /** Running "X left" footer for the split sheet (exact/percent) and the multi-payer sheet. */

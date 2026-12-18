@@ -5,13 +5,14 @@ import { iso } from "../Expenses/expenseView";
 
 type Row = Omit<Activity, "myEffect"> & { sortKey: string };
 
-/** My share of an expense event: + = I'm owed more. Deleting reverses the effect. */
+/** My share of an expense event: + = I'm owed more. Deleting reverses it; an edit shows only how much it moved me. */
 function myEffect(a: Row, me: string): Activity["myEffect"] {
-  const p = a.payload as { netByUser?: Record<string, string>; currencyCode?: string };
-  const net = p.netByUser?.[me];
-  if (!net || !p.currencyCode || net === "0") return null;
-  const v = a.type === "expense_deleted" ? -BigInt(net) : BigInt(net);
-  return { currencyCode: p.currencyCode, amountMinor: String(v) };
+  const p = a.payload as { netByUser?: Record<string, string>; prevNetByUser?: Record<string, string>; currencyCode?: string };
+  const net = BigInt(p.netByUser?.[me] ?? "0");
+  if (a.type === "expense_updated" && !p.prevNetByUser) return null; // older edits (or a currency change): no "before" to compare with
+  const prev = a.type === "expense_updated" ? BigInt(p.prevNetByUser![me] ?? "0") : 0n;
+  const v = a.type === "expense_deleted" ? -net : net - prev;
+  return v && p.currencyCode ? { currencyCode: p.currencyCode, amountMinor: String(v) } : null;
 }
 
 export async function listActivity(

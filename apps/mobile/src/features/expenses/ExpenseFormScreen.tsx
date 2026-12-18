@@ -1,30 +1,41 @@
 import type { Expense } from "@repo/api-client";
 import { onlineManager } from "@tanstack/react-query";
 import { useCreateExpense, useUpdateExpense, useUploadReceipt } from "@repo/api-client/react";
-import { getCurrency } from "@repo/core";
+import { getCurrency, suggestCategory } from "@repo/core";
 import { Image } from "expo-image";
 import { router, usePreventRemove } from "expo-router";
 import Calendar from "lucide-react-native/icons/calendar";
+import Divide from "lucide-react-native/icons/divide";
+import NotebookPen from "lucide-react-native/icons/notebook-pen";
 import Paperclip from "lucide-react-native/icons/paperclip";
-import { useEffect, useRef, useState } from "react";
-import { Pressable, TextInput, View } from "react-native";
+import Wallet from "lucide-react-native/icons/wallet";
+import { type ComponentRef, useEffect, useRef, useState } from "react";
+import { Pressable, ScrollView, TextInput, View } from "react-native";
+import Animated, { FadeIn } from "react-native-reanimated";
 import { shortDate } from "@/features/dates";
 import { errorMessage, isoDate, payerSummary } from "@/features/format";
 import { haptic, Button, Card, Chip, Header, Input, Loading, Screen, Text, radius, toast, type, useColors, useConfirm } from "@/ui";
 import { CategoryTile, categoryLabel } from "./CategoryTile";
 import { isDirty, sanitizeAmount } from "./formState";
 import { PayerSheet } from "./PayerSheet";
-import { CategorySheet, CurrencySheet, DateSheet, WithSheet } from "./PickerSheets";
+import { CategorySheet, CurrencySheet, DateSheet } from "./PickerSheets";
 import { pickReceipt, type PickedReceipt } from "./receipt";
 import { SPLIT_LABEL, SplitSheet } from "./SplitSheet";
-import { buildExpenseInput, formFromExpense, newForm, type ExpenseForm } from "./splitForm";
+import { buildExpenseInput, formFromExpense, newForm, preview, type ExpenseForm } from "./splitForm";
 import { usePeople, type With } from "./usePeople";
+import { WhoField } from "./WhoField";
 
-type SheetName = "with" | "payer" | "split" | "currency" | "category" | "date" | null;
+type SheetName = "payer" | "split" | "currency" | "category" | "date" | null;
 
 export function ExpenseFormScreen({ initial, expense }: { initial: With; expense?: Expense }) {
   const c = useColors();
   const [w, setW] = useState<With>(initial);
+  // From ➕ with nobody chosen yet the keyboard starts in "With you and"; from a group/friend page, in the description.
+  const askWho = !expense && !initial.groupId && !initial.friendIds.length;
+  const descRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const amountRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const [categoryPicked, setCategoryPicked] = useState(!!expense);
+  const [showNotes, setShowNotes] = useState(!!expense?.details);
   const { me, people, ready, defaultCurrency, groupName } = usePeople(w);
   const [form, setForm] = useState<ExpenseForm | null>(null);
   const base = useRef<ExpenseForm | null>(null);
@@ -60,6 +71,15 @@ export function ExpenseFormScreen({ initial, expense }: { initial: With; expense
   const pending = create.isPending || update.isPending || upload.isPending;
   const mutErr = create.error ?? update.error ?? upload.error;
   const splitErr = !built.ok && !!form.description && !!form.amount;
+  const started = !!(form.description || form.amount);
+  const hint = built.ok || splitErr || !started ? null
+    : people.length < 2 && !w.groupId ? "Pick who you split with" : !form.description.trim() ? "Add what it was for" : "Add an amount";
+  const summary = preview(form, me.id);
+  const describe = (description: string) => {
+    const guess = categoryPicked ? null : suggestCategory(description);
+    set({ description, ...(guess ? { category: guess } : {}) });
+  };
+  const optIcon = (I: typeof Wallet) => <I color={c.text} size={14} />;
 
   const save = () => {
     if (!built.ok) return;
@@ -86,49 +106,65 @@ export function ExpenseFormScreen({ initial, expense }: { initial: With; expense
     if (expense) update.mutate({ expenseId: expense.id, input: built.body }, { onSuccess: done });
     else create.mutate(built.body, { onSuccess: done });
   };
-  const withLabel = w.groupId ? `${groupName ?? "Group"}${people.length ? ` · ${people.length}` : ""}` : people.length > 1 ? people.slice(1).map((p) => p.name).join(", ") : "Just you";
+  const withLabel = w.groupId ? `${groupName ?? "Group"}${people.length ? ` · ${people.length}` : ""}` : people.slice(1).map((p) => p.name).join(", ");
+  const pickGroup = (groupId: string) => { setW({ groupId, friendIds: [] }); descRef.current?.focus(); };
+  const toggleFriend = (id: string) =>
+    setW({ groupId: null, friendIds: w.friendIds.includes(id) ? w.friendIds.filter((x) => x !== id) : [...w.friendIds, id] });
+  const chips = w.groupId ? [{ id: w.groupId, label: groupName ?? "Group", group: true }] : people.slice(1).map((p) => ({ id: p.id, label: p.name }));
 
   return (
     <Screen testID="expense-form-screen">
       <Header close title={title} testID="expense-close"
         right={<Button testID="expense-save" label="Save" size="sm" onPress={save} disabled={!built.ok} loading={pending} />} />
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-        <Text color="textMuted">With you and:</Text>
-        <Chip testID="expense-with" label={withLabel} onPress={expense ? undefined : () => setSheet("with")} />
-      </View>
+      {expense ? (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <Text color="textMuted">With you and:</Text>
+          <Chip testID="expense-with" label={withLabel} />
+        </View>
+      ) : (
+        <WhoField value={w} chips={chips} autoFocus={askWho} onGroup={pickGroup} onFriend={toggleFriend}
+          onRemove={(id) => (w.groupId ? setW({ groupId: null, friendIds: [] }) : toggleFriend(id))} />
+      )}
       <Card style={{ padding: 16, gap: 12, borderRadius: radius.xl }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
           <Pressable testID="expense-category" accessibilityRole="button" accessibilityLabel={`Category: ${categoryLabel(form.category)}`} onPress={() => setSheet("category")}>
             <CategoryTile category={form.category} size={48} />
           </Pressable>
           <TextInput testID="expense-description" accessibilityLabel="Description" placeholder="What was it for?" placeholderTextColor={c.textFaint}
-            autoFocus={!expense} returnKeyType="next" value={form.description} onChangeText={(description) => set({ description })}
+            ref={descRef} autoFocus={!expense && !askWho} returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => amountRef.current?.focus()}
+            value={form.description} onChangeText={describe}
             style={[type.title3, { flex: 1, color: c.text }]} />
         </View>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
           <Chip testID="expense-currency" label={`${form.currencyCode} ▾`} onPress={() => setSheet("currency")} />
-          <TextInput testID="expense-amount" accessibilityLabel="Amount" placeholder={getCurrency(form.currencyCode).decimals ? "0.00" : "0"}
+          <TextInput ref={amountRef} testID="expense-amount" accessibilityLabel="Amount" placeholder={getCurrency(form.currencyCode).decimals ? "0.00" : "0"}
             placeholderTextColor={c.textFaint} keyboardType="numbers-and-punctuation" value={form.amount}
             onChangeText={(v) => set({ amount: sanitizeAmount(v, form.amount) })} style={[type.display, { flex: 1, color: c.text }]} />
         </View>
+        {summary ? <Animated.View entering={FadeIn}><Text testID="expense-preview" variant="caption" color="textMuted">{summary}</Text></Animated.View> : null}
       </Card>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-        <Chip testID="expense-payer" label={`${payerSummary(form.payer, me.id, nameOf)} ▾`} onPress={() => setSheet("payer")} />
-        <Chip testID="expense-split" label={`${SPLIT_LABEL[form.splitType]} ▾`} error={splitErr} onPress={() => setSheet("split")} />
-        <Chip testID="expense-date" icon={<Calendar color={c.text} size={14} />} label={form.date === isoDate() ? "Today" : shortDate(form.date)} onPress={() => setSheet("date")} />
-        <Chip testID="expense-receipt" label={receipt ? "Receipt" : "Add receipt"}
-          icon={receipt ? <Image source={{ uri: receipt.uri }} style={{ width: 22, height: 22, borderRadius: 4 }} /> : <Paperclip color={c.text} size={14} />}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8 }}>
+        <Chip testID="expense-payer" icon={optIcon(Wallet)} label={`${payerSummary(form.payer, me.id, nameOf)} ▾`} onPress={() => setSheet("payer")} />
+        <Chip testID="expense-split" icon={optIcon(Divide)} label={`${SPLIT_LABEL[form.splitType]} ▾`} error={splitErr} onPress={() => setSheet("split")} />
+        <Chip testID="expense-date" icon={optIcon(Calendar)} label={form.date === isoDate() ? "Today" : shortDate(form.date)} onPress={() => setSheet("date")} />
+        <Chip testID="expense-receipt" label="Receipt"
+          icon={receipt ? <Image source={{ uri: receipt.uri }} style={{ width: 22, height: 22, borderRadius: 4 }} /> : optIcon(Paperclip)}
           onPress={async () => setReceipt((await pickReceipt()) ?? receipt)} />
-      </View>
+        {showNotes ? null : <Chip testID="expense-add-note" icon={optIcon(NotebookPen)} label="Note" onPress={() => setShowNotes(true)} />}
+      </ScrollView>
       {splitErr ? <Text testID="expense-error" color="danger">{built.error}</Text> : null}
-      <Input testID="expense-notes" label="Notes" value={form.details} onChangeText={(details) => set({ details })} multiline style={{ minHeight: 80 }} />
+      {hint ? <Text testID="expense-hint" variant="caption" color="textMuted">{hint}</Text> : null}
+      {showNotes ? (
+        <Animated.View entering={FadeIn}>
+          <Input testID="expense-notes" label="Notes" value={form.details} onChangeText={(details) => set({ details })} multiline autoFocus={!expense?.details} style={{ minHeight: 80 }} />
+        </Animated.View>
+      ) : null}
       {mutErr ? <Text testID="expense-save-error" color="danger">{errorMessage(mutErr)}</Text> : null}
 
-      <WithSheet visible={sheet === "with"} onClose={() => setSheet(null)} value={w} onChange={setW} />
       <PayerSheet visible={sheet === "payer"} onClose={() => setSheet(null)} form={form} set={set} people={people} me={me.id} />
       <SplitSheet visible={sheet === "split"} onClose={() => setSheet(null)} form={form} set={set} people={people} />
       <CurrencySheet visible={sheet === "currency"} onClose={() => setSheet(null)} value={form.currencyCode} onChange={(currencyCode) => set({ currencyCode })} />
-      <CategorySheet visible={sheet === "category"} onClose={() => setSheet(null)} value={form.category} onChange={(category) => set({ category })} />
+      <CategorySheet visible={sheet === "category"} onClose={() => setSheet(null)} value={form.category} onChange={(category) => { setCategoryPicked(true); set({ category }); }} />
       <DateSheet visible={sheet === "date"} onClose={() => setSheet(null)} value={form.date} onChange={(date) => set({ date })} />
       {confirm}
     </Screen>

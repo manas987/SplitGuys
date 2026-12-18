@@ -24,7 +24,7 @@ export type SplitForm = {
   values: Record<string, string>;
 };
 
-export type FormErrorCode = SplitError["code"] | "DESCRIPTION" | "AMOUNT" | "INVALID_NUMBER";
+export type FormErrorCode = SplitError["code"] | "DESCRIPTION" | "AMOUNT" | "INVALID_NUMBER" | "NO_ONE_ELSE";
 export type BuildResult =
   | { ok: true; input: ExpenseInputBody; shares: Share[] }
   | { ok: false; code: FormErrorCode; error: string };
@@ -35,6 +35,7 @@ const MESSAGES: Record<FormErrorCode, string> = {
   INVALID_NUMBER: "One of the split values isn't a valid number.",
   NO_PAYERS: "Someone has to pay.",
   NO_PARTICIPANTS: "Pick at least one person to split with.",
+  NO_ONE_ELSE: "Pick a group or a friend to split with.",
   DUPLICATE_USER: "A person is listed twice.",
   NEGATIVE_AMOUNT: "Someone would owe a negative amount.",
   PAYERS_SUM_MISMATCH: "Payer amounts must add up to the total.",
@@ -129,6 +130,7 @@ export function buildExpense(f: SplitForm): BuildResult {
   }
   if (total <= 0n) return fail("AMOUNT");
   if (f.participantIds.length === 0) return fail("NO_PARTICIPANTS");
+  if (!f.groupId && f.participantIds.length < 2) return fail("NO_ONE_ELSE");
   try {
     const split = splitOf(f);
     const payers = payersOf(f, total);

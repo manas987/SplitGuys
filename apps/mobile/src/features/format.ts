@@ -44,7 +44,8 @@ export function effectText({ type, myEffect: m }: Pick<Activity, "type" | "myEff
   const amt = amountText(m.amountMinor, m.currencyCode);
   // Payment effect: + = I paid (I'm owed more), - = they paid me.
   if (type === "payment_created") return { text: `${owed ? "you paid" : "you received"} ${amt}`, tone: "settled" };
-  return { text: `${owed ? "you get back" : "you owe"} ${amt}`, tone: owed ? "owed" : "owe" };
+  const more = type === "expense_updated" ? " more" : ""; // edits carry the change, not the total
+  return { text: `${owed ? "you get back" : "you owe"} ${amt}${more}`, tone: owed ? "owed" : "owe" };
 }
 
 const monthFmt = (iso: string) => {

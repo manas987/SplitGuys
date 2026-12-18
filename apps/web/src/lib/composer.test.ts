@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { buildExpense, initialForm, type SplitForm } from "./splitForm";
-import { dateChipLabel, isPayerError, setMode, splitPreview, suggestCategory, toggleMultiPayer } from "./composer";
+import { dateChipLabel, isPayerError, setMode, splitPreview, toggleMultiPayer } from "./composer";
 
 const [A, B, C] = ["a", "b", "c"];
 const base = (over: Partial<SplitForm> = {}): SplitForm => ({
@@ -44,14 +44,6 @@ test("exact/percent/shares include every member (0 excludes); equal/adjustment k
   expect(setMode(f, "shares", [A, B, C]).participantIds).toEqual([A, B, C]);
   expect(setMode(f, "adjustment", [A, B, C]).participantIds).toEqual([A]);
   expect(setMode(f, "equal", [A, B, C]).participantIds).toEqual([A]);
-});
-
-test("suggestCategory maps description keywords to a category", () => {
-  expect(suggestCategory("Taxi to airport")).toBe("taxi");
-  expect(suggestCategory("dinner at Thalassa")).toBe("dining_out");
-  expect(suggestCategory("Hotel")).toBe("hotel");
-  expect(suggestCategory("Electricity bill")).toBe("electricity");
-  expect(suggestCategory("Something odd")).toBeNull();
 });
 
 test("dateChipLabel: Today / Yesterday / '11 Dec', no locale-ambiguous numbers", () => {

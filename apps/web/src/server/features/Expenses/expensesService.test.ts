@@ -72,6 +72,7 @@ test("non-group eligibility: actor must take part; others must be friends; frien
   const pay = (u: { id: string }) => [{ userId: u.id, amountMinor: "1000" }];
   expect(await fail(createExpense(pool(), me.id, input({ payers: pay(f1), split: { type: "equal", userIds: [f1.id, f2.id] } })))).toBe("NOT_PARTICIPANT_ELIGIBLE");
   expect(await fail(createExpense(pool(), me.id, input({ payers: pay(me), split: { type: "equal", userIds: [me.id, stranger.id] } })))).toBe("NOT_PARTICIPANT_ELIGIBLE");
+  expect(await fail(createExpense(pool(), me.id, input({ payers: pay(me), split: { type: "equal", userIds: [me.id] } })))).toBe("NOT_PARTICIPANT_ELIGIBLE");
   await createExpense(pool(), me.id, input({ payers: pay(me), split: { type: "equal", userIds: [me.id, f1.id, f2.id] } }));
   const { rowCount } = await pool().query("SELECT 1 FROM friendships WHERE user_low = $1 AND user_high = $2", [f1.id, f2.id].sort());
   expect(rowCount).toBe(1);

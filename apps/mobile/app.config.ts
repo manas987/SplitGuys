@@ -91,7 +91,7 @@ const config: ExpoConfig = {
   android: {
     adaptiveIcon: { foregroundImage: "./assets/adaptive-icon.png", backgroundColor: "#F7F5F0" },
     package: "dev.splitguys.app",
-    // Google Play: bump on EVERY upload (Play rejects a reused versionCode). See docs/play-store.md.
+    // Google Play: bump on EVERY upload (Play rejects a reused versionCode). See docs/ops/play-store.md.
     versionCode: 1,
     // Android App Links: https://<web host>/join/<code> opens the app. Verified against the web's
     // /.well-known/assetlinks.json (apps/web/public), which must list this signing key's SHA-256.

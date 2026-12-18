@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { Expense } from "@repo/api-client";
-import { buildExpenseInput, formFromExpense, leftover, newForm, parsePercent, type ExpenseForm } from "./splitForm";
+import { buildExpenseInput, formFromExpense, leftover, newForm, parsePercent, preview, type ExpenseForm } from "./splitForm";
 
 const A = "a";
 const B = "b";
@@ -35,6 +35,12 @@ describe("buildExpenseInput", () => {
       amountMinor: "3000", date: "2026-12-01", payers: [{ userId: A, amountMinor: "3000" }],
       split: { type: "equal", userIds: [A, B, C] },
     });
+  });
+
+  test("no group and nobody else → blocked; a group with only me is fine", () => {
+    const solo = { ...newForm({ me: A, people: [A], currencyCode: "USD", groupId: null, date: "2026-12-01" }), description: "Lunch", amount: "5" };
+    expect(buildExpenseInput(solo)).toEqual({ ok: false, error: "Pick a group or a friend to split with" });
+    expect(buildExpenseInput({ ...solo, groupId: "g1" }).ok).toBe(true);
   });
 
   test("empty details are omitted", () => {
@@ -141,5 +147,19 @@ describe("formFromExpense (edit)", () => {
   test("single payer maps to payer id", () => {
     const f = formFromExpense(e({ payers: [{ userId: B, amountMinor: "3000" }], split: { type: "equal", userIds: [A] } } as never), [A, B]);
     expect(f.payer).toBe(B);
+  });
+});
+
+describe("preview", () => {
+  test("equal: per-person amount and what I get back; works before a description is typed", () => {
+    expect(preview(base({ description: "" }), A)).toBe("$10.00 each · you get back $20.00");
+  });
+  test("someone else paid → what I owe; uneven split → no 'each'", () => {
+    expect(preview(base({ payer: B }), A)).toBe("$10.00 each · you owe $10.00");
+    expect(preview(base({ splitType: "exact", values: { [A]: "5", [B]: "25", [C]: "" } }), A)).toBe("you get back $25.00");
+  });
+  test("nothing to show until it adds up", () => {
+    expect(preview(base({ amount: "" }), A)).toBeNull();
+    expect(preview(base({ payer: B, splitType: "exact", values: { [A]: "0", [B]: "30" } }), A)).toBeNull();
   });
 });

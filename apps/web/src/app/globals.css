@@ -1,7 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
-/* Tokens copied from docs/design-system.md §2.
+/* Tokens copied from docs/product/design-system.md §2.
    ponytail: two copies of ~30 values (here + mobile theme.ts); extract a package if they drift */
 :root {
   --bg: #f7f5f0;

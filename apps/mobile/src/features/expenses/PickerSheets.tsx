@@ -1,12 +1,9 @@
-import { useFriends, useGroups } from "@repo/api-client/react";
 import { CATEGORIES, CURRENCIES } from "@repo/core";
-import { router } from "expo-router";
 import Check from "lucide-react-native/icons/check";
 import Search from "lucide-react-native/icons/search";
 import { useState } from "react";
 import { View } from "react-native";
-import { Button, Chip, Input, ListRow, Sheet, Text, useColors } from "@/ui";
-import type { With } from "./usePeople";
+import { Chip, Input, ListRow, Sheet, Text, useColors } from "@/ui";
 
 export { DateSheet } from "./DateSheet";
 
@@ -54,40 +51,6 @@ export function CategorySheet({ value, onChange, ...b }: Base & { value: string;
           </View>
         </View>
       ))}
-    </Sheet>
-  );
-}
-
-export function WithSheet({ value, onChange, ...b }: Base & { value: With; onChange: (w: With) => void }) {
-  const groups = useGroups().data ?? [];
-  const friends = useFriends().data ?? [];
-  const toggleFriend = (id: string) =>
-    onChange({ groupId: null, friendIds: value.friendIds.includes(id) ? value.friendIds.filter((x) => x !== id) : [...value.friendIds, id] });
-  const go = (href: "/friends/add" | "/groups/new") => { b.onClose(); router.push(href); };
-  return (
-    <Sheet testID="with-sheet" title="With you and…" {...b}>
-      {groups.length ? <Text variant="micro" color="textMuted">Group</Text> : null}
-      {groups.length ? (
-        <View style={wrap}>
-          {groups.map((g) => (
-            <Chip key={g.id} testID={`with-group-${g.name}`} label={g.name} selected={value.groupId === g.id}
-              onPress={() => onChange(value.groupId === g.id ? { groupId: null, friendIds: [] } : { groupId: g.id, friendIds: [] })} />
-          ))}
-        </View>
-      ) : null}
-      {friends.length ? <Text variant="micro" color="textMuted">Friends (no group)</Text> : null}
-      {friends.length ? (
-        <View style={wrap}>
-          {friends.map((f) => (
-            <Chip key={f.user.id} testID={`with-friend-${f.user.name}`} label={f.user.name} selected={value.friendIds.includes(f.user.id)} onPress={() => toggleFriend(f.user.id)} />
-          ))}
-        </View>
-      ) : null}
-      {!groups.length && !friends.length ? <Text color="textMuted" style={{ textAlign: "center" }}>Add a friend or create a group to split with someone.</Text> : null}
-      <View style={{ flexDirection: "row", gap: 8 }}>
-        <View style={{ flex: 1 }}><Button testID="with-add-friend" label="Add a friend" variant="secondary" size="sm" onPress={() => go("/friends/add")} /></View>
-        <View style={{ flex: 1 }}><Button testID="with-new-group" label="Create group" variant="secondary" size="sm" onPress={() => go("/groups/new")} /></View>
-      </View>
     </Sheet>
   );
 }

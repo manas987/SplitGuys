@@ -43,6 +43,9 @@ test("effectText", () => {
   // Payments: they paid me lowers what I'm owed (-), I paid them raises it (+).
   expect(e(usd("-220300"), "payment_created")).toEqual({ text: "you received $2,203.00", tone: "settled" });
   expect(e(usd("30000"), "payment_created")).toEqual({ text: "you paid $300.00", tone: "settled" });
+  // Edits show how much they moved me.
+  expect(e(usd("-300"), "expense_updated")).toEqual({ text: "you owe $3.00 more", tone: "owe" });
+  expect(e(usd("300"), "expense_updated")).toEqual({ text: "you get back $3.00 more", tone: "owed" });
   // Comments carry no money.
   expect(e(usd("600000"), "comment_created")).toBeNull();
 });

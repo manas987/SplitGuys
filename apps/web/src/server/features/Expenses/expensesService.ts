@@ -3,7 +3,7 @@ import type { ExpenseInput, ExpenseListQuery } from "@repo/validator";
 import type { Expense, Page } from "@repo/validator/responses";
 import type { z } from "zod";
 import { type Db, withTx } from "../../db/client";
-import { badRequest, notFound } from "../../http/errors";
+import { badRequest, notEligible, notFound } from "../../http/errors";
 import { decodeCursor, toPage } from "../../http/pagination";
 import { areFriends, requireMember, visibleTo } from "../shared/access";
 import { alreadyCreated } from "../shared/idempotent";
@@ -24,6 +24,8 @@ const involved = (i: Input) => [
 
 /** Inside the write tx: validate eligibility, then compute shares with core (SplitError → 422 via route()). */
 async function prepare(c: Db, me: string, i: Input): Promise<ExpenseData> {
+  // Non-group with only me would show up nowhere (no friend, no group), so it's refused.
+  if (!i.groupId && involved(i).length < 2) throw notEligible("Pick a group or a friend to split with");
   await checkEligibility(c, me, i.groupId, involved(i));
   const shares = computeShares({ amountMinor: i.amountMinor, payers: i.payers, split: i.split });
   const { payers, split, ...rest } = i;
@@ -57,13 +59,34 @@ export async function updateExpense(db: Db, me: string, id: string, i: Input): P
       notes.push(`Amount changed from ${formatMoney(old.amountMinor, old.currencyCode)} to ${formatMoney(d.amountMinor, d.currencyCode)}`);
     if (old.description !== d.description) notes.push(`Description changed from "${old.description}" to "${d.description}"`);
     if (old.date !== d.date) notes.push(`Date changed from ${old.date} to ${d.date}`);
-    const before = await c.query<{ user_id: string }>("SELECT user_id FROM expense_shares WHERE expense_id = $1", [id]);
+    const before = await c.query<{ user_id: string; paid_minor: string; owed_minor: string }>(
+      "SELECT user_id, paid_minor, owed_minor FROM expense_shares WHERE expense_id = $1", [id]);
+    notes.push(...(await shareNotes(c, before.rows, d, old.currencyCode)));
     await writeExpense(c, me, d, id);
     for (const content of notes)
       await c.query("INSERT INTO comments (expense_id, kind, content) VALUES ($1, 'system', $2)", [id, content]);
-    await logExpenseActivity(c, me, "expense_updated", id, before.rows.map((r) => r.user_id));
+    const prevNetByUser = Object.fromEntries(before.rows.map((r) => [r.user_id, String(BigInt(r.paid_minor) - BigInt(r.owed_minor))]));
+    await logExpenseActivity(c, me, "expense_updated", id, before.rows.map((r) => r.user_id),
+      old.currencyCode === d.currencyCode ? { prevNetByUser } : {}); // a delta across currencies means nothing
   });
   return getExpense(db, me, id);
+}
+
+/** Who paid / who owes changes, per person, so an edit that only moves money between people is never silent. */
+async function shareNotes(c: Db, before: { user_id: string; paid_minor: string; owed_minor: string }[], d: ExpenseData, oldCur: string): Promise<string[]> {
+  const was = new Map(before.map((r) => [r.user_id, { paid: BigInt(r.paid_minor), owed: BigInt(r.owed_minor) }]));
+  const now = new Map(d.shares.map((s) => [s.userId, { paid: s.paidMinor, owed: s.owedMinor }]));
+  const ids = [...new Set([...was.keys(), ...now.keys()])];
+  const { rows } = await c.query<{ id: string; name: string }>("SELECT id, name FROM users WHERE id = ANY($1::uuid[])", [ids]);
+  const name = new Map(rows.map((r) => [r.id, r.name]));
+  const line = (label: string, k: "paid" | "owed") => {
+    const parts = ids
+      .filter((id) => (was.get(id)?.[k] ?? 0n) !== (now.get(id)?.[k] ?? 0n))
+      .sort((x, y) => (name.get(x) ?? "").localeCompare(name.get(y) ?? ""))
+      .map((id) => `${name.get(id) ?? "Someone"} ${formatMoney(was.get(id)?.[k] ?? 0n, oldCur)} → ${formatMoney(now.get(id)?.[k] ?? 0n, d.currencyCode)}`);
+    return parts.length ? [`${label}: ${parts.join(", ")}`] : [];
+  };
+  return [...line("Paid by changed", "paid"), ...line("Shares changed", "owed")];
 }
 
 /** Page of expenses (deleted included), newest date first, then newest created for a group I'm in, a friend, or everything visible to me. */
