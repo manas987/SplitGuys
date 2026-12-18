@@ -3,7 +3,7 @@
 import { useLogout, useMe, usePendingWrites, useUpdateMe } from "@repo/api-client/react";
 import { CURRENCIES } from "@repo/core";
 import { useRouter } from "next/navigation";
-import { ChartColumn, Coins, ExternalLink, FileUp, LogOut, Palette, Trash2 } from "lucide-react";
+import { ChartColumn, Coins, ExternalLink, FileUp, List, LogOut, Palette, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Avatar } from "../components/Avatar";
@@ -105,6 +105,10 @@ export function AccountView() {
           <Link href="/spending" data-testid="account-spending" className={`${row} hover:bg-bg-subtle`}>
             <ChartColumn className="size-5 text-muted" strokeWidth={1.75} />
             <span className="flex-1">My spending</span>
+          </Link>
+          <Link href="/expenses" data-testid="account-expenses" className={`${row} hover:bg-bg-subtle md:hidden`}>
+            <List className="size-5 text-muted" strokeWidth={1.75} />
+            <span className="flex-1">All expenses</span>
           </Link>
           <Link href="/import" data-testid="account-import" className={`${row} hover:bg-bg-subtle`}>
             <FileUp className="size-5 text-muted" strokeWidth={1.75} />

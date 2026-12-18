@@ -11,7 +11,7 @@ export function FriendsScreen() {
   const c = useColors();
   const q = useFriends();
   const [search, setSearch] = useState("");
-  const list = (q.data ?? []).filter((f) => `${f.user.name} ${userMeta(f.user)}`.toLowerCase().includes(search.trim().toLowerCase()));
+  const list = (q.data ?? []).filter((f) => f.user.name.toLowerCase().includes(search.trim().toLowerCase()));
   const add = () => router.push("/friends/add");
   return (
     <Screen testID="friends-screen" refresh={{ refreshing: q.isRefetching, onRefresh: () => void q.refetch() }}>

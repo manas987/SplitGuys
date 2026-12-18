@@ -1,0 +1,76 @@
+// B-11/B-12/B-33: a balance check (remove friend, delete group, remove member) racing an expense write
+// must wait for it and then see it. Writes hold a shared per-user advisory lock; checks take it exclusively.
+import { expect, test } from "bun:test";
+import type { PoolClient } from "pg";
+import { pool } from "../../db/client";
+import { makeExpense, makeFriends, makeGroup, makeUser } from "../../test/fixtures";
+import { api, expenseBody, world } from "../authzKit";
+
+/** Holds back writes to `expenses` (reads pass) until the returned client commits. */
+async function blockExpenseWrites(): Promise<PoolClient> {
+  const blocker = await pool().connect();
+  await blocker.query("BEGIN; LOCK TABLE expenses IN SHARE MODE");
+  return blocker;
+}
+
+/** Waits until a query starting with `prefix` is stuck on a lock. */
+async function stuck(prefix: string) {
+  for (let i = 0; i < 100; i++) {
+    const { rowCount } = await pool().query(
+      "SELECT 1 FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND query ILIKE $1", [`${prefix}%`]);
+    if (rowCount) return;
+    await Bun.sleep(20);
+  }
+  throw new Error(`never blocked: ${prefix}`);
+}
+
+async function race(write: () => Promise<Response>, writeSql: string, check: () => Promise<Response>) {
+  const blocker = await blockExpenseWrites();
+  const w = write();
+  await stuck(writeSql);
+  const c = check();
+  await Bun.sleep(150); // the check must now be waiting on the writer's lock
+  await blocker.query("COMMIT");
+  blocker.release();
+  return { write: (await w).status, check: (await c).status };
+}
+
+test("remove friend racing a new expense between us → the expense lands, removal 409", async () => {
+  const w = await world();
+  const f = await makeUser();
+  await makeFriends(w.a, f);
+  const r = await race(
+    () => api("POST", "expenses", { auth: w.A, body: expenseBody(null, w.a.id, [w.a.id, f.id]) }),
+    "INSERT INTO expenses",
+    () => api("DELETE", "friends/[userId]", { auth: w.A, params: { userId: f.id } }),
+  );
+  expect(r).toEqual({ write: 201, check: 409 });
+}, 30000);
+
+test("delete group racing a new group expense → the expense lands, delete 409", async () => {
+  const w = await world();
+  const g = await makeGroup(w.a, [w.c]);
+  const r = await race(
+    () => api("POST", "expenses", { auth: w.A, body: expenseBody(g.id, w.a.id, [w.a.id, w.c.id]) }),
+    "INSERT INTO expenses",
+    () => api("DELETE", "groups/[id]", { auth: w.A, params: { id: g.id } }),
+  );
+  expect(r).toEqual({ write: 201, check: 409 });
+}, 30000);
+
+test("remove member racing the delete of the payment that settled them → removal 409", async () => {
+  const w = await world();
+  const g = await makeGroup(w.a, [w.c]);
+  await makeExpense({ by: w.a, participants: [w.a, w.c], amountMinor: 1000n, groupId: g.id });
+  const pay = await api("POST", "payments", {
+    auth: w.C,
+    body: { groupId: g.id, fromUserId: w.c.id, toUserId: w.a.id, amountMinor: "500", currencyCode: "USD", date: "2026-12-02" },
+  });
+  const { id } = (await pay.json()) as { id: string };
+  const r = await race(
+    () => api("DELETE", "expenses/[id]", { auth: w.A, params: { id } }),
+    "UPDATE expenses SET deleted_at",
+    () => api("DELETE", "groups/[id]/members/[userId]", { auth: w.A, params: { id: g.id, userId: w.c.id } }),
+  );
+  expect(r).toEqual({ write: 204, check: 409 });
+}, 30000);

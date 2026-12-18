@@ -1,6 +1,6 @@
 # Me (server)
 
-> The signed-in user's profile, spending rows, and account deletion. Last verified against code: 2026-12-18.
+> The signed-in user's profile, spending rows, and account deletion. Last verified against code: 2026-12-19.
 
 ## Files
 | Path | Role |
@@ -39,9 +39,9 @@
 `Me/meService.test.ts`, `Me/spending.test.ts`, `Me/deleteAccount.test.ts` (anonymisation, activity scrub, rate-limit rows, re-signup, balance blocks, wrong code, CSRF/bearer).
 
 ## Gotchas
-- Memberships in soft-deleted groups are kept and their ledger ignored (`ponytail:` in `deleteAccount.ts`; B-11).
+- Memberships in soft-deleted groups are kept; those groups were settled when deleted (`ponytail:` in `deleteAccount.ts`). The balance check runs with the user locked (`lockUsers`).
 - The code is burned before the balance check, so a blocked deletion needs a new code (B-30).
 - Profile edits don't refresh cached names elsewhere (B-27).
 
 ## Known issues
-B-11, B-27, B-30, T-07 (spending unpaged), U-10.
+B-27, B-30, T-08 (spending unpaged).

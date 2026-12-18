@@ -21,6 +21,9 @@ Names already in WEB's code are kept (`split-mode-*`, `split-value-*`, `split-in
 | `debt-row` | Balances tab | one per suggested debt (simplified or original per toggle); attrs `data-from`, `data-to` (userIds), `data-minor`, `data-currency` |
 | `debt-settle` | inside `debt-row` | opens SettleUpModal prefilled |
 | `settle-modal` `settle-amount` `settle-save` | SettleUpModal | `settle-amount` is an input prefilled e.g. `500.00` |
+| `settle-rest` `settle-amount-error` | SettleUpModal | "₹X still owed after this" on a partial amount; error when more than owed (save disabled) |
+| `group-deleted-banner` `group-restore-banner` | /groups/[id] | shown only for a deleted group |
+| `comment-delete` | Comments | own comments; opens `confirm-dialog` |
 | `member-email-input` `member-name-input` `member-add-submit` | /groups/[id]/settings | add member by email |
 | `member-row` | settings | one per member, contains email |
 | `group-simplify-toggle` | settings | checkbox or `role="switch"` with `aria-checked`; PATCHes on change (no separate save) |
@@ -30,9 +33,8 @@ Names already in WEB's code are kept (`split-mode-*`, `split-value-*`, `split-in
 | `split-mode-<equal\|exact\|percent\|shares\|adjustment>` | SplitEditor | |
 | `split-value-<userId>` | SplitEditor | exact/adjustment money ("50.00"), percent ("50"), shares ("2") |
 | `split-include-<userId>` | SplitEditor | equal-mode participant toggle |
-| `split-remaining` | SplitEditor | visible when "left to assign"/over ≠ 0 |
+| `split-remaining` | SplitEditor | visible while exact/percent has some left or over |
 | `payer-select` | PayerPicker | Radix select: click it, then `[role=option][data-value=USERID]`; default = me |
-| `payer-multi-toggle` `payer-amount-<userId>` | PayerPicker | multi-payer mode |
 | `expense-row-<description>` | any expense list | attr `data-deleted="true"` when soft-deleted; click opens drawer |
 | `expense-drawer` | `?expense=<id>` | |
 | `expense-edit` `expense-delete` `expense-restore` | drawer | delete is immediate (no confirm); restore shown when deleted |

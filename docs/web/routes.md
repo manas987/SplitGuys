@@ -1,6 +1,6 @@
 # Web routes
 
-> Every page route → its view → the main components and data hooks it uses. Last verified against code: 2026-12-18.
+> Every page route → its view → the main components and data hooks it uses. Last verified against code: 2026-12-19.
 
 ## Files
 | Path | Role |
@@ -46,9 +46,9 @@ Overlays (`?add`, `?edit`, `?expense`, `?settle`) can open on any app route: see
 `apps/web/src/proxy.test.ts` (redirect rules); view tests `views/DeleteAccount.test.tsx`, `DownloadView.test.tsx`, `LandingView.test.tsx`, `PrivacyView.test.tsx`, `importPrompt.test.ts`. E2E per journey in `apps/web/e2e/` (auth, balances, delete-account, download, expense-lifecycle, groups, import, landing, pwa-privacy, sidebar, splits, stale-session, theme).
 
 ## Gotchas
-- `/expenses` and `/friends` aren't reachable from the phone bottom nav (U-01).
-- A deleted group still shows Add expense / Settle up (U-07).
+- Phones: bottom nav is Home · Friends · ＋ · Groups · Activity; Account is the avatar at the top of the Dashboard; All expenses is linked from Account.
+- A deleted group hides Add expense / Settle up / invite and shows a "This group was deleted" banner with Restore.
 - Activity filter with no match hides the infinite sentinel (B-18).
 
 ## Known issues
-B-18, U-01, U-07, U-08, U-15, F-05, F-07, T-03, T-07 (privacy placeholder).
+B-18, U-08, U-15, F-05, F-07, T-03.

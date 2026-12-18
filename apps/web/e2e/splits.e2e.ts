@@ -60,24 +60,6 @@ test("split editor blocks save while the split doesn't add up", async ({ page })
   await expect(page.getByTestId("expense-save")).toBeDisabled();
 });
 
-test("multi-payer expense: A paid 200, M1 paid 100, equal 3 ways", async ({ page }) => {
-  const g = await makeGroup(page, 2);
-  const [m1, m2] = [g.members[0]!.id, g.members[1]!.id];
-  const description = uniq("multi-payer");
-
-  await openAdd(page, g.id, description, "300.00");
-  await page.getByTestId("payer-multi-toggle").click();
-  await page.getByTestId(`payer-amount-${g.me.id}`).fill("200.00");
-  await page.getByTestId(`payer-amount-${m1}`).fill("100.00");
-  await page.getByTestId(`payer-amount-${m2}`).fill("0");
-  await save(page, description);
-
-  await openBalances(page, g.id);
-  await expectBalance(page, g.me.id, "INR", "10000");
-  await expectBalance(page, m1, "INR", "0");
-  await expectBalance(page, m2, "INR", "-10000");
-});
-
 test("single payer other than me", async ({ page }) => {
   const g = await makeGroup(page, 1);
   const m1 = g.members[0]!.id;

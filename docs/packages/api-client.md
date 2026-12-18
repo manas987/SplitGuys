@@ -1,6 +1,6 @@
 # @repo/api-client
 
-> Platform-neutral fetch client for the REST API plus the React Query layer (queries, mutations, offline queue, pending rows, live sync) shared by web and mobile. Last verified against code: 2026-12-18.
+> Platform-neutral fetch client for the REST API plus the React Query layer (queries, mutations, offline queue, pending rows, live sync) shared by web and mobile. Last verified against code: 2026-12-19.
 
 ## Files
 | Path | Role |
@@ -88,4 +88,4 @@ Offline queue and live sync: see [../architecture/offline-and-sync.md](../archit
 - `useInvitePreview` key is not under any invalidated prefix (B-27).
 
 ## Known issues
-B-23, B-24, B-25, B-26, B-27, B-28, T-05, T-06.
+B-23, B-26, B-27, B-28, T-05, T-06.

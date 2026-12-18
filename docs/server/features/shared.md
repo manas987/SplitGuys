@@ -30,7 +30,10 @@
 - `money(m)`, `debt(d)` → wire shapes with string amounts.
 
 ### users.ts
-- `USER_COLS` (incl. `defaultCurrency`), `PUBLIC_COLS = "id, name, email, status"`.
+- `USER_COLS` (incl. `defaultCurrency`), `PUBLIC_COLS = "id, name, status"` (other people's emails are never returned; only `/me` has yours).
+- `lockUsers(c, ids, exclusive)`: per-user advisory locks, sorted. Balance-moving writes take them shared (after their membership locks); balance checks (remove member, delete group, remove friend, delete account) take them exclusive, so a check always sees in-flight writes.
+- `canSeeUser(db, me, other)`: friends, or sharing a live group or a live expense (friend page, `?friendId=`, add friend by id).
+- `createOnce(...)`: idempotent create by client id; a losing concurrent send (23505) returns the existing row.
 - `publicUsers(db, ids)` → sorted by name, id.
 - `findOrInvite(db, email, name?, invited?)` → existing user; `deleted` → 422; unknown + no name → 400; unknown + name → new `invited` user, pushed to `invited` for mailing after commit.
 
@@ -43,9 +46,7 @@
 `shared/sync.test.ts`; the helpers are covered through every feature's tests and `server/security/authz*.test.ts`.
 
 ## Gotchas
-- `alreadyCreated` is check-then-insert: concurrent same-id creates can 500 (`ponytail:`, B-21).
-- `PUBLIC_COLS` exposes email to co-members (U-20).
 - Friend-id SQL is repeated in `friendsService.ts`, `importService.ts` and `friendsAmong` (C-06).
 
 ## Known issues
-B-11, B-21, B-32, C-06, U-20.
+B-32, C-06.

@@ -27,14 +27,17 @@ export type SwFile = {
 
 const HEADER = ["date", "description", "category", "cost", "currency"];
 
-/** RFC 4180: quoted fields, "" escapes, commas/newlines inside quotes, CRLF. */
-function csvRows(text: string): string[][] {
-  const out: string[][] = [];
+/** RFC 4180: quoted fields, "" escapes, commas/newlines inside quotes, CRLF. Each row keeps the file line it starts on. */
+function csvRows(text: string): { cells: string[]; line: number }[] {
+  const out: { cells: string[]; line: number }[] = [];
   let row: string[] = [];
   let f = "";
   let q = false;
+  let line = 1;
+  let start = 1;
   for (let i = 0; i < text.length; i++) {
     const ch = text[i]!;
+    const nl = ch === "\n" || (ch === "\r" && text[i + 1] !== "\n");
     if (q) {
       if (ch === '"' && text[i + 1] === '"') (f += '"'), i++;
       else if (ch === '"') q = false;
@@ -43,19 +46,27 @@ function csvRows(text: string): string[][] {
     else if (ch === ",") row.push(f), (f = "");
     else if (ch === "\n" || ch === "\r") {
       if (ch === "\r" && text[i + 1] === "\n") i++;
-      row.push(f), out.push(row), (row = []), (f = "");
+      row.push(f), out.push({ cells: row, line: start }), (row = []), (f = "");
+      line++;
+      start = line;
+      continue;
     } else f += ch;
+    if (nl) line++; // a newline inside a quoted cell
   }
-  if (f || row.length) row.push(f), out.push(row);
+  if (f || row.length) row.push(f), out.push({ cells: row, line: start });
   return out;
 }
+
+/** Real calendar date in YYYY-MM-DD (2024-02-30 is not). */
+const isDate = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d) && new Date(`${d}T00:00:00Z`).toISOString().startsWith(d);
 
 /** "-81.50" → -8150n for the currency's decimals; null if not a plain decimal. */
 function signedMinor(s: string, code: string): Minor | null {
   const m = /^(-)?(\d+)(?:\.(\d+))?$/.exec(s.trim());
   const { decimals } = getCurrency(code);
-  if (!m || (m[3] ?? "").length > decimals) return null;
-  const v = BigInt(m[2]! + (m[3] ?? "").padEnd(decimals, "0"));
+  const frac = (m?.[3] ?? "").replace(/0+$/, ""); // "1000.00" is fine for JPY; "10.50" isn't
+  if (!m || frac.length > decimals) return null;
+  const v = BigInt(m[2]! + frac.padEnd(decimals, "0"));
   return m[1] ? -v : v;
 }
 
@@ -70,13 +81,12 @@ export function swCategory(name: string): string {
 
 export function parseSplitwiseCsv(text: string): SwFile {
   const lines = csvRows(text.replace(/^﻿/, ""));
-  const head = lines[0]?.map((h) => h.trim()) ?? [];
+  const head = lines[0]?.cells.map((h) => h.trim()) ?? [];
   if (HEADER.some((h, i) => head[i]?.toLowerCase() !== h) || head.length < 7)
     throw new Error("This doesn't look like a Splitwise export (expected Date, Description, Category, Cost, Currency, then people).");
   const people = head.slice(5);
   const file: SwFile = { people, rows: [], skipped: [], totals: new Map() };
-  lines.slice(1).forEach((cells, i) => {
-    const line = i + 2;
+  lines.slice(1).forEach(({ cells, line }) => {
     if (cells.every((c) => !c.trim())) return;
     const [date = "", description = "", category = "", cost = "", currency = ""] = cells.map((c) => c.trim());
     const code = currency.toUpperCase();
@@ -86,14 +96,14 @@ export function parseSplitwiseCsv(text: string): SwFile {
     const ns = nets as Minor[];
     if (description === "Total balance") return void file.totals.set(code, ns);
     const costMinor = signedMinor(cost, code);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || costMinor === null || costMinor <= 0n)
+    if (!isDate(date) || costMinor === null || costMinor <= 0n)
       return void file.skipped.push({ line, reason: "Missing date or cost" });
     if (ns.every((n) => n === 0n)) return void file.skipped.push({ line, reason: "Nobody owes anything" });
     if (ns.reduce((s, n) => s + n, 0n) !== 0n) return void file.skipped.push({ line, reason: "Amounts don't add up" });
     const payment = category.toLowerCase() === "payment";
     file.rows.push({
       line, date, costMinor, nets: ns, currencyCode: code, payment,
-      description: (description || "Expense").slice(0, 140),
+      description: Array.from(description || "Expense").slice(0, 140).join(""), // never split an emoji
       category: payment ? "general" : swCategory(category),
     });
   });

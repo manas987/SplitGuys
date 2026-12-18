@@ -1,6 +1,6 @@
 # Dev setup and testing
 
-> Local setup, scripts, the turbo pipeline, every test suite, and env var names. Last verified against code: 2026-12-18.
+> Local setup, scripts, the turbo pipeline, every test suite, and env var names. Last verified against code: 2026-12-19.
 
 ## Files
 | Path | Role |
@@ -24,20 +24,20 @@
 ## Scripts
 | Where | Script | Does |
 |---|---|---|
-| root | `dev`, `build`, `lint`, `check-types` | `turbo run <task>` |
+| root | `dev`, `build`, `check-types` | `turbo run <task>`; `lint` = `oxlint` over the whole repo (`.oxlintrc.json`) |
 | root | `test` | `check-file-size.ts` then `turbo run test` |
 | root | `check-size` | `bun scripts/check-file-size.ts` |
 | root | `db:up` / `db:down` | `docker compose up -d --wait` / `down` (reset volume: `bun run db:down -- -v`) |
 | root | `db:migrate`, `db:seed`, `e2e` | forward to `apps/web` |
 | root | `android`, `e2e:android` | forward to `apps/mobile` |
 | root | `format` | prettier on `**/*.{ts,tsx,md}` |
-| `apps/web` | `dev`, `build`, `start`, `vercel-build` (migrate then build), `test` (`bun test src`), `check-types` (`tsc --noEmit`), `db:migrate`, `db:seed`, `e2e` (`playwright test`) | no `lint` script |
-| `apps/mobile` | `dev`, `android` (`expo run:android --port 8190`), `check-types`, `lint` (`expo lint`), `test` (`bun test src e2e`), `e2e:android`, `doctor` | |
+| `apps/web` | `dev`, `build`, `start`, `vercel-build` (migrate then build), `test` (`bun test src`), `check-types` (`tsc --noEmit`), `db:migrate`, `db:seed`, `e2e` (`playwright test`) | lint runs from the root |
+| `apps/mobile` | `dev`, `android` (`expo run:android --port 8190`), `check-types`, `test` (`bun test src e2e`), `e2e:android`, `doctor` | |
 | `packages/*` | `check-types`, `test` (`bun test src`) | |
 
 ## Turbo pipeline (`turbo.json`)
 - `build`: depends on `^build`; inputs include `.env*`; outputs `.next/**` (minus cache/dev).
-- `lint`, `check-types`: depend on the same task in dependencies.
+- `check-types`: depends on the same task in dependencies.
 - `test`: depends on `^check-types`, never cached.
 - `dev`: not cached, persistent. `envMode: "loose"`.
 
@@ -65,10 +65,10 @@ Mobile build-time: `EXPO_PUBLIC_API_URL`, `SPLITWISE_LOCAL_BUILD` (see `apps/mob
 - Never run `db:seed` or migrations against production from a laptop; deploys migrate themselves ([deploy-vercel.md](deploy-vercel.md)).
 
 ## Gotchas
-- Lint: `apps/mobile` `expo lint` fails because typescript-eslint doesn't support TS 7; `apps/web` has no lint script (T-02).
-- No CI (T-01): run `check-size`, `check-types` and `test` yourself before pushing.
+- Lint: `bun run lint` (oxlint, correctness + react + react-hooks). React-Compiler advisories (`purity`, `refs`, `set-state-in-effect`, `static-components`) are warnings; comma expressions are house style, so `no-unused-expressions` is off; `_`-prefixed names are allowed unused. Mobile keeps the per-icon `lucide-react-native` import rule.
+- CI: `.github/workflows/ci.yml` runs lint, check-size, check-types and `bun run test` on pushes to main and PRs (Postgres service on 5435, `.env.example` copied to `.env`). Still run them locally before pushing.
 - Some unit tests are timing-sensitive (T-05).
 - `@types/bun` is `latest` (T-06).
 
 ## Known issues
-T-01, T-02, T-03, T-04, T-05, T-06.
+T-02, T-03, T-04, T-05, T-06.

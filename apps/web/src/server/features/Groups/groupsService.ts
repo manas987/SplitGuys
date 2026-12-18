@@ -1,7 +1,9 @@
 import type { Group, GroupDetail } from "@repo/validator/responses";
 import { type Db, withTx } from "../../db/client";
-import { notEligible } from "../../http/errors";
-import { GROUP_COLS, type GroupRow, friendsAmong, memberIds, requireMember } from "../shared/access";
+import { netByCurrency } from "@repo/core";
+import { conflict, notEligible, notFound } from "../../http/errors";
+import { GROUP_COLS, type GroupRow, friendsAmong, lockUsers, memberIds, requireMember } from "../shared/access";
+import { loadLedger } from "../shared/ledger";
 import { logActivity } from "../shared/activity";
 import { detailOf, groupDetail, summary } from "./groupView";
 
@@ -52,7 +54,7 @@ export async function updateGroup(
   patch: { name?: string; type?: GroupType; simplifyDebts?: boolean; defaultCurrency?: string },
 ): Promise<GroupDetail> {
   await withTx(async (c) => {
-    await requireMember(c, groupId, me, true);
+    if ((await requireMember(c, groupId, me, true)).deletedAt) throw notFound();
     await c.query(
       `UPDATE groups SET name = coalesce($2, name), type = coalesce($3, type),
          simplify_debts = coalesce($4, simplify_debts), default_currency = coalesce($5, default_currency), updated_at = now()
@@ -67,8 +69,13 @@ export async function updateGroup(
 async function setDeleted(db: Db, me: string, groupId: string, deleted: boolean): Promise<void> {
   await withTx(async (c) => {
     const g = await requireMember(c, groupId, me, true);
-    if (deleted)
+    if (deleted) {
+      // A deleted group's expenses leave every balance, so only a fully settled group may go.
+      await lockUsers(c, await memberIds(c, groupId), true);
+      if (netByCurrency(await loadLedger(c, { groupId })).size)
+        throw conflict("BALANCE_NOT_ZERO", "Everyone must be settled up before deleting this group");
       await c.query("UPDATE groups SET deleted_at = now(), deleted_by = $2 WHERE id = $1 AND deleted_at IS NULL", [groupId, me]);
+    }
     else await c.query("UPDATE groups SET deleted_at = NULL, deleted_by = NULL WHERE id = $1", [groupId]);
     await logActivity(c, {
       actorId: me,

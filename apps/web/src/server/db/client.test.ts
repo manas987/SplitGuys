@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { poolConfig, retryDead } from "./client";
+import { isReadOnly, poolConfig, retryDead } from "./client";
 
 test("local URL: no ssl; small pool from PG_POOL_MAX; short idle timeout", () => {
   const c = poolConfig("postgres://u:p@localhost:5435/db", 3);
@@ -22,4 +22,14 @@ test("retryDead: a dead pooled connection (frozen serverless instance) is retrie
   const bad = async () => { m++; throw Object.assign(new Error("syntax error"), { code: "42601" }); };
   expect(retryDead(bad)).rejects.toThrow("syntax error");
   expect(m).toBe(1);
+});
+
+test("isReadOnly: only plain reads are safe to re-send after a dead connection (a write may have landed)", () => {
+  expect(isReadOnly("SELECT 1")).toBe(true);
+  expect(isReadOnly({ text: "  select * from users" })).toBe(true);
+  expect(isReadOnly("WITH x AS (SELECT 1) SELECT * FROM x")).toBe(true);
+  expect(isReadOnly("WITH x AS (DELETE FROM t RETURNING *) SELECT * FROM x")).toBe(false);
+  expect(isReadOnly("INSERT INTO t VALUES (1)")).toBe(false);
+  expect(isReadOnly("UPDATE t SET a = 1")).toBe(false);
+  expect(isReadOnly("SELECT pg_advisory_xact_lock(1); DELETE FROM t")).toBe(false);
 });

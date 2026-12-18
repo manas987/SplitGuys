@@ -2,7 +2,7 @@
 // ?settle=1&groupId|friendId[&from&to&currency&amount] → record a payment.
 import { onlineManager } from "@tanstack/react-query";
 import { useBalances, useCreatePayment, useMe } from "@repo/api-client/react";
-import { friendSettleDebts, parseMoney, toDecimalString } from "@repo/core";
+import { formatMoney, friendSettleDebts, sanitizeAmountInput, settleAmount, toDecimalString } from "@repo/core";
 import type { PublicUser } from "@repo/validator/responses";
 import { ArrowRight, Calendar, Check } from "lucide-react";
 import { useState } from "react";
@@ -46,7 +46,7 @@ export function SettleUpModal({ onClose, groupId, friendId, preset }: Props) {
   group.data?.members.forEach((u) => users.set(u.id, u));
   if (friend.data) users.set(friend.data.user.id, friend.data.user);
   balances.data?.friends.forEach((f) => users.set(f.user.id, f.user));
-  if (me) users.set(me.id, { id: me.id, name: me.name, email: me.email, status: me.status });
+  if (me) users.set(me.id, { id: me.id, name: me.name, status: me.status });
 
   let options: Option[] = [];
   const loading = !me || (groupId && !group.data) || (fid && !friend.data) || (!groupId && !fid && !balances.data);
@@ -67,16 +67,12 @@ export function SettleUpModal({ onClose, groupId, friendId, preset }: Props) {
   const value = amount ?? (opt ? toDecimalString(BigInt(opt.amountMinor), opt.currency) : "");
   const name = (id: string) => (id === me?.id ? "You" : (users.get(id)?.name ?? "Someone"));
 
-  let minor: bigint | null = null;
-  try {
-    minor = opt ? parseMoney(value.trim(), opt.currency) : null;
-  } catch {
-    minor = null;
-  }
+  // Partial payments are fine; more than is owed (an advance) is not.
+  const check = opt ? settleAmount(value, BigInt(opt.amountMinor), opt.currency) : null;
 
   function save() {
-    if (!opt || !minor || minor <= 0n) return;
-    pay.fire({ groupId: opt.groupId, fromUserId: opt.from, toUserId: opt.to, amountMinor: String(minor), currencyCode: opt.currency, date });
+    if (!opt || !check?.ok) return;
+    pay.fire({ groupId: opt.groupId, fromUserId: opt.from, toUserId: opt.to, amountMinor: String(check.minor), currencyCode: opt.currency, date });
     toast(onlineManager.isOnline() ? `Payment recorded · ${name(opt.from)} → ${name(opt.to)}` : "Payment saved offline. It syncs when you're back online.");
     onClose();
   }
@@ -129,10 +125,15 @@ export function SettleUpModal({ onClose, groupId, friendId, preset }: Props) {
             <div className="mt-1 flex justify-center">
               <span className="inline-flex items-center gap-3">
                 <span className="rounded-full border border-border px-3 py-1 text-[13px] font-semibold">{opt.currency}</span>
-                <input data-testid="settle-amount" inputMode="decimal" aria-label="Amount" value={value} onChange={(e) => setAmount(e.target.value)}
+                <input data-testid="settle-amount" inputMode="decimal" aria-label="Amount" value={value} onChange={(e) => setAmount(sanitizeAmountInput(e.target.value, value))}
                   style={{ width: `${Math.max(value.length, 4) + 0.5}ch` }} className="min-w-0 max-w-[60vw] bg-transparent font-display text-[40px] leading-[44px] tabular-nums outline-none" />
               </span>
             </div>
+            {check && !check.ok && value.trim() ? (
+              <p role="alert" data-testid="settle-amount-error" className="mt-2 text-center text-[13px] text-danger">{check.error}</p>
+            ) : check?.ok && check.rest > 0n ? (
+              <p data-testid="settle-rest" className="mt-2 text-center text-[13px] text-muted">{formatMoney(check.rest, opt.currency)} still owed after this</p>
+            ) : null}
             <div className="mt-4 flex justify-center">
               <DatePicker aria-label="Date" data-testid="settle-date" value={date} onChange={setDate}
                 className="inline-flex items-center gap-2 rounded-full border border-border px-3.5 py-1.5 text-[13px] font-semibold transition hover:border-border-strong hover:bg-bg-subtle">
@@ -142,7 +143,7 @@ export function SettleUpModal({ onClose, groupId, friendId, preset }: Props) {
           </div>
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={onClose}>Cancel</Button>
-            <Button data-testid="settle-save" arrow disabled={!minor || minor <= 0n} onClick={save}>Record payment</Button>
+            <Button data-testid="settle-save" arrow disabled={!check?.ok} onClick={save}>Record payment</Button>
           </div>
         </div>
       )}

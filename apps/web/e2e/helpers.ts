@@ -38,7 +38,7 @@ export async function mailsTo(to: string): Promise<Mail[]> {
 export const authFile = (user: SeedUser) =>
   fileURLToPath(new URL(`../.data/e2e-auth/${user}.json`, import.meta.url));
 
-type Member = { id: string; name: string; email: string };
+type Member = { id: string; name: string };
 type GroupDetail = { id: string; name: string; members: Member[] };
 type Expense = { id: string; description: string };
 
@@ -64,7 +64,7 @@ export async function makeGroup(page: Page, n: number, opts: { simplify?: boolea
   for (let i = 1; i <= n; i++) {
     const email = `${uniq(`m${i}`).replace(/\s/g, "-")}@e2e.test`;
     group = await api<GroupDetail>(page, "POST", `/groups/${group.id}/members`, { email, name: `Member ${i}` });
-    members.push(group.members.find((m) => m.email === email)!);
+    members.push(group.members.find((m) => m.name === `Member ${i}`)!); // emails aren't returned (U-20)
   }
   if (opts.simplify !== undefined) await api(page, "PATCH", `/groups/${group.id}`, { simplifyDebts: opts.simplify });
   return { id: group.id, name: group.name, me, members };
@@ -89,7 +89,8 @@ export async function findGroup(page: Page, name: string) {
   return api<GroupDetail>(page, "GET", `/groups/${g.id}`);
 }
 
-export const memberId = (g: GroupDetail, email: string) => g.members.find((m) => m.email === email)!.id;
+/** Member id by (case-insensitive) name; other people's emails aren't returned. */
+export const memberId = (g: GroupDetail, name: string) => g.members.find((m) => m.name.toLowerCase() === name.toLowerCase())!.id;
 
 export async function openBalances(page: Page, groupId: string) {
   await page.goto(`/groups/${groupId}`);

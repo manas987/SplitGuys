@@ -1,6 +1,6 @@
 # Server (REST API)
 
-> The API lives inside the Next.js app: `apps/web/src/app/api/**/route.ts` wires routes to `apps/web/src/server`. Last verified against code: 2026-12-18.
+> The API lives inside the Next.js app: `apps/web/src/app/api/**/route.ts` wires routes to `apps/web/src/server`. Last verified against code: 2026-12-19.
 
 ## Files
 | Path | Role |
@@ -27,7 +27,7 @@
 2. **`route()`** (`http/route.ts:83`): new `requestId` → CSRF origin check on non-GET/HEAD (403 `CSRF_REJECTED`) → per-client rate limit → `resolveUser` (401 `UNAUTHENTICATED`, clearing a dead cookie) → per-user rate limit → every path param must be a uuid (404) → JSON body (needs `application/json`, else 415; malformed → 400) → query from search params → handler. Handler returns data (200 JSON), a `Response`, or `undefined` (204).
 3. **Handlers** (`features/X/handlers.ts`): unpack `ctx`, call the service with `pool()`, wrap creates in `json(..., {status: 201})`.
 4. **Services** (`features/X/*Service.ts`): take `db: Db` (pool or tx client) first, then `me`. Writes run in `withTx`; access checks run inside the tx with locks. They throw `HttpError`s or core `SplitError`s.
-5. **DB**: `pg` pool cached on `globalThis`, small per instance (`PG_POOL_MAX`, default 5), TLS for non-local hosts. `pool().query` retries once on a dead pooled connection. `withTx` = BEGIN/COMMIT/ROLLBACK; deferred trigger errors reject at COMMIT.
+5. **DB**: `pg` pool cached on `globalThis`, small per instance (`PG_POOL_MAX`, default 5), TLS for non-local hosts. `pool().query` retries a read-only query (`isReadOnly`: SELECT / WITH…SELECT, no writes) once on a dead pooled connection; writes are never re-sent. `withTx` = BEGIN/COMMIT/ROLLBACK; deferred trigger errors reject at COMMIT.
 6. **Errors** (`errorResponse`): `ZodError` → 400 `VALIDATION_ERROR` with `z.flattenError` details; `SplitError` → 422 `SPLIT_INVALID` `{reason}`; `HttpError` → its status/code/headers; anything else → logged with requestId, 500 `INTERNAL` `{requestId}` (never leaks).
 
 ### Error codes
@@ -71,9 +71,8 @@ Keyset: services fetch `limit + 1` rows; `toPage` returns `{items, nextCursor}` 
 Server tests are `bun test src` in `apps/web` and need Postgres (`bun run db:up`, `TEST_DATABASE_URL`). Wrapper tests: `http/route.test.ts`, `errors.test.ts`, `json.test.ts`, `pagination.test.ts`. See [../ops/dev-and-testing.md](../ops/dev-and-testing.md).
 
 ## Gotchas
-- `retryDead` re-runs a whole query, even a write (B-20).
 - `TRUST_PROXY` must be `true` on Vercel or rate limits share one bucket.
 - Next 16 has breaking changes (`apps/web/AGENTS.md`).
 
 ## Known issues
-B-20, B-21, B-31, T-01, T-07.
+B-31, T-08.

@@ -21,7 +21,7 @@ import { ErrorState, ListSkeleton } from "../components/States";
 import { Button } from "../components/ui/button";
 import { Field, FormError, Input, Select } from "../components/ui/field";
 import { Switch } from "../components/ui/switch";
-import { emailLine } from "../components/userLine";
+import { statusLine } from "../components/userLine";
 import { toast, toastUndo } from "../lib/toast";
 
 const msg = (e: unknown) =>
@@ -112,7 +112,7 @@ export function GroupSettingsView() {
                 <Avatar user={m} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold">{m.id === me.id ? `${m.name} (you)` : m.name}</span>
-                  <span className="block truncate text-[13px] text-muted">{emailLine(m)}</span>
+                  <span className="block truncate text-[13px] text-muted">{statusLine(m)}</span>
                 </span>
                 {m.id !== me.id && (
                   <span title={owes(m.id) ? `Settle ${m.name}'s balance first` : undefined}>

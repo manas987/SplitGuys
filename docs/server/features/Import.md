@@ -44,4 +44,4 @@
 - Long files run in one transaction (`ponytail:` note, `maxDuration = 60`).
 
 ## Known issues
-B-17, B-34, T-03, T-05 (`importPrompt.test.ts`).
+B-34, T-03, T-05 (`importPrompt.test.ts`).

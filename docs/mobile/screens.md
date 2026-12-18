@@ -1,6 +1,6 @@
 # Mobile screens
 
-> Every expo-router route in `apps/mobile/src/app` → the screen in `src/features` → what it does. Last verified against code: 2026-12-18.
+> Every expo-router route in `apps/mobile/src/app` → the screen in `src/features` → what it does. Last verified against code: 2026-12-19.
 
 ## Files
 | Path | Role |
@@ -45,8 +45,8 @@ Signed-in screens and modals are listed in `SIGNED_IN` / `MODALS` in `src/app/_l
 Screens have no component tests; pure helpers are tested (see [features.md](features.md)). `e2e/smoke.ts` drives the app over adb.
 
 ## Gotchas
-- `edit.tsx` shows no Screen/close while loading (U-12). People on the expense who aren't friends (or left the group) are kept via `usePeople(w, expense.users)`.
+- `edit.tsx` loads and errors inside a `Screen` with a close header. `GroupSettingsScreen` shows `ErrorState` + retry on error; leave/delete returns with `router.dismissTo("/groups")`. `JoinScreen` says "You're offline" on a network error instead of "link doesn't work". People on the expense who aren't friends (or left the group) are kept via `usePeople(w, expense.users)`.
 - Lists use `ScrollView` + `map` (U-19).
 
 ## Known issues
-U-11, U-12, U-13, U-19, F-01, F-07.
+U-11, U-19, F-01, F-07.

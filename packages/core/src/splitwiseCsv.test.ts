@@ -43,6 +43,26 @@ describe("parseSplitwiseCsv", () => {
     expect(checkTotals(file)).toEqual([]);
   });
 
+  test("B-17: JPY with .00, impossible dates skipped (not fatal), real line numbers, emoji-safe trim", () => {
+    const f = parseSplitwiseCsv(`Date,Description,Category,Cost,Currency,A,B
+2026-01-02,Sushi,General,1000.00,JPY,500.00,-500.00
+2024-02-30,Ghost day,General,10.00,USD,5.00,-5.00
+2026-01-03,"two
+line note",General,10.00,USD,5.00,-5.00
+2026-01-04,Broken,General,10.00,USD,5.00,0.00
+2026-01-05,${"x".repeat(139)}😀😀,General,10.00,USD,5.00,-5.00
+2026-01-06,Yen half,General,10.50,JPY,5.25,-5.25
+`);
+    expect(f.rows[0]).toMatchObject({ description: "Sushi", costMinor: 1000n, nets: [500n, -500n] });
+    expect(f.skipped).toEqual([
+      { line: 3, reason: "Missing date or cost" },
+      { line: 6, reason: "Amounts don't add up" },
+      { line: 8, reason: "Unreadable amount" },
+    ]);
+    expect(f.rows.map((r) => r.line)).toEqual([2, 4, 7]);
+    expect(f.rows[2]!.description).toBe(`${"x".repeat(139)}😀`);
+  });
+
   test("a file that isn't a Splitwise export is rejected", () => {
     expect(() => parseSplitwiseCsv("name,email\nA,a@b.c\n")).toThrow(/Splitwise/);
   });

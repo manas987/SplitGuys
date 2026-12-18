@@ -27,12 +27,13 @@ bun run dev              # web on :3000, Expo on :8190
 bun run test             # check-size + every workspace's tests (web needs TEST_DATABASE_URL)
 bun run check-size
 bun run check-types
+bun run lint             # oxlint
 bun run e2e              # Playwright (needs E2E_DATABASE_URL)
 bun run android          # expo run:android (or: cd apps/mobile && bunx expo run:android)
 ```
 Details: [docs/ops/dev-and-testing.md](docs/ops/dev-and-testing.md). Release: [docs/ops/release-android.md](docs/ops/release-android.md), [docs/ops/deploy-vercel.md](docs/ops/deploy-vercel.md).
 
 ## Notes
-- No CI yet (backlog T-01): run check-size, check-types and tests before pushing.
-- Lint is broken on mobile (TS 7) and absent on web (T-02).
+- CI (`.github/workflows/ci.yml`) runs lint, check-size, check-types and tests; still run them before pushing.
+- Lint: `bun run lint` (oxlint, config in `.oxlintrc.json`).
 - During UI work, rely on hot reload; don't rebuild the APK or run the full suite after every small change.

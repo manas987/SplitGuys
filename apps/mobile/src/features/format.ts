@@ -67,7 +67,6 @@ export const isoDate = (d = new Date()) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 export function payerSummary(payer: string, me: string, nameOf: (id: string) => string): string {
-  if (payer === "multi") return "Paid by multiple people";
   return `Paid by ${payer === me ? "you" : nameOf(payer)}`;
 }
 
@@ -79,7 +78,7 @@ export function errorMessage(e: unknown): string | null {
 }
 
 // Subtitle for a person row. Deleted users carry a placeholder email (deleted+<id>@invalid): never show it.
-export function userMeta(u: { email: string; status: UserStatus }): string {
-  if (u.status === "deleted") return "Account deleted";
-  return u.status === "invited" ? `${u.email} · invited` : u.email;
+/** Line under someone's name. Other people's emails are never shown (U-20). */
+export function userMeta(u: { status: UserStatus }): string {
+  return u.status === "deleted" ? "Account deleted" : u.status === "invited" ? "Invited" : "";
 }

@@ -32,11 +32,12 @@ export type Visible = {
 };
 
 /** The expense if visible to `me` (share or current group member), else 404. */
-export async function requireVisible(db: Db, expenseId: string, me: string): Promise<Visible> {
-  const { rows } = await db.query<Visible>(
+export async function requireVisible(db: Db, expenseId: string, me: string, lock = false): Promise<Visible & { deleted: boolean }> {
+  const { rows } = await db.query<Visible & { deleted: boolean }>(
     `SELECT e.id, e.group_id AS "groupId", e.is_payment AS "isPayment", e.description,
-       e.amount_minor AS "amountMinor", e.currency_code AS "currencyCode", e.date::text AS date
-     FROM expenses e WHERE e.id = $1 AND ${visibleTo(2)}`,
+       e.amount_minor AS "amountMinor", e.currency_code AS "currencyCode", e.date::text AS date,
+       e.deleted_at IS NOT NULL AS deleted
+     FROM expenses e WHERE e.id = $1 AND ${visibleTo(2)} ${lock ? "FOR UPDATE OF e" : ""}`,
     [expenseId, me],
   );
   if (!rows[0]) throw notFound();
@@ -46,9 +47,14 @@ export async function requireVisible(db: Db, expenseId: string, me: string): Pro
 /**
  * The expense if `me` may change it, else 404: group expense → I'm a current member of the
  * (non-deleted) group; non-group → I have a share. Removed members keep read access only.
+ * `lock` (inside a tx): FOR UPDATE on the expense row.
  */
-export async function requireWritable(db: Db, expenseId: string, me: string): Promise<Visible> {
-  const e = await requireVisible(db, expenseId, me);
+export async function requireWritable(
+  db: Db, expenseId: string, me: string, o: { live?: boolean; lock?: boolean } = {},
+): Promise<Visible> {
+  const e = await requireVisible(db, expenseId, me, o.lock);
+  // `live`: edits, comments and receipts need a non-deleted expense (restore it first).
+  if (o.live && e.deleted) throw notFound();
   if (e.groupId && (await requireMember(db, e.groupId, me)).deletedAt) throw notFound();
   return e;
 }

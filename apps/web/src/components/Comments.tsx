@@ -7,17 +7,22 @@ import { relativeTime } from "../lib/format";
 import { cn } from "../lib/cn";
 import { toast } from "../lib/toast";
 import { Avatar } from "./Avatar";
+import { useConfirm } from "./ConfirmDialog";
 
 export function Comments({ expenseId, meId }: { expenseId: string; meId: string }) {
   const { data, isLoading } = useComments(expenseId);
   const create = useCreateComment();
   const remove = useDeleteComment();
   const [text, setText] = useState("");
+  const { ask, dialog } = useConfirm();
+  const del = (id: string) =>
+    ask({ title: "Delete comment?", body: "This can't be undone.", confirmLabel: "Delete",
+      onConfirm: () => remove.mutate(id, { onSuccess: () => toast("Comment deleted"), onError: () => toast("Couldn't delete the comment. Try again.") }) });
 
   const submit = () => {
     const content = text.trim();
     if (!content) return;
-    create.mutate({ expenseId, input: { content } }, { onSuccess: (c) => (setText(""), toast(c ? "Comment posted" : "Comment saved offline")) });
+    create.mutate({ expenseId, input: { content } }, { onSuccess: (c) => (setText(""), toast(c ? "Comment posted" : "Comment saved offline")), onError: () => toast("Couldn't post the comment. Try again.") });
   };
 
   return (
@@ -44,7 +49,7 @@ export function Comments({ expenseId, meId }: { expenseId: string; meId: string 
                 <p className="whitespace-pre-wrap break-words text-[14px] leading-5">{c.content}</p>
               </div>
               {mine && (
-                <button aria-label="Delete comment" onClick={() => remove.mutate(c.id)} className="invisible rounded-full p-1 text-muted hover:text-danger group-hover:visible group-focus-within:visible focus:visible">
+                <button aria-label="Delete comment" data-testid="comment-delete" onClick={() => del(c.id)} className="invisible rounded-full p-1 text-muted hover:text-danger group-hover:visible group-focus-within:visible focus:visible [@media(hover:none)]:visible">
                   <X className="size-3.5" />
                 </button>
               )}
@@ -77,6 +82,7 @@ export function Comments({ expenseId, meId }: { expenseId: string; meId: string 
           </button>
         </div>
       </form>
+      {dialog}
     </section>
   );
 }

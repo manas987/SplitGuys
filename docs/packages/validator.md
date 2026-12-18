@@ -70,4 +70,4 @@ Routes pass a schema to `route({ body, query })` (`apps/web/src/server/http/rout
 - `GroupInvite`'s comment says `POST/PUT`; the route is `POST` + `PATCH`.
 
 ## Known issues
-C-06 (UUID regex duplicated outside the validator), C-08 (`GroupInvite` comment), U-20 (`PublicUser.email`).
+C-06 (UUID regex duplicated outside the validator), C-08 (`GroupInvite` comment).

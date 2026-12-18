@@ -1,6 +1,6 @@
 # Money and splits
 
-> How amounts are parsed, split, summed into balances and debts, and converted for display. Last verified against code: 2026-12-18.
+> How amounts are parsed, split, summed into balances and debts, and converted for display. Last verified against code: 2026-12-19.
 
 ## Files
 | Path | Role |
@@ -71,9 +71,9 @@ Greedy min-cash-flow per currency: repeatedly match the largest creditor with th
 
 ## Gotchas
 - Friend balances are computed per expense then summed, so they can differ from a simplified group's debt list (by design).
-- In a multi-payer expense, who owes which payer is decided by the greedy largest-first match, not proportionally.
+- New expenses have one payer. Old or imported multi-payer rows keep the greedy largest-first match for who owes which payer (nets are exact).
 - The calculator path accepts more than the plain path (see B-28).
-- Web and mobile form code still have their own amount sanitizers and split-form logic (C-01, C-02).
+- The expense form logic is shared in core `expenseForm.ts`; amount typing in core `settle.ts` `sanitizeAmountInput`. Settling is capped at what's owed (`settleAmount`).
 
 ## Known issues
-B-16, B-17, B-28, C-01, C-02, C-07 (`sumIn`, duplicate `expenseDebts`/`simplifyDebts`).
+B-28, C-02, C-07 (`sumIn`, duplicate `expenseDebts`/`simplifyDebts`).

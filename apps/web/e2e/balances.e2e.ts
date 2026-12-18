@@ -3,7 +3,7 @@ import { BASE_URL, addExpenseApi, authFile, expectBalance, findGroup, makeGroup,
 
 test("seeded Goa Trip shows INR and USD balances separately (spec §8 pinned nets)", async ({ page }) => {
   const goa = await findGroup(page, "Goa Trip");
-  const id = (u: string) => memberId(goa, `${u}@example.com`);
+  const id = (u: string) => memberId(goa, u);
 
   await openBalances(page, goa.id);
   await expectBalance(page, id("alice"), "INR", "360000");

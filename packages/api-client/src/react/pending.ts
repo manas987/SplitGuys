@@ -47,7 +47,7 @@ export function pendingExpense(m: Mutation<any, any, any, any>, meId: string, us
   };
 }
 
-type Change = { kind: "add" | "edit"; e: PendingExpense } | { kind: "delete"; id: string; pendingKey: number; failed?: string };
+export type Change = { kind: "add" | "edit"; e: PendingExpense } | { kind: "delete"; id: string; pendingKey: number; failed?: string };
 
 const failure = (m: Mutation<any, any, any, any>) =>
   m.state.status === "error" ? (m.state.error instanceof Error ? m.state.error.message : "Couldn't save") : undefined;
@@ -69,19 +69,28 @@ export function useWithPending(saved: Expense[], only: { groupId?: string; frien
       return e && { kind: m.options.mutationKey?.[0] === "updateExpense" ? "edit" : "add", e };
     },
   }).filter((c): c is Change => !!c);
+  return applyPending(saved, changes, only);
+}
+
+/** Pure core of useWithPending. Edits and deletes also apply to adds still waiting to sync. */
+export function applyPending(saved: Expense[], changes: Change[], only: { groupId?: string; friendId?: string } = {}): (Expense | PendingExpense)[] {
   const byId = new Map(saved.map((e) => [e.id, e]));
   const over = new Map<string, Expense | PendingExpense>();
-  const adds: PendingExpense[] = [];
+  const adds = new Map<string, PendingExpense>();
   for (const c of changes) {
     if (c.kind === "delete") {
-      const old = over.get(c.id) ?? byId.get(c.id);
-      if (old) over.set(c.id, { ...old, deletedAt: old.updatedAt, pendingKey: c.pendingKey, ...(c.failed && { failed: c.failed }) });
+      const into = adds.has(c.id) ? adds : over;
+      const old = into.get(c.id) ?? byId.get(c.id);
+      if (old) into.set(c.id, { ...old, deletedAt: old.updatedAt, pendingKey: c.pendingKey, ...(c.failed && { failed: c.failed }) } as PendingExpense);
     } else if (c.kind === "edit") {
       const old = byId.get(c.e.id);
-      if (old) over.set(c.e.id, { ...c.e, users: old.users, commentsCount: old.commentsCount, receipt: old.receipt, createdBy: old.createdBy, createdAt: old.createdAt });
-    } else if (!byId.has(c.e.id) && (!only.groupId || c.e.groupId === only.groupId) && (!only.friendId || c.e.shares.some((s) => s.userId === only.friendId))) {
-      adds.push(c.e);
+      if (adds.has(c.e.id)) adds.set(c.e.id, c.e);
+      else if (old) over.set(c.e.id, { ...c.e, users: old.users, commentsCount: old.commentsCount, receipt: old.receipt, createdBy: old.createdBy, createdAt: old.createdAt });
+    } else if (!byId.has(c.e.id)) {
+      adds.set(c.e.id, c.e);
     }
   }
-  return [...adds.reverse(), ...saved.map((e) => over.get(e.id) ?? e)].sort((a, b) => b.date.localeCompare(a.date));
+  const mine = [...adds.values()].filter((e) => (!only.groupId || e.groupId === only.groupId) && (!only.friendId || e.shares.some((s) => s.userId === only.friendId)));
+  return [...mine.reverse(), ...saved.map((e) => over.get(e.id) ?? e)].sort((a, b) => b.date.localeCompare(a.date));
 }
+

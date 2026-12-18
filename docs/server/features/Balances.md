@@ -32,4 +32,4 @@
 - Costs one detail query set per group (via `listGroups`); fine for small users.
 
 ## Known issues
-B-10, B-11.
+None open.

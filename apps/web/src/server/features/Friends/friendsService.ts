@@ -3,19 +3,19 @@ import type { Friend, FriendDetail, PublicUser } from "@repo/validator/responses
 import type { Db } from "../../db/client";
 import { withTx } from "../../db/client";
 import { badRequest, conflict, notFound } from "../../http/errors";
-import { areFriends, befriend } from "../shared/access";
+import { areFriends, befriend, canSeeUser, lockUsers } from "../shared/access";
 import { logActivity } from "../shared/activity";
 import { loadLedger, money } from "../shared/ledger";
 import { type Invitee, sendInvites } from "../../mail/invite";
-import { PUBLIC_COLS, findOrInvite } from "../shared/users";
+import { PUBLIC_COLS, findOrInvite, publicUsers } from "../shared/users";
 
-async function friendUsers(db: Db, me: string, only?: string): Promise<PublicUser[]> {
+async function friendUsers(db: Db, me: string): Promise<PublicUser[]> {
   const { rows } = await db.query<PublicUser>(
     `SELECT ${PUBLIC_COLS} FROM users WHERE id IN (
        SELECT CASE WHEN user_low = $1 THEN user_high ELSE user_low END FROM friendships
-       WHERE user_low = $1 OR user_high = $1) AND ($2::uuid IS NULL OR id = $2)
+       WHERE user_low = $1 OR user_high = $1)
      ORDER BY name, id`,
-    [me, only ?? null],
+    [me],
   );
   return rows;
 }
@@ -30,10 +30,10 @@ export async function listFriends(db: Db, me: string): Promise<Friend[]> {
   return users.map((user) => ({ user, balances: (bal.get(user.id) ?? []).map(money) }));
 }
 
-export async function addFriend(db: Db, me: string, input: { email: string; name?: string }): Promise<Friend> {
+export async function addFriend(db: Db, me: string, input: { userId: string } | { email: string; name?: string }): Promise<Friend> {
   const invited: Invitee[] = [];
   const user = await withTx(async (c) => {
-    const u = await findOrInvite(c, input.email, input.name, invited);
+    const u = "userId" in input ? await knownUser(c, me, input.userId) : await findOrInvite(c, input.email, input.name, invited);
     if (u.id === me) throw badRequest("You cannot add yourself as a friend");
     if (!(await befriend(c, me, u.id))) throw conflict("ALREADY_FRIENDS", "Already friends");
     await logActivity(c, { actorId: me, type: "friend_added", payload: { userId: u.id, name: u.name }, visibleTo: [u.id] });
@@ -41,12 +41,20 @@ export async function addFriend(db: Db, me: string, input: { email: string; name
   });
   await sendInvites(db, me, invited, null);
   const bal = await balancesWith(db, me);
-  const { id, name, email, status } = user;
-  return { user: { id, name, email, status }, balances: (bal.get(id) ?? []).map(money) };
+  const { id, name, status } = user;
+  return { user: { id, name, status }, balances: (bal.get(id) ?? []).map(money) };
+}
+
+/** Someone I share a group or expense with (or already a friend), else 404. */
+async function knownUser(db: Db, me: string, id: string): Promise<PublicUser> {
+  const [u] = (await canSeeUser(db, me, id)) ? await publicUsers(db, [id]) : [];
+  if (!u || u.status === "deleted") throw notFound();
+  return u;
 }
 
 export async function getFriend(db: Db, me: string, friendId: string): Promise<FriendDetail> {
-  const [user] = await friendUsers(db, me, friendId);
+  if (!(await canSeeUser(db, me, friendId))) throw notFound();
+  const [user] = await publicUsers(db, [friendId]);
   if (!user) throw notFound();
   const ledger = await loadLedger(db, { userId: me });
   const of = (groupId: string | null) =>
@@ -72,10 +80,11 @@ export async function getFriend(db: Db, me: string, friendId: string): Promise<F
 }
 
 export async function removeFriend(db: Db, me: string, friendId: string): Promise<void> {
-  if (!(await areFriends(db, me, friendId))) throw notFound();
-  if ((await balancesWith(db, me)).get(friendId)?.length)
-    throw conflict("BALANCE_NOT_ZERO", "Settle up before removing this friend");
   await withTx(async (c) => {
+    if (!(await areFriends(c, me, friendId))) throw notFound();
+    await lockUsers(c, [me, friendId], true); // in-flight expenses between us land first, then count
+    if ((await balancesWith(c, me)).get(friendId)?.length)
+      throw conflict("BALANCE_NOT_ZERO", "Settle up before removing this friend");
     const [lo, hi] = me < friendId ? [me, friendId] : [friendId, me];
     await c.query("DELETE FROM friendships WHERE user_low = $1 AND user_high = $2", [lo, hi]);
     await logActivity(c, { actorId: me, type: "friend_removed", payload: { userId: friendId }, visibleTo: [friendId] });

@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import type { Expense } from "@repo/api-client";
-import { buildExpenseInput, formFromExpense, leftover, newForm, parsePercent, preview, type ExpenseForm } from "./splitForm";
+import {
+  buildExpenseInput, type ExpenseForm, type ExpenseLike, formFromExpense, isDirty, leftover, newForm, parsePercent, preview,
+  previewShares, switchSplit,
+} from "./expenseForm";
 
 const A = "a";
 const B = "b";
@@ -39,7 +41,7 @@ describe("buildExpenseInput", () => {
 
   test("no group and nobody else → blocked; a group with only me is fine", () => {
     const solo = { ...newForm({ me: A, people: [A], currencyCode: "USD", groupId: null, date: "2026-12-01" }), description: "Lunch", amount: "5" };
-    expect(buildExpenseInput(solo)).toEqual({ ok: false, error: "Pick a group or a friend to split with" });
+    expect(buildExpenseInput(solo)).toEqual({ ok: false, code: "NO_ONE_ELSE", error: "Pick a group or a friend to split with" });
     expect(buildExpenseInput({ ...solo, groupId: "g1" }).ok).toBe(true);
   });
 
@@ -97,21 +99,24 @@ describe("buildExpenseInput", () => {
     expect(error({ ...f, values: { [A]: "40" } })).toBe("Adjustments are larger than the total");
   });
 
-  test("multiple payers must sum to total; zero payers dropped", () => {
-    const f = base({ payer: "multi", payerAmounts: { [A]: "20", [B]: "10", [C]: "0" } });
-    expect(body(f).payers).toEqual([{ userId: A, amountMinor: "2000" }, { userId: B, amountMinor: "1000" }]);
-    expect(error({ ...f, payerAmounts: { [A]: "20" } })).toBe("Paid amounts must add up to the total");
+  test("one payer covers the total", () => {
+    expect(body(base({ payer: B })).payers).toEqual([{ userId: B, amountMinor: "3000" }]);
+  });
+
+  test("adjustment with nobody included → pick someone", () => {
+    expect(error(base({ splitType: "adjustment", included: [] }))).toBe("Pick at least one person");
   });
 });
 
 describe("leftover", () => {
-  test("exact / multi-payer show money left or over; percent shows % left", () => {
-    expect(leftover(base({ splitType: "exact", values: { [A]: "10" } }), "split")).toEqual({ text: "$20.00 left", done: false });
-    expect(leftover(base({ splitType: "exact", values: { [A]: "40" } }), "split")).toEqual({ text: "$10.00 over", done: false });
-    expect(leftover(base({ splitType: "exact", values: { [A]: "30" } }), "split")).toEqual({ text: "$0.00 left", done: true });
-    expect(leftover(base({ splitType: "percent", values: { [A]: "12.5" } }), "split")).toEqual({ text: "87.5% left", done: false });
-    expect(leftover(base({ payer: "multi", payerAmounts: { [A]: "5" } }), "payers")).toEqual({ text: "$25.00 left", done: false });
-    expect(leftover(base(), "split")).toBeNull();
+  test("exact shows money left or over; percent shows % left; other modes null", () => {
+    expect(leftover(base({ splitType: "exact", values: { [A]: "10" } }))).toEqual({ text: "$20.00 left", done: false });
+    expect(leftover(base({ splitType: "exact", values: { [A]: "40" } }))).toEqual({ text: "$10.00 over", done: false });
+    expect(leftover(base({ splitType: "exact", values: { [A]: "30" } }))).toEqual({ text: "$0.00 left", done: true });
+    expect(leftover(base({ splitType: "percent", values: { [A]: "12.5" } }))).toEqual({ text: "87.5% left", done: false });
+    expect(leftover(base({ splitType: "percent", values: { [A]: "66.67" } }))).toEqual({ text: "33.33% left", done: false });
+    expect(leftover(base({ splitType: "percent", values: { [A]: "x" } }))).toBeNull();
+    expect(leftover(base())).toBeNull();
   });
 });
 
@@ -121,12 +126,13 @@ test("parsePercent", () => {
   expect(parsePercent("33.333")).toBeNull();
   expect(parsePercent("101")).toBeNull();
   expect(parsePercent("")).toBe(0);
+  expect(parsePercent("33.")).toBe(3300); // mid-typing
 });
 
 describe("formFromExpense (edit)", () => {
-  const e = (splitInput: Expense["splitInput"]) =>
-    ({ id: "e1", groupId: "g1", description: "Taxi", details: "n", category: "taxi", amountMinor: "3000", currencyCode: "USD",
-      date: "2026-11-02", splitInput, shares: [{ userId: A }, { userId: B }] }) as unknown as Expense;
+  const e = (splitInput: ExpenseLike["splitInput"]) =>
+    ({ groupId: "g1", description: "Taxi", details: "n", category: "taxi", amountMinor: "3000", currencyCode: "USD",
+      date: "2026-11-02", splitInput, shares: [] }) as ExpenseLike;
 
   test("round-trips every split type through buildExpenseInput", () => {
     const splits = [
@@ -137,11 +143,23 @@ describe("formFromExpense (edit)", () => {
       { type: "adjustment", entries: [{ userId: A, adjustmentMinor: "-500" }, { userId: B, adjustmentMinor: "500" }] },
     ];
     for (const split of splits) {
-      const payers = [{ userId: A, amountMinor: "1000" }, { userId: B, amountMinor: "2000" }];
+      const payers = [{ userId: B, amountMinor: "3000" }];
       const f = formFromExpense(e({ payers, split } as never), [A, B]);
       expect(body(f)).toEqual({ groupId: "g1", description: "Taxi", details: "n", category: "taxi", currencyCode: "USD",
         amountMinor: "3000", date: "2026-11-02", payers, split } as never);
     }
+  });
+
+  test("legacy multi-payer opens with the biggest payer", () => {
+    const payers = [{ userId: A, amountMinor: "1000" }, { userId: B, amountMinor: "2000" }];
+    expect(formFromExpense(e({ payers, split: { type: "equal", userIds: [A, B] } }), [A, B]).payer).toBe(B);
+  });
+
+  test("no splitInput (imported): equal among people who owe, payer from shares", () => {
+    const f = formFromExpense({ ...e(null), shares: [
+      { userId: A, paidMinor: "3000", owedMinor: "1500" }, { userId: B, paidMinor: "0", owedMinor: "1500" }, { userId: C, paidMinor: "0", owedMinor: "0" },
+    ] }, [A, B, C]);
+    expect(f).toMatchObject({ payer: A, splitType: "equal", included: [A, B] });
   });
 
   test("single payer maps to payer id", () => {
@@ -162,4 +180,22 @@ describe("preview", () => {
     expect(preview(base({ amount: "" }), A)).toBeNull();
     expect(preview(base({ payer: B, splitType: "exact", values: { [A]: "0", [B]: "30" } }), A)).toBeNull();
   });
+});
+
+test("previewShares: owed per person before a description or context exists", () => {
+  const s = previewShares(base({ description: "", groupId: null }))!;
+  expect(s.map((x) => [x.userId, x.owedMinor])).toEqual([[A, 1000n], [B, 1000n], [C, 1000n]]);
+  expect(previewShares(base({ amount: "" }))).toBeNull();
+});
+
+test("switchSplit: shares start at 1 each, other modes start blank, toggles kept", () => {
+  const f = base({ included: [A, B], values: { [A]: "9" } });
+  expect(switchSplit(f, "shares")).toMatchObject({ splitType: "shares", values: { [A]: "1", [B]: "1", [C]: "1" }, included: [A, B] });
+  expect(switchSplit(f, "exact").values).toEqual({});
+});
+
+test("isDirty", () => {
+  expect(isDirty(base(), base())).toBe(false);
+  expect(isDirty(base(), base({ amount: "31" }))).toBe(true);
+  expect(isDirty(null, base())).toBe(false);
 });

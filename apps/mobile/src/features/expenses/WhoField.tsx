@@ -24,7 +24,7 @@ export function WhoField({ value, chips, autoFocus, onGroup, onFriend, onRemove 
   const needle = q.trim().toLowerCase();
   const has = (...s: string[]) => !needle || s.some((x) => x.toLowerCase().includes(needle));
   const allGroups = (useGroups().data ?? []).filter((g) => has(g.name));
-  const allFriends = (useFriends().data ?? []).filter((f) => has(f.user.name, f.user.email));
+  const allFriends = (useFriends().data ?? []).filter((f) => has(f.user.name));
   const cap = needle ? 8 : MAX;
   const [groups, friends] = [allGroups.slice(0, cap), allFriends.slice(0, cap)];
   const more = allGroups.length + allFriends.length - groups.length - friends.length;

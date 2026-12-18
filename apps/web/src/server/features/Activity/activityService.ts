@@ -30,7 +30,7 @@ export async function listActivity(
   const { rows } = await db.query<Row>(
     `SELECT a.id, a.type, a.group_id AS "groupId", a.expense_id AS "expenseId", a.payload,
        ${iso("a.created_at")} AS "createdAt", a.created_at::text AS "sortKey",
-       json_build_object('id', u.id, 'name', u.name, 'email', u.email, 'status', u.status) AS actor
+       json_build_object('id', u.id, 'name', u.name, 'status', u.status) AS actor
      FROM activities a JOIN users u ON u.id = a.actor_id
      WHERE a.visible_to @> ARRAY[$1]::uuid[] ${after}
      ORDER BY a.created_at DESC, a.id DESC LIMIT $2`,

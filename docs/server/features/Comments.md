@@ -33,7 +33,7 @@
 
 ## Gotchas
 - Delete logs no activity and sends no ping (`ponytail:` in `shared/activity.ts`); other devices see it on the next refetch.
-- Comments are accepted on soft-deleted expenses (B-13).
+- Comments need a live expense (404 on a soft-deleted one). Same-id concurrent creates return the one comment.
 
 ## Known issues
-B-13, B-25, U-06, U-17.
+B-25, U-06, U-17.

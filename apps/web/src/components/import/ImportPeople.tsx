@@ -37,7 +37,7 @@ export function ImportPeople({ preview, picks, onChange }: { preview: ImportPrev
           <div className="w-full sm:w-72">
           <Select aria-label={`Who is ${person.name}`} value={picks[i]!.choice} onChange={(e) => set(i, { choice: e.target.value })} className="w-full">
             <option value="me">This is me</option>
-            {friends.map((f) => <option key={f.user.id} value={`user:${f.user.id}`}>{f.user.name} ({f.user.email})</option>)}
+            {friends.map((f) => <option key={f.user.id} value={`user:${f.user.id}`}>{f.user.name}</option>)}
             {/* The suggested friend renders even before the friends list has loaded, so the select never falls back to "me". */}
             {picks[i]!.choice.startsWith("user:") && !friends.some((f) => `user:${f.user.id}` === picks[i]!.choice) && (
               <option value={picks[i]!.choice}>{person.name}</option>

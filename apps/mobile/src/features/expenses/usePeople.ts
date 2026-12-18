@@ -5,13 +5,13 @@ import { useQuery } from "@tanstack/react-query";
 export type With = { groupId: string | null; friendIds: string[] };
 
 /**
- * Who can be on the expense: the group's members, or me + the chosen friends. `onExpense` (editing) adds
- * anyone already on it who isn't a friend or has left the group, so editing never silently drops them.
+ * Who can be on the expense: the group's members, or me + the chosen friends. `onExpense` (editing) names
+ * people on it who aren't friends, and in its group keeps members who have left, so editing never silently
+ * drops them. Pass [] for onExpense once the group changes.
  */
 export function peopleFor(me: PublicUser, w: With, friends: PublicUser[], members: PublicUser[] | undefined, onExpense: PublicUser[]): PublicUser[] {
-  const base = w.groupId
-    ? (members ?? [])
-    : [me, ...w.friendIds.flatMap((id) => [...friends, ...onExpense].find((u) => u.id === id) ?? [])];
+  if (!w.groupId) return [me, ...w.friendIds.flatMap((id) => [...friends, ...onExpense].find((u) => u.id === id) ?? [])];
+  const base = members ?? [];
   return [...base, ...onExpense.filter((u) => !base.some((p) => p.id === u.id))];
 }
 

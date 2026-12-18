@@ -114,23 +114,43 @@ const people = (b: ExpenseInputBody) => [
 const money = (b: ExpenseInputBody) =>
   ({ description: b.description, amountMinor: String(b.amountMinor), currencyCode: b.currencyCode, groupId: b.groupId, userIds: people(b) });
 
+/** What we know about an expense from the cache, so a delete or comment can say which one and where it belongs. */
+export type ExpenseInfo = { description: string; groupId: string | null; userIds: string[] };
+type Lookup = (expenseId: string) => ExpenseInfo | undefined;
+
+/** Finds an expense in the cached lists and details, or in a create still waiting to sync. */
+export const cachedExpense = (qc: QueryClient): Lookup => (id) => {
+  for (const [, d] of qc.getQueriesData<any>({ queryKey: ["expenses"] })) {
+    const e = d?.id === id ? d : d?.pages?.flatMap((p: { items: any[] }) => p.items).find((x: any) => x.id === id);
+    if (e) return { description: e.description, groupId: e.groupId, userIds: e.shares.map((s: { userId: string }) => s.userId) };
+  }
+  const add = qc.getMutationCache().getAll().find((m) => m.options.mutationKey?.[0] === "createExpense" && (m.state.variables as ExpenseInputBody)?.id === id);
+  return add && money(add.state.variables as ExpenseInputBody);
+};
+
 /** What a waiting write looks like in the "Waiting to sync" list; null for anything not queueable. */
-export function pendingWrite(m: Mutation<any, any, any, any>): PendingWrite | null {
+export function pendingWrite(m: Mutation<any, any, any, any>, lookup: Lookup = () => undefined): PendingWrite | null {
   const name = m.options.mutationKey?.[0];
   const v = m.state.variables;
   const key = m.mutationId;
   if (!isQueued(name) || v === undefined) return null;
-  const w = describe(name, v, key);
+  const w = describe(name, v, key, lookup);
   const e = m.state.error;
   return m.state.status === "error" ? { ...w, failed: e instanceof Error ? e.message : "Couldn't save" } : w;
 }
 
-function describe(name: Queued, v: any, key: number): PendingWrite {
+function describe(name: Queued, v: any, key: number, lookup: Lookup): PendingWrite {
   switch (name) {
     case "createExpense": return { key, kind: "expense", ...money(v) };
     case "updateExpense": return { key, kind: "edit", ...money(v.input) };
-    case "deleteExpense": return { key, kind: "delete", description: "Delete an expense", userIds: [] };
-    case "createComment": return { key, kind: "comment", description: `Comment: ${v.input.content}`, userIds: [] };
+    case "deleteExpense": {
+      const e = lookup(v);
+      return { key, kind: "delete", description: e ? `Delete “${e.description}”` : "Delete an expense", groupId: e?.groupId, userIds: e?.userIds ?? [] };
+    }
+    case "createComment": {
+      const e = lookup(v.expenseId);
+      return { key, kind: "comment", description: `Comment: ${v.input.content}`, groupId: e?.groupId, userIds: e?.userIds ?? [] };
+    }
     case "createPayment": {
       const p = v as PaymentInputBody;
       return { key, kind: "payment", description: "Payment", amountMinor: String(p.amountMinor), currencyCode: p.currencyCode, groupId: p.groupId, userIds: [p.fromUserId, p.toUserId] };
@@ -141,7 +161,8 @@ function describe(name: Queued, v: any, key: number): PendingWrite {
 /** Queued writes not yet confirmed by the server, optionally only those touching a group or a friend. */
 export function usePendingWrites(only: { groupId?: string; friendId?: string } = {}): PendingWrite[] {
   const hydrated = useHydrated(); // queued writes come from storage: none on the server, so none while hydrating
-  const all = useMutationState({ filters: { predicate: (m) => m.state.status === "pending" || m.state.status === "error" }, select: pendingWrite });
+  const qc = useQueryClient();
+  const all = useMutationState({ filters: { predicate: (m) => m.state.status === "pending" || m.state.status === "error" }, select: (m) => pendingWrite(m, cachedExpense(qc)) });
   return !hydrated ? [] : all.filter((w): w is PendingWrite =>
     !!w && (!only.groupId || w.groupId === only.groupId) && (!only.friendId || w.userIds.includes(only.friendId)));
 }

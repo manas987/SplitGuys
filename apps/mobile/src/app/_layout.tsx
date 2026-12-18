@@ -14,10 +14,12 @@ import { makeApi } from "@/state/api";
 import { AuthProvider, useAuth } from "@/state/AuthProvider";
 import { takeJoin } from "@/state/pendingJoin";
 import { persist, queryClient } from "@/state/queryClient";
+import { loadScheme } from "@/state/theme";
 import { ToastHost } from "@/ui/Toast";
 import { useColors } from "@/ui/theme";
 
 SplashScreen.preventAutoHideAsync();
+void loadScheme(); // the saved Light/Dark choice, applied while the splash is still up
 
 const SIGNED_IN = [
   "(tabs)", "groups/new", "groups/[id]/index", "groups/[id]/settings", "friends/index", "friends/add",

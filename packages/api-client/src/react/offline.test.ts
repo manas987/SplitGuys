@@ -2,7 +2,7 @@ import { afterEach, expect, test } from "bun:test";
 import { dehydrate, hydrate, onlineManager, QueryClient } from "@tanstack/react-query";
 import { createApi } from "../endpoints.ts";
 import { fakeFetch, json } from "../testUtils.ts";
-import { CACHE_VERSION, pendingWrite, persistOptions, queryDefaults, registerQueue, retryWrite, send } from "./offline.ts";
+import { CACHE_VERSION, cachedExpense, pendingWrite, persistOptions, queryDefaults, registerQueue, retryWrite, send } from "./offline.ts";
 
 const exp = { groupId: "g", description: "Dinner", currencyCode: "INR", amountMinor: "120000", date: "2026-01-01",
   payers: [{ userId: "a", amountMinor: "120000" }], split: { type: "equal" as const, userIds: ["a", "b"] } };
@@ -119,4 +119,17 @@ test("retryWrite re-sends a failed write with the same id and drops the failed c
   expect(all).toHaveLength(1);
   expect(all[0]!.state.status).toBe("success");
   expect(JSON.parse(String(f.calls[1]!.init.body)).id).toBe((failed!.state.variables as { id: string }).id);
+});
+
+test("a queued delete or comment says which expense and lists under its group and people (cached or still-pending add)", async () => {
+  const { qc } = setup();
+  qc.setQueryData(["expenses", "list", { groupId: "g" }], { pages: [{ items: [{ id: "e1", description: "Dinner", groupId: "g", shares: [{ userId: "a" }, { userId: "b" }] }], nextCursor: null }], pageParams: [null] });
+  onlineManager.setOnline(false);
+  await send(qc, "deleteExpense", "e1");
+  await send(qc, "createExpense", { ...exp, id: "e2", description: "Taxi" });
+  await send(qc, "createComment", { expenseId: "e2", input: { content: "hi" } });
+  const [del, , comment] = qc.getMutationCache().getAll();
+  expect(pendingWrite(del!, cachedExpense(qc))).toMatchObject({ kind: "delete", description: "Delete “Dinner”", groupId: "g", userIds: ["a", "b"] });
+  expect(pendingWrite(comment!, cachedExpense(qc))).toMatchObject({ kind: "comment", groupId: "g", userIds: ["a", "b"] });
+  expect(pendingWrite(del!)).toMatchObject({ description: "Delete an expense", userIds: [] });
 });

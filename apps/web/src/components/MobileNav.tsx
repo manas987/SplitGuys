@@ -7,8 +7,9 @@ import { Activity, House, Plus, User, Users } from "lucide-react";
 import { cn } from "../lib/cn";
 import { isActive } from "./nav";
 
-const LEFT = [{ href: "/dashboard", label: "Home", icon: House }, { href: "/groups", label: "Groups", icon: Users }];
-const RIGHT = [{ href: "/activity", label: "Activity", icon: Activity }, { href: "/account", label: "Account", icon: User }];
+// Account lives behind the avatar at the top of Home (phones), so Friends gets a tab.
+const LEFT = [{ href: "/dashboard", label: "Home", icon: House }, { href: "/friends", label: "Friends", icon: User }];
+const RIGHT = [{ href: "/groups", label: "Groups", icon: Users }, { href: "/activity", label: "Activity", icon: Activity }];
 
 /** True while the page scrolls down (hide the pill); scrolling up or reaching the top shows it again. */
 function useHideOnScroll() {
@@ -31,7 +32,7 @@ export function MobileNav({ onAdd }: { onAdd: () => void }) {
   const pathname = usePathname();
   const hidden = useHideOnScroll();
   const item = ({ href, label, icon: Icon }: (typeof LEFT)[number]) => {
-    const on = isActive(pathname, href) || (href === "/dashboard" && pathname.startsWith("/friends"));
+    const on = isActive(pathname, href) || (href === "/dashboard" && pathname.startsWith("/account"));
     return (
       <Link key={href} href={href} className={cn("flex h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-semibold text-muted transition", on && "bg-surface text-text shadow-1")}>
         <Icon className="size-5" strokeWidth={on ? 2.25 : 1.75} />

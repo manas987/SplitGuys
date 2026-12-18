@@ -1,12 +1,12 @@
 # Offline and live sync
 
-> How both apps work without a connection (persisted React Query cache, paused write queue, pending rows) and stay fresh (Ably pings). Last verified against code: 2026-12-18.
+> How both apps work without a connection (persisted React Query cache, paused write queue, pending rows) and stay fresh (Ably pings). Last verified against code: 2026-12-19.
 
 ## Files
 | Path | Role |
 |---|---|
 | `packages/api-client/src/react/offline.ts` | `queryDefaults`, `QUEUED`, `withId`, `queuedOptions`, `registerQueue`, `send`, `useCreateExpense`… (`useQueued`), `pendingWrite`, `usePendingWrites`, `retryWrite`, `dismissWrite`, `persistOptions`, `useOnline`, `onRestored` |
-| `packages/api-client/src/react/pending.ts` | `pendingExpense`, `useWithPending` (unconfirmed adds/edits/deletes shown in lists) |
+| `packages/api-client/src/react/pending.ts` | `pendingExpense`, `useWithPending` → `applyPending` (unconfirmed adds/edits/deletes shown in lists) |
 | `packages/api-client/src/react/queries.ts` | `useHydrated`, `useHeld` (hydration guard) |
 | `packages/api-client/src/react/sync.ts` | `startLiveSync`, `useLiveSync` (Ably) |
 | `apps/web/src/server/realtime/ably.ts` | `realtimeToken` (JWT), `notify` (REST batch publish) |
@@ -35,7 +35,8 @@
 6. On success the mutation's `after` invalidates `expenses`, `balances`, `groups`, `friends`, `activity` (`mutations.ts` `money`).
 
 ### Pending rows
-- `useWithPending(saved, {groupId?|friendId?})` (`pending.ts:59`) merges unconfirmed writes into a list: adds rebuilt with `computeShares` (same maths as the server) and inserted by date, edits shown with new values, deletes shown as deleted. Each carries `pendingKey` and `failed` if the server rejected it.
+- `useWithPending(saved, {groupId?|friendId?})` (`pending.ts:59`) merges unconfirmed writes into a list: adds rebuilt with `computeShares` (same maths as the server) and inserted by date, edits shown with new values, deletes shown as deleted. Each carries `pendingKey` and `failed` if the server rejected it. Edits and deletes of a still-pending add apply to that add's row (`applyPending`).
+- `usePendingWrites` describes queued deletes and comments with the expense's description, `groupId` and people, looked up by `cachedExpense(qc)` in cached expense lists/details or a pending create, so they list under the right group and friend.
 - `usePendingWrites` lists queued writes; both apps only show `comment` ones in the "Saving… / Waiting to sync" box (`PendingWrites.tsx:39`, `SyncStatus.tsx:50`); the rest show in place.
 - Tapping a failed row calls `retryWrite(qc, key)`: same variables, so the same client id (web `ExpenseList.tsx`, mobile `ExpenseRow.tsx`). Dismissing lives in the "Waiting to sync" box (`dismissWrite`).
 - Forms use one client id per form (`draftId`), so a double tap or a re-save sends the same create; mobile also guards with a `sent` ref.
@@ -66,4 +67,4 @@
 - Comment delete, receipt changes and profile edits log no activity, so they ping nobody (`ponytail:` in `shared/activity.ts`).
 
 ## Known issues
-B-23, B-24, B-25, B-26, B-32, T-03, T-05.
+B-23, B-26, B-32, T-03, T-05.

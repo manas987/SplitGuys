@@ -3,7 +3,7 @@ import { pool } from "../../db/client";
 import type { HttpError } from "../../http/errors";
 import { expenseInput, makeFriends, makeGroup, makeUser, resetDb } from "../../test/fixtures";
 import { groupDetail } from "../Groups/groupsService";
-import { createExpense, deleteExpense, getExpense, restoreExpense } from "./expensesService";
+import { createExpense, deleteExpense, getExpense, restoreExpense, updateExpense } from "./expensesService";
 
 beforeEach(resetDb);
 const fail = (p: Promise<unknown>) => p.then(() => "resolved", (e) => (e as HttpError).code ?? (e as Error).message);
@@ -34,7 +34,7 @@ test("create equal group expense: shares, users, myNet, activity with netByUser"
   expect(rows[0].visible_to.sort()).toEqual([a.id, b.id, c.id].sort());
 });
 
-test("exact / percent / shares / adjustment and multi-payer", async () => {
+test("exact / percent / shares / adjustment", async () => {
   const { a, b, c, g } = await trio();
   const base = { groupId: g.id, payers: [{ userId: a.id, amountMinor: "1000" }] };
   const ex = await createExpense(pool(), a.id, input({ ...base, split: { type: "exact", entries: [{ userId: b.id, amountMinor: "700" }, { userId: c.id, amountMinor: "300" }] } }));
@@ -46,9 +46,6 @@ test("exact / percent / shares / adjustment and multi-payer", async () => {
   expect(owed(sh)[c.id]).toEqual(["0", "250"]);
   const adj = await createExpense(pool(), a.id, input({ ...base, split: { type: "adjustment", entries: [{ userId: a.id, adjustmentMinor: "100" }, { userId: b.id, adjustmentMinor: "0" }, { userId: c.id, adjustmentMinor: "0" }] } }));
   expect(owed(adj)[a.id]).toEqual(["1000", "400"]);
-  const mp = await createExpense(pool(), b.id, input({ groupId: g.id, payers: [{ userId: a.id, amountMinor: "600" }, { userId: b.id, amountMinor: "400" }], split: { type: "equal", userIds: [a.id, b.id] } }));
-  expect(owed(mp)).toEqual({ [a.id]: ["600", "500"], [b.id]: ["400", "500"] });
-  expect(BigInt(mp.myNetMinor)).toBe(-100n);
 });
 
 test("SplitError → 422 SPLIT_INVALID with reason", async () => {
@@ -97,4 +94,26 @@ test("delete excludes from balances; restore brings it back; stranger → 404", 
   expect((await groupDetail(pool(), g.id, a.id)).myBalances).toEqual([{ currencyCode: "USD", amountMinor: "500" }]);
   const { rows } = await pool().query("SELECT type FROM activities WHERE expense_id = $1 ORDER BY created_at, type", [e.id]);
   expect(rows.map((r) => r.type).sort()).toEqual(["expense_created", "expense_deleted", "expense_restored"]);
+});
+
+test("same client id sent concurrently → every send returns the one expense (B-21)", async () => {
+  const { a, b, g } = await trio();
+  const i = input({ id: crypto.randomUUID(), groupId: g.id, payers: [{ userId: a.id, amountMinor: "1000" }], split: { type: "equal", userIds: [a.id, b.id] } });
+  const got = await Promise.all(Array.from({ length: 6 }, () => createExpense(pool(), a.id, i)));
+  expect(new Set(got.map((e) => e.id))).toEqual(new Set([i.id!]));
+  const { rowCount } = await pool().query("SELECT 1 FROM expenses WHERE id = $1", [i.id]);
+  expect(rowCount).toBe(1);
+});
+
+test("concurrent edits: each history note starts from the value the other one left (B-22)", async () => {
+  const { a, b, g } = await trio();
+  const at = (amountMinor: string) =>
+    input({ groupId: g.id, amountMinor, payers: [{ userId: a.id, amountMinor }], split: { type: "equal", userIds: [a.id, b.id] } });
+  const e = await createExpense(pool(), a.id, at("1000"));
+  await Promise.all([updateExpense(pool(), a.id, e.id, at("2000")), updateExpense(pool(), b.id, e.id, at("3000"))]);
+  const { rows } = await pool().query<{ content: string }>(
+    "SELECT content FROM comments WHERE expense_id = $1 AND content LIKE 'Amount%' ORDER BY created_at", [e.id]);
+  const froms = rows.map((r) => r.content.match(/from (\S+)/)![1]);
+  expect(froms[0]).toBe("$10.00");
+  expect(froms[1]).not.toBe("$10.00");
 });

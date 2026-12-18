@@ -55,10 +55,12 @@ Comments and receipts on an expense: [Comments.md](Comments.md), [Receipts.md](R
 `expensesService.test.ts` (split types, eligibility, visibility, delete/restore), `handlers.test.ts` (HTTP status codes, money as strings), `updateList.test.ts` (edit notes, activity delta, list filters, pagination, same-day order). Authz matrix in `server/security/authz*.test.ts`, `audit/removedMember.test.ts`, `audit/eligibilityRace.test.ts`.
 
 ## Gotchas
-- `updateExpense` reads `old` and the prior shares outside a row lock (B-22).
-- `requireWritable` doesn't check `deleted_at` on the expense itself (B-13).
-- Concurrent creates with the same client id can hit the PK and 500 (`ponytail:` in `shared/idempotent.ts`, B-21).
-- Friend filter uses `areFriends`, so a co-member who isn't a friend 404s (B-10).
+- One payer per expense (`ExpenseInput.payers` has length 1). Old/imported multi-payer rows still load and count.
+- `updateExpense` reads the old row `FOR UPDATE` inside its tx, so history notes are right under concurrent edits.
+- Edits, comments and receipts need a live expense (`requireWritable(..., {live: true})`); restore first.
+- Writes take shared `lockUsers` on every participant (old and new) so balance checks wait for them.
+- Same-id concurrent creates return the one expense (`createOnce`).
+- `?friendId=` uses `canSeeUser`.
 
 ## Known issues
-B-10, B-11, B-13, B-21, B-22, T-04.
+T-04.

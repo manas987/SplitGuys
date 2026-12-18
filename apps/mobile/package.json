@@ -7,7 +7,6 @@
     "dev": "expo start --port 8190",
     "android": "expo run:android --port 8190",
     "check-types": "tsc --noEmit",
-    "lint": "expo lint",
     "test": "bun test src e2e",
     "e2e:android": "bun e2e/smoke.ts",
     "doctor": "expo-doctor"
@@ -52,8 +51,6 @@
   "devDependencies": {
     "@types/bun": "latest",
     "@types/react": "~19.3.0",
-    "eslint": "^9.0.0",
-    "eslint-config-expo": "~58.0.4",
     "typescript": "~6.0.3"
   }
 }

@@ -41,7 +41,8 @@ All need auth. Invite codes are uuids, so `route()`'s uuid param check applies.
 
 ## Rules and invariants
 - Every write runs `requireMember(..., lock=true)` inside its tx, so membership is checked without a TOCTOU gap (`shared/access.ts`).
-- Removal requires zero group balance per currency and no in-flight expense holding the row (`membersService.ts`).
+- Removal requires zero group balance per currency and no in-flight expense holding the row (`membersService.ts`); the target is locked with `lockUsers` first.
+- Delete requires every member's balance to be zero (409 `BALANCE_NOT_ZERO`); any member can then delete. Rename and add-member 404 on a deleted group.
 - Ex-members with a balance stay in `memberBalances` (core `groupBalances`).
 - Invite `url` = `${APP_ORIGIN}/join/<code>`.
 
@@ -50,8 +51,6 @@ All need auth. Invite codes are uuids, so `route()`'s uuid param check applies.
 
 ## Gotchas
 - `setDeleted` logs and pings even if nothing changed (B-29).
-- `updateGroup` and `addMember` don't refuse soft-deleted groups (B-13).
-- `PublicUser` (members) includes email (U-20).
 
 ## Known issues
-B-11, B-13, B-29, B-33, C-08, F-01, F-08, F-09, T-04, U-20.
+B-29, C-08, F-01, F-08, F-09, T-04.

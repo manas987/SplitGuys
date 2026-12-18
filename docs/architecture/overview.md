@@ -1,6 +1,6 @@
 # Architecture overview
 
-> The whole system on one page: clients, API, storage, third parties, deploy, and one request end to end. Last verified against code: 2026-12-18.
+> The whole system on one page: clients, API, storage, third parties, deploy, and one request end to end. Last verified against code: 2026-12-19.
 
 ## Files
 | Path | Role |
@@ -68,4 +68,4 @@ Unit tests per package; server tests hit a real Postgres (`TEST_DATABASE_URL`); 
 - Preview deployments migrate whatever DB they point at; never point Preview at production.
 
 ## Known issues
-T-01 (no CI), T-07 (CSP `unsafe-inline`).
+T-08 (CSP `unsafe-inline`).

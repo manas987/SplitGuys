@@ -34,7 +34,7 @@ export async function seed(db: pg.Pool): Promise<void> {
 
   const goa = await createGroup(db, alice, { name: "Goa Trip", type: "trip", defaultCurrency: "INR", memberIds: [bob, carol] });
   const withErin = await addMember(db, alice, goa.id, { email: "erin@example.com", name: "Erin" }); // + alice–erin friendship
-  const erin = withErin.members.find((m) => m.email === "erin@example.com")!.id;
+  const erin = withErin.members.find((m) => m.name === "Erin")!.id;
   const flat = await createGroup(db, alice, { name: "Flat 4B", type: "home", defaultCurrency: "USD", memberIds: [dave] });
 
   const add = (by: string, o: Record<string, unknown>) =>
@@ -45,11 +45,10 @@ export async function seed(db: pg.Pool): Promise<void> {
     groupId: goa.id, description: "Hotel", category: "general", currencyCode: "INR", amountMinor: "900000", date: "2026-11-20",
     payers: [paid(alice, "900000")], split: { type: "equal", userIds: [alice, bob, carol] },
   });
-  await add(alice, {
-    groupId: goa.id, description: "Scuba", currencyCode: "INR", amountMinor: "600000", date: "2026-11-21",
-    payers: [paid(bob, "400000"), paid(carol, "200000")],
-    split: { type: "shares", entries: [{ userId: alice, shares: 2 }, { userId: bob, shares: 1 }, { userId: carol, shares: 1 }, { userId: erin, shares: 1 }] },
-  });
+  // One payer per expense: Bob and Carol each paid part of the scuba trip (same 2:1:1:1 shares, same nets as one ₹6,000 bill).
+  const scubaShares = { type: "shares" as const, entries: [{ userId: alice, shares: 2 }, { userId: bob, shares: 1 }, { userId: carol, shares: 1 }, { userId: erin, shares: 1 }] };
+  await add(alice, { groupId: goa.id, description: "Scuba", currencyCode: "INR", amountMinor: "400000", date: "2026-11-21", payers: [paid(bob, "400000")], split: scubaShares });
+  await add(alice, { groupId: goa.id, description: "Scuba gear", currencyCode: "INR", amountMinor: "200000", date: "2026-11-21", payers: [paid(carol, "200000")], split: scubaShares });
   await add(alice, {
     groupId: goa.id, description: "Dinner", amountMinor: "9000", date: "2026-11-22", payers: [paid(alice, "9000")],
     split: { type: "percent", entries: [{ userId: alice, basisPoints: 5000 }, { userId: bob, basisPoints: 2500 }, { userId: carol, basisPoints: 2500 }] },

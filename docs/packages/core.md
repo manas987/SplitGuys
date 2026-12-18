@@ -1,6 +1,6 @@
 # @repo/core
 
-> Pure TypeScript domain logic shared by server, web and mobile: money, splits, balances, debts, FX, spending, categories, Splitwise CSV. No I/O. Last verified against code: 2026-12-18.
+> Pure TypeScript domain logic shared by server, web and mobile: money, splits, balances, debts, FX, spending, categories, Splitwise CSV. No I/O. Last verified against code: 2026-12-19.
 
 ## Files
 | Path | Role |
@@ -24,6 +24,10 @@ See [../architecture/money-and-splits.md](../architecture/money-and-splits.md) f
 - `SplitInput` (equal / exact / percent / shares / adjustment), `SplitType`, `ExpenseCalcInput {amountMinor, payers, split}`.
 - `SplitError(code)`; `SplitErrorCode`: NO_PAYERS, NO_PARTICIPANTS, DUPLICATE_USER, NEGATIVE_AMOUNT, PAYERS_SUM_MISMATCH, EXACT_SUM_MISMATCH, PERCENT_NOT_100, ZERO_SHARES, ADJUSTMENT_EXCEEDS_TOTAL, AMOUNT_OUT_OF_RANGE.
 - `MAX_AMOUNT_MINOR = 100_000_000_000n`.
+
+### Settle and amount typing (`settle.ts`)
+- `settleAmount(input, owedMinor, code)` → `{ok, minor, rest}` or `{ok:false, error}` ("Enter a valid amount" / "That's more than the ₹X owed"). Partial payments OK; advances refused.
+- `sanitizeAmountInput(next, prev)`: keeps a keystroke only if still digits + maths, one dot per number; `,` typed as `.`. Used by every amount, split and settle input on web and mobile.
 
 ### Currencies (`currencies.ts`)
 - `CURRENCIES` (30 entries `{code, symbol, decimals}`), `isCurrency(code)`, `getCurrency(code)` (throws on unknown).
@@ -91,4 +95,4 @@ One `*.test.ts` per module in `packages/core/src` (allocate, balances, categorie
 - `swShares` with several payers uses the nets as paid/owed, so the stored amount is Σpositive nets, not the CSV cost.
 
 ## Known issues
-B-16, B-17, B-28, C-01…C-07 (plan to move form logic, sanitizer, dates and wording into core).
+B-28, C-03…C-07 (dates and wording still to move into core).

@@ -36,8 +36,9 @@
 
 ## Gotchas
 - Receipt changes log no activity and send no ping.
-- Replace: if deleting the old blob fails after commit, the catch deletes the NEW file (B-14).
-- Concurrent uploads can hit the `expense_id` UNIQUE → 500 (B-21).
+- Replace: the old file is deleted after commit; a failed cleanup is only logged (orphan file), never the new one.
+- Concurrent uploads: the loser hits the `expense_id` UNIQUE → 409.
+- Upload/remove need a live (not soft-deleted) expense.
 
 ## Known issues
-B-13, B-14, B-21, U-05, U-09, U-14, F-12, F-13.
+U-09, U-14, F-12, F-13.

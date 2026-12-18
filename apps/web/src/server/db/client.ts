@@ -25,6 +25,12 @@ const isDead = (e: unknown) =>
 /** Runs fn again once if it failed on a dead pooled connection (pg drops that client, so the retry gets a fresh one). */
 export const retryDead = <T>(fn: () => Promise<T>): Promise<T> => fn().catch((e) => (isDead(e) ? fn() : Promise.reject(e)));
 
+/** A plain SELECT (or WITH … SELECT with no writes): safe to send twice. Writes are never re-sent: the first may have landed. */
+export function isReadOnly(q: unknown): boolean {
+  const sql = (typeof q === "string" ? q : (q as { text?: string })?.text ?? "").trim();
+  return /^(select|with)\b/i.test(sql) && !/\b(insert|update|delete|merge|truncate|alter|drop|create)\b|;\s*\S/i.test(sql);
+}
+
 /** One pool per process, cached on globalThis so Next HMR doesn't leak pools. */
 export function pool(): pg.Pool {
   if (g.__swPool) return g.__swPool;
@@ -33,7 +39,7 @@ export function pool(): pg.Pool {
   // An idle client dying emits 'error' on the pool; unhandled, that crashes the process.
   p.on("error", (err) => console.warn("[db] idle client error:", err.message));
   const query = p.query.bind(p) as (...a: unknown[]) => Promise<unknown>;
-  p.query = ((...a: unknown[]) => retryDead(() => query(...a))) as typeof p.query;
+  p.query = ((...a: unknown[]) => (isReadOnly(a[0]) ? retryDead(() => query(...a)) : query(...a))) as typeof p.query;
   return (g.__swPool = p);
 }
 

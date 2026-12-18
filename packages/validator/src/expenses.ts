@@ -50,7 +50,8 @@ export const ExpenseInput = z.object({
   currencyCode: CurrencyCode,
   amountMinor: AmountMinor,
   date: IsoDate,
-  payers: z.array(Payer).min(1).max(50),
+  // One payer per expense (product rule). Still an array on the wire; old multi-payer rows stay readable.
+  payers: z.array(Payer).length(1, "An expense has one payer"),
   split: Split,
 });
 

@@ -1,5 +1,6 @@
 // Opened by a https://…/join/<code> link (Android App Link): what you're joining, then one button.
 import { useInvitePreview, useJoinGroup } from "@repo/api-client/react";
+import { NetworkError } from "@repo/api-client";
 import { router, useLocalSearchParams } from "expo-router";
 import Users from "lucide-react-native/icons/users";
 import { useEffect } from "react";
@@ -18,7 +19,10 @@ export function JoinScreen() {
   return (
     <Screen testID="join-screen">
       <Header title="" />
-      {q.isPending ? <Loading /> : !g ? (
+      {q.isPending ? <Loading /> : !g && q.error instanceof NetworkError ? (
+        <Empty testID="join-offline" title="You're offline" text="Try again when you're connected."
+          action={{ label: "Try again", testID: "join-retry", onPress: () => q.refetch() }} />
+      ) : !g ? (
         <Empty testID="join-invalid" title="This link doesn't work" text="It may have been reset, or the group was deleted. Ask for a new link."
           action={{ label: "Go home", testID: "join-home", onPress: () => router.replace("/") }} />
       ) : (

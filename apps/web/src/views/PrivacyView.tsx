@@ -3,9 +3,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Logo } from "../components/Logo";
 
-// TODO(owner): replace with a real inbox you read before publishing to Google Play.
-const CONTACT = "privacy@example.com";
-const UPDATED = "December 12, 2026";
+const CONTACT = "manaskushwaha123@gmail.com";
+const UPDATED = "December 19, 2026";
 
 const H = ({ children }: { children: ReactNode }) => <h2 className="mt-10 font-display text-[26px] leading-[32px]">{children}</h2>;
 
@@ -41,7 +40,7 @@ export function PrivacyView() {
             <li>Vercel Blob: storage for receipt photos.</li>
             <li>Resend: sending sign-in code emails.</li>
           </ul>
-          <p>People in your groups can see the expenses, comments and receipts in those groups, and your name and email.</p>
+          <p>People in your groups can see the expenses, comments and receipts in those groups, and your name. Your email stays private.</p>
 
           <H>Camera and photos</H>
           <p>The Android app asks for camera or photo access only when you attach a receipt. Nothing is uploaded unless you pick or take a photo.</p>

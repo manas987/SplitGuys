@@ -1,5 +1,5 @@
 import { queries, useApi, useCreatePayment, useMe } from "@repo/api-client/react";
-import { friendSettleDebts, type GroupDebt, toDecimalString } from "@repo/core";
+import { friendSettleDebts, type GroupDebt, sanitizeAmountInput, toDecimalString } from "@repo/core";
 import { onlineManager, useQuery } from "@tanstack/react-query";
 import { randomUUID } from "expo-crypto";
 import { router, useLocalSearchParams } from "expo-router";
@@ -81,10 +81,11 @@ export function SettleScreen() {
               </View>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
                 <Chip testID="settle-currency" label={picked.currencyCode} />
-                <TextInput testID="settle-amount" accessibilityLabel={`Amount (${picked.currencyCode})`} value={amount} onChangeText={setAmount} keyboardType="decimal-pad"
+                <TextInput testID="settle-amount" accessibilityLabel={`Amount (${picked.currencyCode})`} value={amount} onChangeText={(v) => setAmount((prev) => sanitizeAmountInput(v, prev))} keyboardType="decimal-pad"
                   placeholder="0.00" placeholderTextColor={c.textFaint} style={[type.display, { flex: 1, color: c.text }]} />
               </View>
               <Text variant="caption" color="textMuted">Outstanding: {amountText(picked.amountMinor, picked.currencyCode)}</Text>
+              {built?.ok && built.rest > 0n ? <Text testID="settle-rest" variant="caption" color="textMuted">{amountText(built.rest, picked.currencyCode)} still owed after this</Text> : null}
               <View style={{ flexDirection: "row" }}>
                 <Chip testID="settle-date" icon={<Calendar color={c.text} size={14} />} label={date === isoDate() ? "Today" : shortDate(date)} onPress={() => setDateOpen(true)} />
               </View>

@@ -36,6 +36,10 @@ const softDeleteGroup = async (w: World) => {
 const softDeleteExpense = async (w: World) => {
   await pool().query("UPDATE expenses SET deleted_at = now(), deleted_by = $2 WHERE id = $1", [w.e.id, w.a.id]);
 };
+/** Only settled groups can be deleted: drop the group's expenses from the ledger. */
+const settleGroup = async (w: World) => {
+  await pool().query("UPDATE expenses SET deleted_at = now(), deleted_by = $2 WHERE group_id = $1", [w.g.id, w.a.id]);
+};
 const g = (w: World) => ({ id: w.g.id });
 const e = (w: World) => ({ id: w.e.id });
 
@@ -50,7 +54,7 @@ const ROWS: Row[] = [
   { m: "POST", r: "groups", ok: 201, body: (w) => ({ name: "Trip", memberIds: [w.c.id] }) },
   { m: "GET", r: "groups/[id]", ok: 200, stranger: true, params: g },
   { m: "PATCH", r: "groups/[id]", ok: 200, stranger: true, params: g, body: () => ({ name: "Hacked" }) },
-  { m: "DELETE", r: "groups/[id]", ok: 204, stranger: true, params: g },
+  { m: "DELETE", r: "groups/[id]", ok: 204, stranger: true, params: g, pre: settleGroup },
   { m: "POST", r: "groups/[id]/restore", ok: 200, stranger: true, params: g, pre: softDeleteGroup },
   {
     m: "POST", r: "groups/[id]/members", ok: 201, stranger: true, params: g,

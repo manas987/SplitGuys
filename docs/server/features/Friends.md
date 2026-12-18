@@ -35,9 +35,10 @@
 `Friends/friendsService.test.ts`: list order and balances, add (existing, invited, self, duplicate), detail breakdown, remove with/without balance, route codes.
 
 ## Gotchas
-- Group co-members who aren't friends show on `/balances` but `/friends/:id` 404s (B-10).
-- `removeFriend` checks the balance before its tx (B-12).
+- `/friends/:id` and `?friendId=` also open for people you share a live group or expense with (`canSeeUser`).
+- `POST /friends` takes `{email, name?}` or `{userId}` (someone you share a group or expense with).
+- `removeFriend` checks the balance inside its tx with both users locked (`lockUsers`).
 - The friend-ids SQL is duplicated in three places (C-06).
 
 ## Known issues
-B-10, B-12, C-06, F-03, F-07, U-01, U-20.
+C-06, F-03, F-07.

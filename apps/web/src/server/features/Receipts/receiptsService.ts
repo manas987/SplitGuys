@@ -13,13 +13,14 @@ export const tooLarge = () => new HttpError(413, "PAYLOAD_TOO_LARGE", "Receipt m
 
 /** Type comes from magic bytes only. Replaces any existing receipt (row + file). */
 export async function uploadReceipt(db: Db, me: string, expenseId: string, bytes: Uint8Array): Promise<Receipt> {
-  await requireWritable(db, expenseId, me);
+  await requireWritable(db, expenseId, me, { live: true });
   if (bytes.byteLength > MAX_RECEIPT_BYTES) throw tooLarge();
   const mime = sniffImageMime(bytes);
   if (!mime) throw new HttpError(415, "UNSUPPORTED_MEDIA_TYPE", "Receipt must be a JPEG, PNG or WebP image");
   const key = await saveFile(bytes, EXT[mime]);
+  let saved: { id: string; old?: string };
   try {
-    const { id, old } = await withTx(async (c) => {
+    saved = await withTx(async (c) => {
       const prev = await c.query<{ storage_key: string }>(
         "DELETE FROM receipts WHERE expense_id = $1 RETURNING storage_key",
         [expenseId],
@@ -31,16 +32,17 @@ export async function uploadReceipt(db: Db, me: string, expenseId: string, bytes
       );
       return { id: rows[0]!.id, old: prev.rows[0]?.storage_key };
     });
-    if (old) await deleteFile(old);
-    return { id, url: `/api/receipts/${id}` };
   } catch (e) {
     await deleteFile(key);
     throw e;
   }
+  // After commit the new file is live: a failed cleanup only leaves an orphan, never deletes `key`.
+  if (saved.old) await deleteFile(saved.old).catch((e) => console.error("receipt cleanup failed", e));
+  return { id: saved.id, url: `/api/receipts/${saved.id}` };
 }
 
 export async function removeReceipt(db: Db, me: string, expenseId: string): Promise<void> {
-  await requireWritable(db, expenseId, me);
+  await requireWritable(db, expenseId, me, { live: true });
   const { rows } = await db.query<{ storage_key: string }>(
     "DELETE FROM receipts WHERE expense_id = $1 RETURNING storage_key",
     [expenseId],

@@ -1,6 +1,6 @@
 # Web app (structure)
 
-> Next.js 16 App Router UI in `apps/web/src` (the same app also serves the API, see [../server/README.md](../server/README.md)). Last verified against code: 2026-12-18.
+> Next.js 16 App Router UI in `apps/web/src` (the same app also serves the API, see [../server/README.md](../server/README.md)). Last verified against code: 2026-12-19.
 
 ## Files
 | Path | Role |
@@ -29,10 +29,10 @@
 - `AuthForm` (`views/AuthForm.tsx`): email → `useAuthStart`; code (+ name if `newUser`) → `useVerifyCode` with `client: "web"`; then `router` to `safeNext(?next)`.
 
 ### App shell
-`AppShell` (`components/AppShell.tsx`): `Sidebar` (≥lg 248 px, collapsible to the 72 px md rail; Cmd/Ctrl+B; state in cookie `sg_sidebar`), `MobileNav` (<md floating pill with centre FAB), `OfflineBanner`, `Overlays`, `Toaster`, and one `useLiveSync`. The "Add" button pushes `?add=1` plus `groupId`/`friendId` taken from the current `/groups/:id` or `/friends/:id` path. Nav items: `components/nav.ts` `NAV`.
+`AppShell` (`components/AppShell.tsx`): `Sidebar` (≥lg 248 px, collapsible to the 72 px md rail; Cmd/Ctrl+B; state in cookie `sg_sidebar`), `MobileNav` (<md floating pill: Home, Friends, centre FAB, Groups, Activity; Account via the Dashboard avatar), `OfflineBanner`, `Overlays`, `Toaster`, and one `useLiveSync`. The "Add" button pushes `?add=1` plus `groupId`/`friendId` taken from the current `/groups/:id` or `/friends/:id` path. Nav items: `components/nav.ts` `NAV`.
 
 ### Overlays via query params
-`components/Overlays.tsx` renders at most one overlay from the URL (`lib/useQueryParam.ts`):
+`components/Overlays.tsx` renders at most one overlay from the URL (`lib/useQueryParam.ts`). Opening pushes one history entry, switching overlays replaces it, closing goes back over it (`overlayNav`), so browser Back never reopens a closed overlay; a deep-linked overlay closes with `replace`.
 | Param | Overlay |
 |---|---|
 | `?add=1[&groupId=|&friendId=]` | `AddExpenseModal` (new) |
@@ -49,16 +49,16 @@ Key `N` (outside inputs, no dialog open) opens `?add=1`. `closeOverlay` nulls ev
 ## Rules and invariants
 - Pages stay thin; logic goes in views, components and `lib/`, every file ≤ 300 lines.
 - All data goes through `@repo/api-client/react` hooks (no direct fetch except `lib/api.ts`).
-- Money in forms goes through `parseMoney`/`lib/splitForm.ts`, never `Number()` for amounts (see C-01).
+- The expense form logic is `@repo/core` `expenseForm.ts` (shared with mobile); money goes through `parseMoney`, never `Number()`.
 - Use `useHeld`-wrapped hooks (built in) so SSR and first client render match.
 
 ## Tests
 Component and lib tests with `bun test` (`components/*.test.tsx`, `lib/*.test.ts`, `views/*.test.tsx`, `app/contrast.test.ts`, `app/manifest.test.ts`, `proxy.test.ts`, `copy.test.ts`). Playwright e2e in `apps/web/e2e/*.e2e.ts` (test ids in `e2e/TESTIDS.md`). See [../ops/dev-and-testing.md](../ops/dev-and-testing.md).
 
 ## Gotchas
-- Overlays use `router.push`, so Back reopens closed modals (B-19); `?new=1` / `?invite=1` linger (U-15).
-- No lint script in `apps/web` (T-02).
+- `?new=1` / `?invite=1` linger (U-15).
+- Lint: `bun run lint` at the repo root (oxlint).
 - Next APIs differ from older versions: middleware is `proxy.ts` exporting `proxy`.
 
 ## Known issues
-B-19, U-01, U-02, U-15, U-16, U-18, T-02, T-07.
+U-15, U-16, U-18, T-08.

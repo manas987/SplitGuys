@@ -1,13 +1,12 @@
 "use client";
 // Add/edit expense body: composer card, amount with a currency pill, chip bar, split editor.
-import { CATEGORIES, CURRENCIES } from "@repo/core";
+import { buildExpenseInput, CATEGORIES, CURRENCIES, type ExpenseForm, isDirty, sanitizeAmountInput } from "@repo/core";
 import type { ExpenseInputBody } from "@repo/api-client";
 import type { Friend, Group, PublicUser, User } from "@repo/validator/responses";
 import { Calendar, ChevronDown, StickyNote } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { dateChipLabel, suggestCategory } from "../lib/composer";
-import { amountTyped, todayIso } from "../lib/format";
-import { buildExpense, type SplitForm } from "../lib/splitForm";
+import { todayIso } from "../lib/format";
 import { CategoryTile } from "./CategoryTile";
 import { ComposerContext } from "./ComposerContext";
 import { PayerPicker } from "./PayerPicker";
@@ -22,7 +21,7 @@ type Props = {
   me: User;
   groups: Group[];
   friends: Friend[];
-  initial: SplitForm;
+  initial: ExpenseForm;
   initialFriendIds: string[];
   /** Fallback members (e.g. users on an expense being edited). */
   extraUsers?: PublicUser[];
@@ -32,6 +31,8 @@ type Props = {
   submitLabel: string;
   onSave: (input: ExpenseInputBody, receipt: File | null) => void;
   onCancel: () => void;
+  /** Told whenever the form gains or loses unsaved changes (the modal asks before discarding them). */
+  onDirty?: (dirty: boolean) => void;
 };
 
 const CATEGORY_GROUPS = [...new Set(CATEGORIES.map((c) => c.group))];
@@ -43,7 +44,7 @@ export function ExpenseComposer(p: Props) {
   const [notesOpen, setNotesOpen] = useState(Boolean(p.initial.details));
   const [receipt, setReceipt] = useState<File | null>(null);
   const [categoryPicked, setCategoryPicked] = useState(p.initial.category !== "general");
-  const meUser: PublicUser = { id: me.id, name: me.name, email: me.email, status: me.status };
+  const meUser: PublicUser = { id: me.id, name: me.name, status: me.status };
 
   const members = useMemo(() => {
     const group = form.groupId ? p.groups.find((g) => g.id === form.groupId) : undefined;
@@ -57,20 +58,19 @@ export function ExpenseComposer(p: Props) {
   const switchGroup = (groupId: string | null) => {
     const g = p.groups.find((x) => x.id === groupId);
     const ids = g ? g.members.map((m) => m.id) : [me.id, ...friendIds];
-    setForm({ ...form, groupId, participantIds: ids, payerIds: [me.id], payerAmounts: {}, values: {}, currencyCode: g?.defaultCurrency ?? form.currencyCode });
+    setForm({ ...form, groupId, people: ids, included: ids, payer: me.id, values: {}, currencyCode: g?.defaultCurrency ?? form.currencyCode });
   };
   const toggleFriend = (id: string) => {
     const on = friendIds.includes(id);
     setFriendIds(on ? friendIds.filter((x) => x !== id) : [...friendIds, id]);
-    setForm((f) => ({
-      ...f,
-      participantIds: on ? f.participantIds.filter((x) => x !== id) : [...f.participantIds, id],
-      payerIds: f.payerIds.length > 1 ? f.payerIds.filter((x) => x !== id).concat(on ? [] : [id]) : f.payerIds[0] === id ? [me.id] : f.payerIds,
-    }));
+    const drop = (xs: string[]) => (on ? xs.filter((x) => x !== id) : [...xs, id]);
+    setForm((f) => ({ ...f, people: drop(f.people), included: drop(f.included), payer: on && f.payer === id ? me.id : f.payer }));
   };
 
-  const result = buildExpense(form);
-  const set = <K extends keyof SplitForm>(k: K, v: SplitForm[K]) => setForm({ ...form, [k]: v });
+  const result = buildExpenseInput(form);
+  const dirty = isDirty(p.initial, form) || !!receipt;
+  useEffect(() => p.onDirty?.(dirty), [dirty]); // eslint-disable-line react-hooks/exhaustive-deps
+  const set = <K extends keyof ExpenseForm>(k: K, v: ExpenseForm[K]) => setForm({ ...form, [k]: v });
   const describe = (description: string) => {
     const guess = categoryPicked ? null : suggestCategory(description);
     setForm({ ...form, description, ...(categoryPicked ? {} : { category: guess ?? "general" }) });
@@ -82,7 +82,7 @@ export function ExpenseComposer(p: Props) {
       className="flex min-h-full flex-col"
       onSubmit={(e) => {
         e.preventDefault();
-        if (result.ok) p.onSave(result.input, receipt);
+        if (result.ok) p.onSave(result.body, receipt);
       }}
     >
       <div className="space-y-5 px-6 pb-6 pt-2">
@@ -122,7 +122,7 @@ export function ExpenseComposer(p: Props) {
               data-testid="expense-amount"
               inputMode="decimal"
               value={form.amount}
-              onChange={(e) => set("amount", amountTyped(e.target.value))}
+              onChange={(e) => set("amount", sanitizeAmountInput(e.target.value, form.amount))}
               placeholder="0.00"
               spellCheck={false}
               autoComplete="off"

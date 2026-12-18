@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DELETE as delRoute, POST as uploadRoute } from "@/app/api/expenses/[id]/receipt/route";
@@ -81,4 +81,16 @@ test("routes: multipart upload 201, GET image headers, 413 without/over Content-
   expect((await call(uploadRoute, { body: noField, params, as })).status).toBe(400);
   expect((await call(delRoute, { method: "DELETE", params, as })).status).toBe(204);
   expect((await call(getRoute, { params: { id }, as })).status).toBe(404);
+});
+
+test("replace: if deleting the old file fails, the new receipt still works (B-14)", async () => {
+  const a = await makeUser();
+  const e = await makeExpense({ by: a, participants: [a] });
+  await uploadReceipt(pool(), a.id, e.id, JPEG);
+  const [old] = readdirSync(dir);
+  rmSync(join(dir, old!));
+  mkdirSync(join(dir, old!)); // a non-empty directory: rm() without recursive throws
+  writeFileSync(join(dir, old!, "x"), "x");
+  const r2 = await uploadReceipt(pool(), a.id, e.id, PNG);
+  expect((await getReceipt(pool(), a.id, r2.id)).mimeType).toBe("image/png");
 });

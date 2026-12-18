@@ -3,7 +3,8 @@ import type { Db } from "../../db/client";
 import { badRequest, notEligible } from "../../http/errors";
 
 export const USER_COLS = `id, email, name, status, default_currency AS "defaultCurrency"`;
-export const PUBLIC_COLS = "id, name, email, status";
+/** Other people never see an email (U-20); only /me returns your own. */
+export const PUBLIC_COLS = "id, name, status";
 
 /** PublicUsers for ids, sorted by name then id. */
 export async function publicUsers(

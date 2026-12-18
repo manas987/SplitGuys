@@ -1,11 +1,17 @@
 import * as ImagePicker from "expo-image-picker";
-import { Alert } from "react-native";
+import { Alert, Linking } from "react-native";
 
 export type PickedReceipt = { uri: string; name: string; type: string };
 
 // Camera or library; the server checks magic bytes (jpeg/png/webp) and the 5 MB cap.
 async function launch(camera: boolean): Promise<PickedReceipt | null> {
-  if (camera && !(await ImagePicker.requestCameraPermissionsAsync()).granted) return null;
+  if (camera && !(await ImagePicker.requestCameraPermissionsAsync()).granted) {
+    Alert.alert("Camera access is off", "Turn on camera access for SplitGuys in Settings to take a receipt photo.", [
+      { text: "Not now", style: "cancel" },
+      { text: "Open settings", onPress: () => void Linking.openSettings() },
+    ]);
+    return null;
+  }
   const opts = { mediaTypes: ["images"] as ImagePicker.MediaType[], quality: 0.7 };
   const r = camera ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
   const a = r.canceled ? null : r.assets[0];

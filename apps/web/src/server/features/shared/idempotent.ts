@@ -6,7 +6,6 @@ const OWNER = { expenses: "created_by", comments: "user_id" } as const;
 /**
  * Creates take an optional client-chosen id so the offline queue can retry safely.
  * True = I already created it (the caller returns it as is); someone else's id → 409.
- * ponytail: two concurrent sends of the same id can still hit the PK (500); the queue sends serially, so it doesn't.
  */
 export async function alreadyCreated(db: Db, table: keyof typeof OWNER, id: string | undefined, me: string): Promise<boolean> {
   if (!id) return false;
@@ -14,4 +13,17 @@ export async function alreadyCreated(db: Db, table: keyof typeof OWNER, id: stri
   if (!rows[0]) return false;
   if (rows[0].owner !== me) throw conflict("ID_TAKEN", "This id is already taken");
   return true;
+}
+
+/** Runs `create` once per client id: a repeat, or a concurrent send that loses the PK race, gets the existing id. */
+export async function createOnce(
+  db: Db, table: keyof typeof OWNER, id: string | undefined, me: string, create: () => Promise<string>,
+): Promise<string> {
+  if (await alreadyCreated(db, table, id, me)) return id!;
+  try {
+    return await create();
+  } catch (e) {
+    if ((e as { code?: string }).code === "23505" && (await alreadyCreated(db, table, id, me))) return id!;
+    throw e;
+  }
 }

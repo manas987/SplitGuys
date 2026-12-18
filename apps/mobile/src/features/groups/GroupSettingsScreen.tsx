@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { errorMessage, userMeta } from "@/features/format";
 import { useShareInvite } from "./shareInvite";
-import { haptic, Avatar, Button, Card, Chip, Header, Input, ListRow, Loading, Screen, Text, toast, useColors, useConfirm } from "@/ui";
+import { haptic, Avatar, Button, Card, Chip, ErrorState, Header, Input, ListRow, Loading, Screen, Text, toast, useColors, useConfirm } from "@/ui";
 
 export function GroupSettingsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -23,7 +23,7 @@ export function GroupSettingsScreen() {
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [title, setTitle] = useState<string | null>(null);
-  if (!g.data) return <Screen><Header title="Group settings" /><Loading /></Screen>;
+  if (!g.data) return <Screen><Header title="Group settings" />{g.error ? <ErrorState message={errorMessage(g.error) ?? "Couldn't load this group."} onRetry={() => g.refetch()} /> : <Loading />}</Screen>;
   const group = g.data;
   const memberIds = new Set(group.members.map((m) => m.id));
   const candidates = (friends.data ?? []).filter((f) => !memberIds.has(f.user.id) && f.user.status !== "deleted");
@@ -90,13 +90,13 @@ export function GroupSettingsScreen() {
       <Card style={{ padding: 8, gap: 4, borderColor: c.danger }}>
         <Button testID="group-leave" label="Leave group" variant="ghost"
           onPress={() => ask({ title: `Leave ${group.name}?`, message: "Your balance in this group must be zero.", confirmLabel: "Leave",
-            onConfirm: () => me && remove.mutate({ groupId: id, userId: me }, { onSuccess: () => { toast(`You left ${group.name}`); router.replace("/groups"); } }) })} />
+            onConfirm: () => me && remove.mutate({ groupId: id, userId: me }, { onSuccess: () => { toast(`You left ${group.name}`); router.dismissTo("/groups"); } }) })} />
         {group.deletedAt ? (
           <Button testID="group-restore" label="Restore group" variant="secondary" onPress={() => restore.mutate(id)} />
         ) : (
           <Button testID="group-delete" label="Delete group" variant="danger"
             onPress={() => ask({ title: `Delete ${group.name}?`, message: "Everyone loses access to the group. You can undo this right after.", confirmLabel: "Delete",
-              onConfirm: () => del.mutate(id, { onSuccess: () => { toast("Group deleted", { label: "Undo", onPress: () => restore.mutate(id) }); router.replace("/groups"); } }) })} />
+              onConfirm: () => del.mutate(id, { onSuccess: () => { toast("Group deleted", { label: "Undo", onPress: () => restore.mutate(id) }); router.dismissTo("/groups"); } }) })} />
         )}
       </Card>
       {confirm}

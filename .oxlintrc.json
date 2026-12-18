@@ -1,0 +1,55 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": [
+    "typescript",
+    "react",
+    "react-hooks"
+  ],
+  "categories": {
+    "correctness": "error"
+  },
+  "ignorePatterns": [
+    "**/node_modules/**",
+    "**/.next/**",
+    "**/dist/**",
+    "apps/mobile/android/**",
+    "apps/mobile/ios/**",
+    "**/*.gen.ts",
+    "**/playwright-report/**",
+    "**/test-results/**"
+  ],
+  "overrides": [
+    {
+      "files": [
+        "apps/mobile/**"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "lucide-react-native",
+                "message": "Import per icon: \"lucide-react-native/icons/<name>\" (Metro doesn't tree-shake the barrel)."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "rules": {
+    "no-unused-vars": [
+      "error",
+      {
+        "argsIgnorePattern": "^_",
+        "varsIgnorePattern": "^_"
+      }
+    ],
+    "no-unused-expressions": "off",
+    "react/purity": "warn",
+    "react/refs": "warn",
+    "react/set-state-in-effect": "warn",
+    "react/static-components": "warn"
+  }
+}

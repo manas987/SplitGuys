@@ -1,4 +1,4 @@
-import { type GroupDebt, parseMoney } from "@repo/core";
+import { type GroupDebt, settleAmount } from "@repo/core";
 import type { Debt, PaymentInputBody } from "@repo/api-client";
 
 export const myDebts = (debts: Debt[], me: string, groupId: string): GroupDebt[] => [
@@ -6,15 +6,10 @@ export const myDebts = (debts: Debt[], me: string, groupId: string): GroupDebt[]
   ...debts.filter((d) => d.toUserId === me),
 ].map((d) => ({ groupId, ...d }));
 
-export function paymentBody(d: GroupDebt, amount: string, date: string): { ok: true; body: PaymentInputBody } | { ok: false; error: string } {
-  let minor = 0n;
-  try {
-    minor = parseMoney(amount.trim(), d.currencyCode);
-  } catch {
-    /* invalid → 0 → error below */
-  }
-  if (minor <= 0n) return { ok: false, error: "Enter a valid amount" };
-  return { ok: true, body: { groupId: d.groupId, fromUserId: d.fromUserId, toUserId: d.toUserId, amountMinor: String(minor), currencyCode: d.currencyCode, date } };
+export function paymentBody(d: GroupDebt, amount: string, date: string): { ok: true; body: PaymentInputBody; rest: bigint } | { ok: false; error: string } {
+  const r = settleAmount(amount, BigInt(d.amountMinor), d.currencyCode);
+  if (!r.ok) return r;
+  return { ok: true, rest: r.rest, body: { groupId: d.groupId, fromUserId: d.fromUserId, toUserId: d.toUserId, amountMinor: String(r.minor), currencyCode: d.currencyCode, date } };
 }
 
 /** The debt a deep link (group balances row) asked for, if it is still outstanding. */

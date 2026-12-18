@@ -81,6 +81,11 @@ export function DashboardView() {
 
   return (
     <>
+      {me && ( // phones: the bottom nav has no Account tab
+        <Link href="/account" aria-label="Account" data-testid="mobile-account" className="float-right rounded-full md:hidden">
+          <Avatar user={me} size={40} />
+        </Link>
+      )}
       <PageHeader
         title="Dashboard"
         actions={<>

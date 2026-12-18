@@ -1,6 +1,6 @@
 "use client";
 // Group detail: header, Expenses | Balances, right rail with members (≥lg).
-import { useGroup, useMe } from "@repo/api-client/react";
+import { useGroup, useMe, useRestoreGroup } from "@repo/api-client/react";
 import { isApiError } from "@repo/api-client";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -18,6 +18,7 @@ import { PageHeader } from "../components/PageHeader";
 import { ErrorState, ListSkeleton, Skeleton } from "../components/States";
 import { Button, buttonStyles } from "../components/ui/button";
 import { Segmented } from "../components/ui/segmented";
+import { toast } from "../lib/toast";
 import { useQueryParams } from "../lib/useQueryParam";
 
 export function GroupView() {
@@ -26,6 +27,7 @@ export function GroupView() {
   const me = useMe().data;
   const { set } = useQueryParams();
   const [tab, setTab] = useState<"expenses" | "balances">("expenses");
+  const restore = useRestoreGroup();
 
   if (isApiError(q.error, "NOT_FOUND")) return <NotFound />;
   if (q.error) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
@@ -43,9 +45,11 @@ export function GroupView() {
           title={<span data-testid="group-title">{g.name}</span>}
           eyebrow={<span className="flex items-center gap-2"><GroupTile type={g.type} size={32} /><span className="capitalize">{g.type}</span>{g.deletedAt && <span className="micro rounded-full bg-warning-bg px-2 py-0.5 text-text">Deleted</span>}</span>}
           actions={<>
-            {!g.deletedAt && <ShareInviteButton groupId={g.id} groupName={g.name} />}
-            <Button variant="secondary" data-testid="group-settle" onClick={() => set({ settle: "1", groupId: g.id })}>Settle up</Button>
-            <Button data-testid="group-add-expense" onClick={add}><Plus className="size-4" /> Add expense</Button>
+            {!g.deletedAt && <>
+              <ShareInviteButton groupId={g.id} groupName={g.name} />
+              <Button variant="secondary" data-testid="group-settle" onClick={() => set({ settle: "1", groupId: g.id })}>Settle up</Button>
+              <Button data-testid="group-add-expense" onClick={add}><Plus className="size-4" /> Add expense</Button>
+            </>}
             <Link href={`/groups/${g.id}/settings`} aria-label="Group settings" data-testid="group-settings-link" className={buttonStyles({ size: "icon", variant: "secondary" })}><Settings className="size-[18px]" /></Link>
           </>}
         >
@@ -54,9 +58,16 @@ export function GroupView() {
             <BalanceBadge balances={g.myBalances} />
           </div>
         </PageHeader>
+        {g.deletedAt && (
+          <div role="status" data-testid="group-deleted-banner" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-warning-bg px-4 py-3 text-[14px]">
+            <span>This group was deleted. Restore it to add expenses again.</span>
+            <Button variant="secondary" data-testid="group-restore-banner" loading={restore.isPending}
+              onClick={() => restore.mutate(g.id, { onSuccess: () => toast("Group restored"), onError: () => toast("Couldn't restore the group. Try again.") })}>Restore</Button>
+          </div>
+        )}
         <Segmented value={tab} onChange={setTab} testIdPrefix="group-tab" className="mb-5" options={[{ value: "expenses", label: "Expenses" }, { value: "balances", label: "Balances" }]} />
         {tab === "expenses" ? (
-          <ExpenseList filter={{ groupId: g.id }} empty={<EmptyState title="Nothing to split yet" body="Add the first expense for this group." action={<Button onClick={add} arrow>Add expense</Button>} />} />
+          <ExpenseList filter={{ groupId: g.id }} empty={<EmptyState title="Nothing to split yet" body={g.deletedAt ? "This group was deleted." : "Add the first expense for this group."} action={g.deletedAt ? undefined : <Button onClick={add} arrow>Add expense</Button>} />} />
         ) : (
           <GroupBalances group={g} meId={me.id} />
         )}

@@ -35,6 +35,8 @@ export function errorResponse(
 ): Response {
   if (e instanceof ZodError)
     e = badRequest("Invalid request", z.flattenError(e));
+  else if ((e as { code?: unknown })?.code === "23505") // unique_violation from a race the code didn't catch
+    e = conflict("ID_TAKEN", "This was saved at the same time by another request; try again");
   else if (e instanceof SplitError)
     e = new HttpError(422, "SPLIT_INVALID", e.message, { reason: e.code });
   if (e instanceof HttpError) {

@@ -6,11 +6,11 @@ import {
   useCreateExpense, useFriends, useGroups, useMe, useUpdateExpense, useUploadReceipt,
 } from "@repo/api-client/react";
 import type { ExpenseInputBody } from "@repo/api-client";
-import { useState } from "react";
+import { formErrorMessage, formFromExpense, newForm } from "@repo/core";
+import { useRef, useState } from "react";
 import { todayIso } from "../lib/format";
 import { toast } from "../lib/toast";
 import { useExpenseMaybe } from "../lib/queries";
-import { errorMessage, fromExpense, initialForm } from "../lib/splitForm";
 import { ExpenseComposer } from "./ExpenseComposer";
 import { Skeleton } from "./States";
 import { Dialog } from "./ui/dialog";
@@ -18,7 +18,7 @@ import { Dialog } from "./ui/dialog";
 type Props = { onClose: () => void; groupId?: string | null; friendId?: string | null; editId?: string | null };
 
 function apiMessage(e: unknown): string {
-  if (isApiError(e, "SPLIT_INVALID")) return errorMessage(String((e.details as { reason?: string })?.reason));
+  if (isApiError(e, "SPLIT_INVALID")) return formErrorMessage(String((e.details as { reason?: string })?.reason));
   if (isApiError(e)) return e.message;
   return "Couldn't reach the server. Try again.";
 }
@@ -37,6 +37,12 @@ export function AddExpenseModal({ onClose, groupId, friendId, editId }: Props) {
   const [draftId] = useState(() => crypto.randomUUID());
   const [savedId, setSavedId] = useState<string | null>(null);
   const editing = Boolean(editId);
+  // Esc, overlay click, swipe down, ✕ and Cancel all land here; Save closes through onClose directly.
+  const dirty = useRef(false);
+  const requestClose = () => {
+    if (dirty.current && !window.confirm(editing ? "Discard your changes?" : "Discard this expense? What you typed will be lost.")) return;
+    onClose();
+  };
   const ready = me.data && groups.data && friends.data && (!editing || existing.data);
 
   async function save(input: ExpenseInputBody, receipt: File | null) {
@@ -72,19 +78,15 @@ export function AddExpenseModal({ onClose, groupId, friendId, editId }: Props) {
   );
   if (ready) {
     const user = me.data!;
-    const group = groupId ? groups.data!.find((g) => g.id === groupId) : undefined;
+    const editGroupId = editing ? existing.data!.groupId : groupId;
+    const group = editGroupId ? groups.data!.find((g) => g.id === editGroupId) : undefined;
     const friendIds = editing
       ? existing.data!.users.map((u) => u.id).filter((id) => id !== user.id)
       : friendId ? [friendId] : [];
+    const people = group ? group.members.map((m) => m.id) : editing && editGroupId ? existing.data!.users.map((u) => u.id) : [user.id, ...friendIds];
     const initial = editing
-      ? fromExpense(existing.data!)
-      : initialForm({
-          meId: user.id,
-          participantIds: group ? group.members.map((m) => m.id) : [user.id, ...friendIds],
-          currencyCode: group?.defaultCurrency ?? user.defaultCurrency,
-          groupId: group?.id ?? null,
-          today: todayIso(),
-        });
+      ? formFromExpense(existing.data!, people)
+      : newForm({ me: user.id, people, currencyCode: group?.defaultCurrency ?? user.defaultCurrency, groupId: group?.id ?? null, date: todayIso() });
     body = (
       <ExpenseComposer
         me={user}
@@ -98,13 +100,14 @@ export function AddExpenseModal({ onClose, groupId, friendId, editId }: Props) {
         serverError={error}
         submitLabel={editing ? "Save changes" : "Save"}
         onSave={save}
-        onCancel={onClose}
+        onCancel={requestClose}
+        onDirty={(d) => (dirty.current = d)}
       />
     );
   }
 
   return (
-    <Dialog open onClose={onClose} title={editing ? "Edit expense" : "Add an expense"} width={640} testId="add-expense-modal">
+    <Dialog open onClose={requestClose} title={editing ? "Edit expense" : "Add an expense"} width={640} testId="add-expense-modal">
       {body}
     </Dialog>
   );

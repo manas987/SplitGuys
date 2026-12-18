@@ -5,8 +5,8 @@ import type { z } from "zod";
 import { type Db, withTx } from "../../db/client";
 import { badRequest, notEligible, notFound } from "../../http/errors";
 import { decodeCursor, toPage } from "../../http/pagination";
-import { areFriends, requireMember, visibleTo } from "../shared/access";
-import { alreadyCreated } from "../shared/idempotent";
+import { canSeeUser, lockUsers, requireMember, visibleTo } from "../shared/access";
+import { createOnce } from "../shared/idempotent";
 import { loadExpenses } from "./expenseView";
 import { type ExpenseData, checkEligibility, logExpenseActivity, requireVisible, requireWritable, writeExpense } from "./expenseWrite";
 
@@ -23,10 +23,12 @@ const involved = (i: Input) => [
 ];
 
 /** Inside the write tx: validate eligibility, then compute shares with core (SplitError → 422 via route()). */
-async function prepare(c: Db, me: string, i: Input): Promise<ExpenseData> {
+async function prepare(c: Db, me: string, i: Input, alsoLock: string[] = []): Promise<ExpenseData> {
   // Non-group with only me would show up nowhere (no friend, no group), so it's refused.
   if (!i.groupId && involved(i).length < 2) throw notEligible("Pick a group or a friend to split with");
   await checkEligibility(c, me, i.groupId, involved(i));
+  // After the membership locks, all at once (sorted): a balance check waits for this write.
+  await lockUsers(c, [...involved(i), ...alsoLock]);
   const shares = computeShares({ amountMinor: i.amountMinor, payers: i.payers, split: i.split });
   const { payers, split, ...rest } = i;
   return { ...rest, splitType: split.type, splitInput: { payers, split }, shares };
@@ -38,29 +40,29 @@ export async function getExpense(db: Db, me: string, id: string): Promise<Expens
 }
 
 export async function createExpense(db: Db, me: string, i: Input): Promise<Expense> {
-  if (await alreadyCreated(db, "expenses", i.id, me)) return getExpense(db, me, i.id!);
-  const id = await withTx(async (c) => {
+  const id = await createOnce(db, "expenses", i.id, me, () => withTx(async (c) => {
     const d = await prepare(c, me, i);
     const id = await writeExpense(c, me, d);
     await logExpenseActivity(c, me, "expense_created", id);
     return id;
-  });
+  }));
   return getExpense(db, me, id);
 }
 
 /** Full replace. Not for payments. Eligibility is re-checked against the new group/participants. */
 export async function updateExpense(db: Db, me: string, id: string, i: Input): Promise<Expense> {
-  const old = await requireWritable(db, id, me);
-  if (old.isPayment) throw badRequest("Payments cannot be edited; delete and re-record instead");
   await withTx(async (c) => {
-    const d = await prepare(c, me, i);
+    // Read inside the tx and lock the row, so a concurrent edit can't make these notes describe stale values.
+    const old = await requireWritable(c, id, me, { live: true, lock: true });
+    if (old.isPayment) throw badRequest("Payments cannot be edited; delete and re-record instead");
+    const before = await c.query<{ user_id: string; paid_minor: string; owed_minor: string }>(
+      "SELECT user_id, paid_minor, owed_minor FROM expense_shares WHERE expense_id = $1", [id]);
+    const d = await prepare(c, me, i, before.rows.map((r) => r.user_id)); // people dropped change balance too
     const notes: string[] = [];
     if (BigInt(old.amountMinor) !== d.amountMinor || old.currencyCode !== d.currencyCode)
       notes.push(`Amount changed from ${formatMoney(old.amountMinor, old.currencyCode)} to ${formatMoney(d.amountMinor, d.currencyCode)}`);
     if (old.description !== d.description) notes.push(`Description changed from "${old.description}" to "${d.description}"`);
     if (old.date !== d.date) notes.push(`Date changed from ${old.date} to ${d.date}`);
-    const before = await c.query<{ user_id: string; paid_minor: string; owed_minor: string }>(
-      "SELECT user_id, paid_minor, owed_minor FROM expense_shares WHERE expense_id = $1", [id]);
     notes.push(...(await shareNotes(c, before.rows, d, old.currencyCode)));
     await writeExpense(c, me, d, id);
     for (const content of notes)
@@ -98,7 +100,7 @@ export async function listExpenses(db: Db, me: string, q: ListQuery): Promise<Pa
     vals.push(q.groupId);
     where = "e.group_id = $1";
   } else if (q.friendId) {
-    if (!(await areFriends(db, me, q.friendId))) throw notFound();
+    if (!(await canSeeUser(db, me, q.friendId))) throw notFound();
     vals.push(me, q.friendId);
     where = `EXISTS (SELECT 1 FROM expense_shares s1 WHERE s1.expense_id = e.id AND s1.user_id = $1)
       AND EXISTS (SELECT 1 FROM expense_shares s2 WHERE s2.expense_id = e.id AND s2.user_id = $2)`;

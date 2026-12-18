@@ -53,6 +53,7 @@ describe("ExpenseInput", () => {
       { details: "x".repeat(2001) },
       { groupId: "nope" },
       { payers: [] },
+      { payers: [{ userId: A, amountMinor: "500" }, { userId: B, amountMinor: "500" }] }, // one payer per expense
     ])
       expect(ExpenseInput.safeParse(expense(over)).success).toBe(false);
   });

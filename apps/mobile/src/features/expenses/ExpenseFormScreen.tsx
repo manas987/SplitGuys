@@ -1,7 +1,7 @@
 import type { Expense } from "@repo/api-client";
 import { onlineManager } from "@tanstack/react-query";
 import { useCreateExpense, useUpdateExpense, useUploadReceipt } from "@repo/api-client/react";
-import { getCurrency, suggestCategory } from "@repo/core";
+import { buildExpenseInput, type ExpenseForm, formFromExpense, getCurrency, isDirty, newForm, preview, sanitizeAmountInput, suggestCategory } from "@repo/core";
 import { randomUUID } from "expo-crypto";
 import { Image } from "expo-image";
 import { router, usePreventRemove } from "expo-router";
@@ -10,6 +10,7 @@ import Divide from "lucide-react-native/icons/divide";
 import NotebookPen from "lucide-react-native/icons/notebook-pen";
 import Paperclip from "lucide-react-native/icons/paperclip";
 import Wallet from "lucide-react-native/icons/wallet";
+import X from "lucide-react-native/icons/x";
 import { type ComponentRef, useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, TextInput, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
@@ -17,12 +18,10 @@ import { shortDate } from "@/features/dates";
 import { errorMessage, isoDate, payerSummary } from "@/features/format";
 import { haptic, Button, Card, Chip, Header, Input, Loading, Screen, Text, radius, toast, type, useColors, useConfirm } from "@/ui";
 import { CategoryTile, categoryLabel } from "./CategoryTile";
-import { isDirty, sanitizeAmount } from "./formState";
 import { PayerSheet } from "./PayerSheet";
 import { CategorySheet, CurrencySheet, DateSheet } from "./PickerSheets";
 import { pickReceipt, type PickedReceipt } from "./receipt";
 import { SPLIT_LABEL, SplitSheet } from "./SplitSheet";
-import { buildExpenseInput, formFromExpense, newForm, preview, type ExpenseForm } from "./splitForm";
 import { usePeople, type With } from "./usePeople";
 import { WhoField } from "./WhoField";
 
@@ -37,7 +36,9 @@ export function ExpenseFormScreen({ initial, expense }: { initial: With; expense
   const amountRef = useRef<ComponentRef<typeof TextInput>>(null);
   const [categoryPicked, setCategoryPicked] = useState(!!expense);
   const [showNotes, setShowNotes] = useState(!!expense?.details);
-  const { me, people, ready, defaultCurrency, groupName } = usePeople(w, expense?.users);
+  // Editing: people on the expense stay nameable (non-friends) and, in its own group, kept even if they left.
+  const { me, people, ready, defaultCurrency, groupName } =
+    usePeople(w, expense && (!w.groupId || w.groupId === expense.groupId) ? expense.users : []);
   const [form, setForm] = useState<ExpenseForm | null>(null);
   const base = useRef<ExpenseForm | null>(null);
   const [leaving, setLeaving] = useState(false);
@@ -51,15 +52,16 @@ export function ExpenseFormScreen({ initial, expense }: { initial: With; expense
   const update = useUpdateExpense();
   const upload = useUploadReceipt();
   // Rebuild only when *who* changes (picked group/friends), not when a refetch or live sync reshuffles people:
-  // that would reset the payer and split someone already set. Editing never rebuilds.
+  // that would reset the payer and split someone already set. Editing rebuilds only once you change who.
   const withKey = `${w.groupId}|${w.friendIds.join(",")}`;
+  const [firstKey] = useState(withKey);
   const title = expense ? "Edit expense" : "Add expense";
 
   useEffect(() => {
     if (!ready || !me) return;
     const ids = people.map((p) => p.id);
     setForm((f) => {
-      if (expense) return f ?? (base.current = formFromExpense(expense, ids));
+      if (expense && withKey === firstKey) return f ?? (base.current = formFromExpense(expense, ids));
       const fresh = newForm({ me: me.id, people: ids, currencyCode: f?.currencyCode ?? defaultCurrency, groupId: w.groupId, date: f?.date ?? isoDate() });
       return f ? { ...fresh, description: f.description, amount: f.amount, category: f.category, details: f.details } : (base.current = fresh);
     });
@@ -100,8 +102,12 @@ export function ExpenseFormScreen({ initial, expense }: { initial: With; expense
         return router.back();
       }
       toast(expense ? "Changes saved" : `"${e.description}" added`);
-      if (receipt) upload.mutate({ expenseId: e.id, file: receipt }, { onSettled: () => router.back() });
-      else router.back();
+      if (!receipt) return router.back();
+      // The expense is saved either way; a failed upload says so instead of failing silently.
+      upload.mutate({ expenseId: e.id, file: receipt }, {
+        onError: () => toast("Saved, but the receipt didn't upload. Add it again from the expense."),
+        onSettled: () => router.back(),
+      });
     };
     if (!receipt) { // instant: leave now; the row shows "Saving" until the server confirms
       if (expense) update.fire({ expenseId: expense.id, input: built.body });
@@ -115,7 +121,6 @@ export function ExpenseFormScreen({ initial, expense }: { initial: With; expense
     if (expense) update.mutate({ expenseId: expense.id, input: built.body }, { onSuccess: done, onError });
     else create.mutate(body, { onSuccess: done, onError });
   };
-  const withLabel = w.groupId ? `${groupName ?? "Group"}${people.length ? ` · ${people.length}` : ""}` : people.slice(1).map((p) => p.name).join(", ");
   const pickGroup = (groupId: string) => { setW({ groupId, friendIds: [] }); descRef.current?.focus(); };
   const toggleFriend = (id: string) =>
     setW({ groupId: null, friendIds: w.friendIds.includes(id) ? w.friendIds.filter((x) => x !== id) : [...w.friendIds, id] });
@@ -125,15 +130,8 @@ export function ExpenseFormScreen({ initial, expense }: { initial: With; expense
     <Screen testID="expense-form-screen">
       <Header close title={title} testID="expense-close"
         right={<Button testID="expense-save" label="Save" size="sm" onPress={save} disabled={!built.ok} loading={pending} />} />
-      {expense ? (
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-          <Text color="textMuted">With you and:</Text>
-          <Chip testID="expense-with" label={withLabel} />
-        </View>
-      ) : (
-        <WhoField value={w} chips={chips} autoFocus={askWho} onGroup={pickGroup} onFriend={toggleFriend}
-          onRemove={(id) => (w.groupId ? setW({ groupId: null, friendIds: [] }) : toggleFriend(id))} />
-      )}
+      <WhoField value={w} chips={chips} autoFocus={askWho} onGroup={pickGroup} onFriend={toggleFriend}
+        onRemove={(id) => (w.groupId ? setW({ groupId: null, friendIds: [] }) : toggleFriend(id))} />
       <Card style={{ padding: 16, gap: 12, borderRadius: radius.xl }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
           <Pressable testID="expense-category" accessibilityRole="button" accessibilityLabel={`Category: ${categoryLabel(form.category)}`} onPress={() => setSheet("category")}>
@@ -147,8 +145,8 @@ export function ExpenseFormScreen({ initial, expense }: { initial: With; expense
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
           <Chip testID="expense-currency" label={`${form.currencyCode} ▾`} onPress={() => setSheet("currency")} />
           <TextInput ref={amountRef} testID="expense-amount" accessibilityLabel="Amount" placeholder={getCurrency(form.currencyCode).decimals ? "0.00" : "0"}
-            placeholderTextColor={c.textFaint} keyboardType="numbers-and-punctuation" value={form.amount}
-            onChangeText={(v) => set({ amount: sanitizeAmount(v, form.amount) })} style={[type.display, { flex: 1, color: c.text }]} />
+            placeholderTextColor={c.textFaint} keyboardType="decimal-pad" value={form.amount}
+            onChangeText={(v) => set({ amount: sanitizeAmountInput(v, form.amount) })} style={[type.display, { flex: 1, color: c.text }]} />
         </View>
         {summary ? <Animated.View entering={FadeIn}><Text testID="expense-preview" variant="caption" color="textMuted">{summary}</Text></Animated.View> : null}
       </Card>
@@ -159,6 +157,7 @@ export function ExpenseFormScreen({ initial, expense }: { initial: With; expense
         <Chip testID="expense-receipt" label="Receipt"
           icon={receipt ? <Image source={{ uri: receipt.uri }} style={{ width: 22, height: 22, borderRadius: 4 }} /> : optIcon(Paperclip)}
           onPress={async () => setReceipt((await pickReceipt()) ?? receipt)} />
+        {receipt ? <Chip testID="expense-receipt-remove" icon={optIcon(X)} label="Remove receipt" onPress={() => setReceipt(null)} /> : null}
         {showNotes ? null : <Chip testID="expense-add-note" icon={optIcon(NotebookPen)} label="Note" onPress={() => setShowNotes(true)} />}
       </ScrollView>
       {splitErr ? <Text testID="expense-error" color="danger">{built.error}</Text> : null}

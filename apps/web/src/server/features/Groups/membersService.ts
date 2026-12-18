@@ -2,7 +2,7 @@ import { netByCurrency } from "@repo/core";
 import type { GroupDetail } from "@repo/validator/responses";
 import { type Db, withTx } from "../../db/client";
 import { conflict, notEligible, notFound } from "../../http/errors";
-import { areFriends, befriend, memberIds, requireMember } from "../shared/access";
+import { areFriends, befriend, lockUsers, memberIds, requireMember } from "../shared/access";
 import { logActivity } from "../shared/activity";
 import { loadLedger } from "../shared/ledger";
 import { type Invitee, sendInvites } from "../../mail/invite";
@@ -19,6 +19,7 @@ export async function addMember(
   const invited: Invitee[] = [];
   const g = await withTx(async (c) => {
     const g = await requireMember(c, groupId, me, true);
+    if (g.deletedAt) throw notFound();
     let userId: string;
     if ("userId" in input) {
       userId = input.userId;
@@ -57,6 +58,7 @@ export async function removeMemberIn(c: Db, me: string, groupId: string, userId:
       throw e;
     });
   if (!target.rowCount) throw notFound();
+  await lockUsers(c, [userId], true); // waits for in-flight expense deletes/edits, then sees them
   const members = await memberIds(c, groupId);
   for (const nets of netByCurrency(await loadLedger(c, { groupId })).values())
     if (nets.get(userId)) throw conflict("BALANCE_NOT_ZERO", "Settle up before leaving the group");

@@ -1,6 +1,6 @@
 # Auth and security
 
-> Email-code login, sessions, CSRF, rate limits, authorization helpers, receipts storage and invite links. Last verified against code: 2026-12-18.
+> Email-code login, sessions, CSRF, rate limits, authorization helpers, receipts storage and invite links. Last verified against code: 2026-12-19.
 
 ## Files
 | Path | Role |
@@ -85,4 +85,4 @@
 - Expired sessions are only deleted at that user's next sign-in (`ponytail:` in `Auth/authService.ts`).
 
 ## Known issues
-B-14, B-21, B-30, B-31, U-20, T-07.
+B-30, B-31, T-08.

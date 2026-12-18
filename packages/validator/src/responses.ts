@@ -12,10 +12,10 @@ export type User = {
   status: UserStatus;
   defaultCurrency: string;
 };
+/** Someone else: never their email (only /me returns your own). */
 export type PublicUser = {
   id: string;
   name: string;
-  email: string;
   status: UserStatus;
 };
 export type AuthResponse = { user: User; token?: string }; // token only when client = 'mobile'

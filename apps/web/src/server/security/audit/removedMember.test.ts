@@ -43,16 +43,20 @@ describe("removed group member", () => {
   });
   test("expenses in a soft-deleted group are read-only → 404 on write", async () => {
     const w = await world();
-    expect((await api("DELETE", "groups/[id]", { auth: w.A, params: { id: w.g.id } })).status).toBe(204);
+    await softDeleteGroup(w); // a group deleted while unsettled (only possible before B-33)
     expect((await api("DELETE", "expenses/[id]", { auth: w.A, ...id(w) })).status).toBe(404);
   });
 });
+
+const softDeleteGroup = (w: World) =>
+  pool().query("UPDATE groups SET deleted_at = now(), deleted_by = $2 WHERE id = $1", [w.g.id, w.a.id]);
 
 describe("zero-balance check on removal", () => {
   test("removing a member from a soft-deleted group → 404 (would hide their debt)", async () => {
     const w = await world();
     expect((await api("DELETE", "groups/[id]/members/[userId]", { auth: w.A, params: { id: w.g.id, userId: w.c.id } })).status).toBe(409);
-    expect((await api("DELETE", "groups/[id]", { auth: w.A, params: { id: w.g.id } })).status).toBe(204);
+    expect((await api("DELETE", "groups/[id]", { auth: w.A, params: { id: w.g.id } })).status).toBe(409);
+    await softDeleteGroup(w); // legacy: deleted while unsettled
     expect((await api("DELETE", "groups/[id]/members/[userId]", { auth: w.A, params: { id: w.g.id, userId: w.c.id } })).status).toBe(404);
   });
   test("restoring an expense whose participant left the group → 422 NOT_ELIGIBLE", async () => {
@@ -63,5 +67,18 @@ describe("zero-balance check on removal", () => {
     expect(r.status).toBe(422);
     const { rows } = await pool().query("SELECT deleted_at FROM expenses WHERE id = $1", [w.e.id]);
     expect(rows[0].deleted_at).not.toBeNull();
+  });
+});
+
+describe("soft-deleted expense (B-13)", () => {
+  test("edit, comment and receipt → 404 until restored", async () => {
+    const w = await world();
+    expect((await api("DELETE", "expenses/[id]", { auth: w.A, ...id(w) })).status).toBe(204);
+    const patch = await api("PATCH", "expenses/[id]", { auth: w.A, ...id(w), body: expenseBody(w.g.id, w.a.id, [w.a.id, w.c.id]) });
+    expect(patch.status).toBe(404);
+    expect((await api("POST", "expenses/[id]/comments", { auth: w.A, ...id(w), body: { content: "hi" } })).status).toBe(404);
+    expect((await api("POST", "expenses/[id]/receipt", { auth: w.A, ...id(w), form: fileForm(PNG) })).status).toBe(404);
+    expect((await api("POST", "expenses/[id]/restore", { auth: w.A, ...id(w) })).status).toBe(200);
+    expect((await api("POST", "expenses/[id]/comments", { auth: w.A, ...id(w), body: { content: "hi" } })).status).toBe(201);
   });
 });

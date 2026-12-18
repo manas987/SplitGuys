@@ -9,7 +9,7 @@ import { Avatar } from "./Avatar";
 import { toneText } from "./BalanceBadge";
 import { MoneyText } from "./MoneyText";
 import { SectionLabel } from "./PageHeader";
-import { emailLine } from "./userLine";
+import { statusLine } from "./userLine";
 import { Button } from "./ui/button";
 
 export function GroupBalances({ group, meId }: { group: GroupDetail; meId: string }) {
@@ -30,7 +30,7 @@ export function GroupBalances({ group, meId }: { group: GroupDetail; meId: strin
                 <Avatar user={m} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold">{name(m.id)}</span>
-                  <span className="block truncate text-[13px] text-muted">{emailLine(m)}</span>
+                  <span className="block truncate text-[13px] text-muted">{statusLine(m)}</span>
                 </span>
                 <span className="flex flex-col items-end gap-0.5 text-right">
                   {nets.length === 0 && <span className="text-[13px] text-muted">settled up</span>}

@@ -3,17 +3,19 @@ import { type Db, withTx } from "../../db/client";
 import { conflict } from "../../http/errors";
 import { clearKeys } from "../../security/rateLimit";
 import { removeMemberIn } from "../Groups/membersService";
+import { lockUsers } from "../shared/access";
 import { loadLedger } from "../shared/ledger";
 
 /**
  * Anonymizes the account; other people's history (expenses, shares, comments, receipts, activity)
  * stays and shows "Deleted user". Requires every balance to be zero: per group, and per person outside groups.
  */
-// ponytail: memberships in soft-deleted groups are kept (their ledger is frozen); a restored group
-// shows "Deleted user" as a member. Non-group expenses racing this tx aren't locked out.
+// ponytail: memberships in soft-deleted groups are kept (their ledger is frozen and settled, since only
+// settled groups can be deleted); a restored group shows "Deleted user" as a member.
 export async function deleteAccount(db: Db, userId: string): Promise<void> {
   await withTx(async (c) => {
     await c.query("SELECT 1 FROM users WHERE id = $1 FOR UPDATE", [userId]);
+    await lockUsers(c, [userId], true); // in-flight expenses involving me land first, then count
     const ledger = await loadLedger(c, { userId });
     const groupIds = new Set(ledger.map((e) => e.groupId));
     const unsettled = [...groupIds].some((g) => {

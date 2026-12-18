@@ -1,6 +1,6 @@
 # Mobile app (structure)
 
-> Expo / React Native app (Android first) in `apps/mobile`: expo-router routes, feature screens, a small UI kit, and the shared API client. Last verified against code: 2026-12-18.
+> Expo / React Native app (Android first) in `apps/mobile`: expo-router routes, feature screens, a small UI kit, and the shared API client. Last verified against code: 2026-12-19.
 
 ## Files
 | Path | Role |
@@ -30,7 +30,7 @@
 
 ### Theme and haptics
 - `ui/theme.ts`: `useColors()` picks light/dark from `useColorScheme()`; `fonts`, `type` scale, `space`, `radius`, `pastels`. Values copied from [../product/design-system.md](../product/design-system.md) (`ponytail:` two copies with web `globals.css`).
-- Account → Appearance calls `Appearance.setColorScheme` (not persisted, U-10).
+- Account → Appearance: `state/theme.ts` saves the choice in AsyncStorage and applies it with `Appearance.setColorScheme`; `_layout.tsx` calls `loadScheme()` at startup.
 - `ui/haptics.ts`: `haptic.select` (chips, tabs), `tap` (FAB, swipe reveal), `success` (saved), `warn` (removed). Fire-and-forget.
 
 ### API URL
@@ -52,9 +52,9 @@
 `bun test src e2e` in `apps/mobile`: `state/*.test.ts`, `features/**/*.test.ts`, `ui/*.test.ts`, `e2e/adb.test.ts`. Android smoke: `e2e/smoke.ts`.
 
 ## Gotchas
-- Lint is broken: typescript-eslint doesn't support TS 7 (T-02).
+- Lint: `bun run lint` at the repo root (oxlint).
 - `signOut` clears the cache (the confirm warns about unsynced writes); `signOut(undefined, true)` on a 401 keeps it so queued writes sync after signing back in.
 - During UI work, avoid rebuilding the APK after every change; rely on hot reload.
 
 ## Known issues
-B-15, U-10, U-12, U-13, U-19, F-06, F-07, F-13, T-02.
+U-19, F-06, F-07, F-13.

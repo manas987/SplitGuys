@@ -84,3 +84,30 @@ export async function befriend(db: Db, a: string, b: string): Promise<boolean> {
   );
   return rowCount === 1;
 }
+
+/**
+ * Per-user advisory locks for the rest of the tx, taken in id order (no deadlocks).
+ * Shared: writes that move balances (expenses, payments). Exclusive: balance checks that must see
+ * every write (leave/remove member, delete group, remove friend, delete account).
+ */
+export async function lockUsers(c: Db, ids: string[], exclusive = false): Promise<void> {
+  const fn = exclusive ? "pg_advisory_xact_lock" : "pg_advisory_xact_lock_shared";
+  for (const id of [...new Set(ids)].sort()) await c.query(`SELECT ${fn}(hashtext('user:' || $1::text))`, [id]);
+}
+
+/** Friends, or people I share a group or an expense with: their friend page and shared list open (B-10). */
+export async function canSeeUser(db: Db, me: string, other: string): Promise<boolean> {
+  if (me === other) return false;
+  const { rowCount } = await db.query(
+    `SELECT 1 WHERE EXISTS (SELECT 1 FROM friendships WHERE user_low = least($1::uuid, $2::uuid) AND user_high = greatest($1::uuid, $2::uuid))
+       OR EXISTS (SELECT 1 FROM group_members a JOIN group_members b ON b.group_id = a.group_id
+                  JOIN groups g ON g.id = a.group_id AND g.deleted_at IS NULL
+                  WHERE a.user_id = $1 AND b.user_id = $2)
+       OR EXISTS (SELECT 1 FROM expense_shares a JOIN expense_shares b ON b.expense_id = a.expense_id
+                  JOIN expenses e ON e.id = a.expense_id AND e.deleted_at IS NULL
+                  LEFT JOIN groups g ON g.id = e.group_id
+                  WHERE a.user_id = $1 AND b.user_id = $2 AND g.deleted_at IS NULL)`,
+    [me, other],
+  );
+  return rowCount === 1;
+}

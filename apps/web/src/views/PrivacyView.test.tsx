@@ -5,7 +5,7 @@ import { PrivacyView } from "./PrivacyView";
 test("privacy policy covers data, third parties, permissions and contact", () => {
   const out = html(<PrivacyView />);
   for (const s of ["Privacy policy", "sign-in code", "receipt", "IP address", "Vercel", "Neon", "Vercel Blob", "Resend",
-    "camera", "privacy@example.com", "don&#x27;t sell", "advertising"]) expect(out).toContain(s);
+    "camera", "manaskushwaha123@gmail.com", "don&#x27;t sell", "advertising"]) expect(out).toContain(s);
 });
 
 test("no password is collected", () => {

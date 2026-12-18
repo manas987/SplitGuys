@@ -66,7 +66,6 @@ test("payerSummary", () => {
   const names = (id: string) => (id === "b" ? "Ben" : "Cy");
   expect(payerSummary("a", "a", names)).toBe("Paid by you");
   expect(payerSummary("b", "a", names)).toBe("Paid by Ben");
-  expect(payerSummary("multi", "a", names)).toBe("Paid by multiple people");
 });
 
 test("errorMessage", async () => {
@@ -78,10 +77,10 @@ test("errorMessage", async () => {
   expect(errorMessage(null)).toBeNull();
 });
 
-test("userMeta: deleted users never show their placeholder email; invited are marked", () => {
-  expect(userMeta({ email: "a@x.io", status: "active" })).toBe("a@x.io");
-  expect(userMeta({ email: "a@x.io", status: "invited" })).toBe("a@x.io · invited");
-  expect(userMeta({ email: "deleted+u1@invalid", status: "deleted" })).toBe("Account deleted");
+test("userMeta: no emails (U-20); invited and deleted are marked", () => {
+  expect(userMeta({ status: "active" })).toBe("");
+  expect(userMeta({ status: "invited" })).toBe("Invited");
+  expect(userMeta({ status: "deleted" })).toBe("Account deleted");
 });
 
 test("someone adding themselves (join link) reads as joined", () => {

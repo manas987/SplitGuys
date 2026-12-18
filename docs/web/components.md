@@ -1,6 +1,6 @@
 # Web components
 
-> Catalog of `apps/web/src/components`, grouped by purpose, with what each exports. Last verified against code: 2026-12-18.
+> Catalog of `apps/web/src/components`, grouped by purpose, with what each exports. Last verified against code: 2026-12-19.
 
 ## Files
 All paths below are under `apps/web/src/components/`.
@@ -22,7 +22,7 @@ All paths below are under `apps/web/src/components/`.
 | `AppShell.tsx` | `AppShell` | sidebar + mobile nav + overlays + toaster + live sync |
 | `Sidebar.tsx` | `Sidebar` | ≥lg 248 px, collapsible to the 72 px rail |
 | `MagnifyingDock.tsx` (+ `.css`) | `MagnifyingDock` | magnifying icon rail (after Bencho's, MIT) |
-| `MobileNav.tsx` | `MobileNav` | <md floating pill, five slots, centre FAB |
+| `MobileNav.tsx` | `MobileNav` | <md floating pill: Home, Friends, centre FAB, Groups, Activity |
 | `nav.ts` | `NAV`, `isActive`, `SIDEBAR_COOKIE`, `NavItem` | |
 | `Overlays.tsx` | `Overlays` | query-param overlays (see [README.md](README.md)) |
 | `OfflineBanner.tsx` | `OfflineBanner`, `OfflineBannerView` | |
@@ -39,13 +39,13 @@ All paths below are under `apps/web/src/components/`.
 | `ExpenseComposer.tsx` | `ExpenseComposer` | amount with currency pill, chip bar, `SplitEditor`, `PayerPicker` |
 | `ComposerContext.tsx` | `ComposerContext` | "With you and…": group select, friend chips, "+ Add person" by email |
 | `SplitEditor.tsx` | `SplitEditor` | split modes with a live preview from core `computeShares` |
-| `PayerPicker.tsx` | `PayerPicker` | single payer select or multiple payers with "left" footer |
+| `PayerPicker.tsx` | `PayerPicker` | single payer select (one payer per expense) |
 | `ExpenseList.tsx` | `ExpenseList`, `groupByMonth` | infinite list by month, merges pending rows (`useWithPending`); tapping a failed pending row retries it |
 | `ExpenseRow.tsx` | `ExpenseRow` | date block, category tile, title/meta, lent/borrowed/settled |
 | `ExpenseDrawer.tsx` | `ExpenseDrawer` | `?expense=<id>`: details, paid/owed, receipt, comments, edit/delete/restore |
 | `ReceiptUploader.tsx` | `ReceiptUploader`, `RECEIPT`, `receiptProblem` | client checks mirror the server (≤5 MB, jpeg/png/webp) |
 | `ReceiptPanel.tsx` | `ReceiptPanel` | thumbnail + Replace / Remove |
-| `Comments.tsx` | `Comments` | thread with pill composer (`useCreateComment`) |
+| `Comments.tsx` | `Comments` | thread with pill composer (`useCreateComment`); delete (always visible on touch) asks first, errors toast |
 | `CategoryTile.tsx` | `CategoryTile`, `categoryLabel` | |
 | `PendingWrites.tsx` | `PendingWrites`, `PendingWritesView` | only queued comments; other writes show in place |
 | `InfiniteSentinel.tsx` | `InfiniteSentinel` | IntersectionObserver + button fallback |
@@ -59,13 +59,13 @@ All paths below are under `apps/web/src/components/`.
 | `DashboardRail.tsx` | `DashboardRail` | settle shortcuts + five latest activity items |
 | `GroupBalances.tsx` | `GroupBalances` | member nets + suggested debts with Settle |
 | `MyGroupDebts.tsx` | `MyGroupDebts` | only my debts in a group, each with Settle |
-| `SettleUpModal.tsx` | `SettleUpModal` | `?settle=1…`: pick a computed debt, `useCreatePayment().fire` |
+| `SettleUpModal.tsx` | `SettleUpModal` | `?settle=1…`: pick a computed debt, `useCreatePayment().fire`; partial amounts OK ("₹X still owed after this"), more than owed is blocked (core `settleAmount`) |
 | `NewGroupDialog.tsx` | `NewGroupDialog` | |
 | `AddFriendDialog.tsx` | `AddFriendDialog` | |
 | `AddMemberForm.tsx` | `AddMemberForm` | by email (invites) or pick a friend |
 | `InviteLink.tsx` | `ShareInviteButton`, `InviteLinkCard` | share sheet or clipboard for `/join/<code>` |
 | `Avatar.tsx` | `Avatar`, `AvatarStack`, `GroupTile`, `tint` | |
-| `userLine.ts` | `emailLine` | hides placeholder emails of deleted users |
+| `userLine.ts` | `statusLine` | "Invited" note under a name (emails are never shown) |
 | `ConfirmDialog.tsx` | `useConfirm`, `ConfirmBody` | promise-style confirm |
 | `SpendingCharts.tsx` | `RankedBars`, `MonthBars` | single-hue charts |
 
@@ -91,4 +91,4 @@ All paths below are under `apps/web/src/components/`.
 - `BalanceAmount` and `Textarea` are dead exports (C-07); `select.tsx` duplicates field styles.
 
 ## Known issues
-B-19, U-02, U-03, U-06, U-08, U-09, U-17, U-18, C-05, C-06, C-07.
+B-19, U-03, U-06, U-08, U-09, U-17, U-18, C-05, C-06, C-07.

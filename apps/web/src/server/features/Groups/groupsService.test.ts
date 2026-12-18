@@ -53,12 +53,24 @@ test("list: my non-deleted groups; delete/restore", async () => {
   expect(r.deletedAt).toBeNull();
 });
 
-test("deleted group's expenses are excluded from balances", async () => {
-  const [a, b] = [await makeUser(), await makeUser()];
-  const g = await makeGroup(a, [b]);
-  await makeExpense({ by: a, participants: [a, b], groupId: g.id });
+test("delete: blocked while anyone in the group owes; any member can delete once settled", async () => {
+  const [a, b, c] = [await makeUser(), await makeUser(), await makeUser()];
+  const g = await makeGroup(a, [b, c]);
+  await makeExpense({ by: b, participants: [b, c], groupId: g.id }); // a isn't involved, still blocked
+  expect(await fail(deleteGroup(pool(), a.id, g.id))).toBe("BALANCE_NOT_ZERO");
+  expect((await groupDetail(pool(), g.id, a.id)).deletedAt).toBeNull();
+  await makeExpense({ by: c, participants: [b, c], groupId: g.id }); // evens it out
   await deleteGroup(pool(), a.id, g.id);
-  expect((await groupDetail(pool(), g.id, a.id)).myBalances).toEqual([]);
+  expect((await groupDetail(pool(), g.id, a.id)).deletedAt).not.toBeNull();
+});
+
+test("deleted group: rename and add-member → 404", async () => {
+  const [a, b] = [await makeUser(), await makeUser()];
+  await makeFriends(a, b);
+  const g = await makeGroup(a);
+  await deleteGroup(pool(), a.id, g.id);
+  expect(await fail(updateGroup(pool(), a.id, g.id, { name: "x" }))).toBe("NOT_FOUND");
+  expect(await fail(addMember(pool(), a.id, g.id, { userId: b.id }))).toBe("NOT_FOUND");
 });
 
 test("update: patches fields, logs group_updated; non-member → 404", async () => {
@@ -83,7 +95,7 @@ test("addMember: friend by id, non-friend → 422, email → invited + friendshi
   expect(await fail(addMember(pool(), me.id, g.id, { userId: bob.id }))).toBe("ALREADY_MEMBER");
   expect(await fail(addMember(pool(), me.id, g.id, { email: "erin@example.com" }))).toBe("VALIDATION_ERROR");
   const d2 = await addMember(pool(), me.id, g.id, { email: "erin@example.com", name: "Erin" });
-  const erin = d2.members.find((m) => m.email === "erin@example.com")!;
+  const erin = d2.members.find((m) => m.name === "Erin")!;
   expect(erin.status).toBe("invited");
   const { rowCount } = await pool().query("SELECT 1 FROM friendships WHERE $1 IN (user_low, user_high)", [erin.id]);
   expect(rowCount).toBe(1);

@@ -1,6 +1,6 @@
 # SplitGuys developer docs
 
-> Index and map. Start here, pick the one area doc for your task, read only that, then check its backlog IDs. Last verified against code: 2026-12-18.
+> Index and map. Start here, pick the one area doc for your task, read only that, then check its backlog IDs. Last verified against code: 2026-12-19.
 
 ## How to use these docs
 1. Skim the repo map below to find where your change lives.

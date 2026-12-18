@@ -17,7 +17,7 @@ import { ErrorState, ListSkeleton, Skeleton } from "../components/States";
 import { Button } from "../components/ui/button";
 import { FormError } from "../components/ui/field";
 import { toast } from "../lib/toast";
-import { emailLine } from "../components/userLine";
+import { statusLine } from "../components/userLine";
 import { useQueryParams } from "../lib/useQueryParam";
 
 function NotAFriend({ id }: { id: string }) {
@@ -35,7 +35,7 @@ function NotAFriend({ id }: { id: string }) {
         <BalanceBadge balances={person.balances} className="justify-start" />
       </div>
       {person.user.status !== "deleted" && (
-        <Button loading={add.isPending} onClick={() => add.mutate({ email: person.user.email }, { onSuccess: () => toast(`${person.user.name} added as a friend`) })}>
+        <Button loading={add.isPending} onClick={() => add.mutate({ userId: person.user.id }, { onSuccess: () => toast(`${person.user.name} added as a friend`) })}>
           <Plus className="size-4" /> Add as friend
         </Button>
       )}
@@ -68,7 +68,7 @@ export function FriendView() {
         <Avatar user={f.user} size={88} />
         <div className="min-w-0 flex-1">
           <h1 data-testid="friend-title" className="truncate font-display text-[40px] leading-[44px] tracking-[-0.01em]">{f.user.name}</h1>
-          <p className="mb-2 text-[13px] text-muted">{emailLine(f.user)}</p>
+          <p className="mb-2 text-[13px] text-muted">{statusLine(f.user)}</p>
           <BalanceBadge balances={f.balances} className="justify-start" />
         </div>
         <div className="flex items-center gap-2">

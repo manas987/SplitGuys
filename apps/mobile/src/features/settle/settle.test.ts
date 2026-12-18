@@ -12,9 +12,16 @@ test("paymentBody parses the edited amount, keeps direction and records it in th
   expect(paymentBody(g("g1", d("me", "c")), "4.5", "2026-12-01")).toEqual({
     ok: true,
     body: { groupId: "g1", fromUserId: "me", toUserId: "c", amountMinor: "450", currencyCode: "USD", date: "2026-12-01" },
+    rest: 50n,
   });
   expect(paymentBody(g(null, d("me", "c")), "0", "2026-12-01")).toEqual({ ok: false, error: "Enter a valid amount" });
   expect(paymentBody(g(null, d("me", "c")), "x", "2026-12-01")).toEqual({ ok: false, error: "Enter a valid amount" });
+});
+
+test("paymentBody allows partial payments but not paying more than owed", () => {
+  const r = paymentBody(g("g1", d("me", "c")), "2", "2026-12-01");
+  expect(r.ok && r.rest).toBe(300n);
+  expect(paymentBody(g("g1", d("me", "c")), "5.01", "2026-12-01")).toEqual({ ok: false, error: "That's more than the $5.00 owed" });
 });
 
 test("pickDebt finds the preselected debt by from/to/currency", () => {

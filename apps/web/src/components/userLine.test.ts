@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
-import { emailLine } from "./userLine";
+import { statusLine } from "./userLine";
 
-test("deleted users never show their placeholder email; invited are marked", () => {
-  expect(emailLine({ email: "a@x.com", status: "active" })).toBe("a@x.com");
-  expect(emailLine({ email: "b@x.com", status: "invited" })).toBe("b@x.com · invited");
-  expect(emailLine({ email: "deleted+123@invalid", status: "deleted" })).toBe("");
+test("statusLine: only invited people get a note; no emails", () => {
+  expect(statusLine({ status: "active" })).toBe("");
+  expect(statusLine({ status: "invited" })).toBe("Invited");
+  expect(statusLine({ status: "deleted" })).toBe("");
 });

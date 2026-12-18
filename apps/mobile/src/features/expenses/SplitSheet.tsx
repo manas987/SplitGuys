@@ -3,8 +3,7 @@ import Check from "lucide-react-native/icons/check";
 import { Pressable, View } from "react-native";
 import { Avatar, Input, Segmented, Sheet, Text, radius, useColors } from "@/ui";
 import { amountText } from "@/ui/amountFormat";
-import { splitPreview, switchSplit } from "./formState";
-import { leftover, type ExpenseForm, type SplitType } from "./splitForm";
+import { type ExpenseForm, leftover, previewShares, sanitizeAmountInput, type SplitType, switchSplit } from "@repo/core";
 
 const MODES: { value: SplitType; label: string; a11y: string }[] = [
   { value: "equal", label: "Equal", a11y: "Split equally" }, { value: "exact", label: "Exact", a11y: "Split by exact amounts" },
@@ -20,8 +19,8 @@ type Props = { visible: boolean; onClose: () => void; form: ExpenseForm; set: (p
 // One row layout for every mode: avatar · name · (computed amount) · trailing input with the unit as suffix.
 export function SplitSheet({ visible, onClose, form, set, people }: Props) {
   const c = useColors();
-  const left = leftover(form, "split");
-  const preview = splitPreview(form);
+  const left = leftover(form);
+  const preview = new Map(previewShares(form)?.map((x) => [x.userId, x.owedMinor]) ?? []);
   const mode = form.splitType;
   const toggle = (id: string) =>
     set({ included: form.included.includes(id) ? form.included.filter((x) => x !== id) : [...form.included, id] });
@@ -54,8 +53,8 @@ export function SplitSheet({ visible, onClose, form, set, people }: Props) {
                 <Input testID={`split-value-${p.id}`} label={`${p.name} (${unit})`} hideLabel value={form.values[p.id] ?? ""}
                   placeholder={mode === "adjustment" ? "+0.00" : "0"} style={{ minHeight: 44 }}
                   trailing={<Text variant="caption" color="textMuted">{unit}</Text>}
-                  keyboardType={mode === "shares" ? "number-pad" : mode === "adjustment" ? "numbers-and-punctuation" : "decimal-pad"}
-                  onChangeText={(v) => set({ values: { ...form.values, [p.id]: v } })} />
+                  keyboardType={mode === "shares" ? "number-pad" : mode === "adjustment" ? "numeric" : "decimal-pad"}
+                  onChangeText={(v) => set({ values: { ...form.values, [p.id]: sanitizeAmountInput(v, form.values[p.id] ?? "") } })} />
               </View>
             ) : null}
           </View>

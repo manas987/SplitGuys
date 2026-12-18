@@ -4,13 +4,12 @@ import Constants from "expo-constants";
 import { router } from "expo-router";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
 import { useState } from "react";
-import { Appearance, View } from "react-native";
+import { View } from "react-native";
 import { CurrencySheet } from "@/features/expenses/PickerSheets";
 import { errorMessage } from "@/features/format";
 import { useAuth } from "@/state/AuthProvider";
+import { getScheme, type Scheme, setScheme as saveScheme } from "@/state/theme";
 import { haptic, Avatar, Button, Card, Input, ListRow, Screen, Segmented, Text, toast, useColors, useConfirm } from "@/ui";
-
-type Scheme = "system" | "light" | "dark";
 
 export function AccountScreen() {
   const c = useColors();
@@ -22,8 +21,7 @@ export function AccountScreen() {
   const [confirm, ask] = useConfirm();
   const [name, setName] = useState<string | null>(null);
   const [currencyOpen, setCurrencyOpen] = useState(false);
-  // ponytail: appearance lives for the session only; persist it (SecureStore) if people ask.
-  const [scheme, setScheme] = useState<Scheme>("system");
+  const [scheme, setScheme] = useState<Scheme>(getScheme);
   const u = me.data;
   const cur = CURRENCIES.find((x) => x.code === u?.defaultCurrency);
   // Server logout is best effort; the local token is cleared either way.
@@ -34,7 +32,7 @@ export function AccountScreen() {
     const n = name?.trim();
     if (u && n && n !== u.name && !update.isPending) update.mutate({ name: n }, { onSuccess: () => { setName(null); haptic.success(); toast("Name updated"); } });
   };
-  const pickScheme = (s: Scheme) => { setScheme(s); Appearance.setColorScheme(s === "system" ? "unspecified" : s); };
+  const pickScheme = (s: Scheme) => { setScheme(s); saveScheme(s); };
 
   return (
     <Screen testID="account-screen">
