@@ -1,6 +1,6 @@
 # Web data and state
 
-> `apps/web/src/lib` helpers, how views get data, the expense form state, toasts and offline UI. Last verified against code: 2026-12-18.
+> `apps/web/src/lib` helpers, how views get data, the expense form state, toasts and offline UI. Last verified against code: 2026-12-19.
 
 ## Files
 | Path | Role |
@@ -9,7 +9,7 @@
 | `apps/web/src/lib/queries.ts` | conditional hooks `useExpenseMaybe`, `useGroupMaybe`, `useFriendMaybe` (disabled when id is empty) |
 | `@repo/core` `expenseForm.ts` | pure add/edit expense form state → wire body (shared with mobile) |
 | `apps/web/src/lib/composer.ts` | `usesToggles`, `dateChipLabel`, `suggestCategory` re-export |
-| `apps/web/src/lib/format.ts` | display formatting, dates, `safeNext`, activity text |
+| `apps/web/src/lib/format.ts` | web-only display bits and `safeNext` (shared wording and dates are in `@repo/core`) |
 | `apps/web/src/lib/toast.ts` | module-level toast store |
 | `apps/web/src/lib/useQueryParam.ts` | `useQueryParams`, `OVERLAY_KEYS`, `closeOverlay` |
 | `apps/web/src/lib/cn.ts` | `cn()` = `twMerge(clsx(...))` |
@@ -30,13 +30,13 @@ Views call hooks from `@repo/api-client/react` (`useBalances`, `useGroup(id)`, `
 - `composer.ts`: `usesToggles`, `dateChipLabel`, re-exports `suggestCategory`.
 
 ### Formatting (`lib/format.ts`)
-`balanceTone`/`Tone`, `sortBalances`, `initials`, `avatarTint`, `dayLabel`, `monthLabel`, `dateBlock`, `longDate`, `relativeTime`, `todayIso` (local date), `safeNext`, `activityEffect`, `activityText`, `amountTyped` (input sanitizer, strips commas), `monthGrid`, `REPO_URL`.
+`REPO_URL`, `sortBalances`, `avatarTint` (palette slot from core `tintIndex`), `dateBlock`, `safeNext`. Everything shared (dates, `balanceTone`, `initials`, `activityText`/`activityEffect`, `userMeta`, `netLabel`) comes from `@repo/core`.
 
 ### Toasts (`lib/toast.ts`)
-One toast at a time: `toast(message, {duration = 4000, action})` replaces the current one; `toastUndo(message, undo)` adds an Undo action; `dismissToast`, `getToasts`, `subscribeToasts`. `Toaster` subscribes with `useSyncExternalStore`. Callable from anywhere, no context.
+Stacked pills: `toast(message, {duration?, action})` (4 s, or 8 s with an action) replaces plain toasts but never an Undo toast; `toastUndo(message, undo)` adds an Undo action; `dismissToast(id?)`, `getToasts`, `subscribeToasts`. `Toaster` subscribes with `useSyncExternalStore`. Callable from anywhere, no context.
 
 ### URL state (`lib/useQueryParam.ts`)
-`useQueryParams()` → `{params, set(patch)}`; `set` merges, deletes `null` keys and `router.push`es with `scroll: false`. `closeOverlay` nulls every overlay key.
+`useQueryParams()` → `{params, set(patch)}`; `set` merges, deletes `null` keys and writes the URL with native `history.pushState`/`replaceState` (Next syncs `useSearchParams`; no server request, so overlays open and close offline), or `router.back()` to close one it opened (forgotten on any browser Back/Forward, so a deep-linked overlay closes with a replace and never leaves the app). Every opener goes through `set`, including the sidebar/FAB Add button (`useOpenAdd`). `closeOverlay` nulls every overlay key.
 
 ### Offline UI
 `OfflineBanner` (when `useOnline()` is false), pending rows inside `ExpenseList` ("Saving"/failed, tap failed to retry), `PendingWrites` box for queued comments. Model: [../architecture/offline-and-sync.md](../architecture/offline-and-sync.md).
@@ -50,9 +50,10 @@ One toast at a time: `toast(message, {duration = 4000, action})` replaces the cu
 `composer.test.ts`, `components/SplitEditor.test.tsx`, `format.test.ts`, `toast.test.ts`, `api.test.ts`, `hydration.test.tsx`; `components/OfflineSync.test.tsx`.
 
 ## Gotchas
-- Amount sanitizers still differ between web and mobile (C-02); dates mix locales (U-16, C-04).
-- Toast is replaced by the next one and lasts 4 s, so Undo is easy to miss (U-09).
-- `toast.test.ts` is timing-sensitive (T-05).
+- Shared wording, dates, initials and settle options come from `@repo/core` (`display.ts`, `dates.ts`, `activity.ts`, `settle.ts`); `lib/format.ts` keeps only web bits (`REPO_URL`, `sortBalances`, `avatarTint`, `dateBlock`, `safeNext`).
+- Toasts follow core `pushToast`: a new toast replaces plain ones, never an Undo toast; Undo lasts 8 s (`UNDO_MS`), others 4 s; at most 3 stack.
+- `toast.test.ts` uses fake timers.
+- `lib/api.ts` `leaveTo(url)`: a hard redirect a racing 401 bounce can't override (used after account deletion).
 
 ## Known issues
-B-19, B-24, U-09, U-16, C-02, C-03, C-04, T-05.
+None.

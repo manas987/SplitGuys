@@ -39,3 +39,9 @@ const KEYWORDS: [RegExp, string][] = [
 ];
 /** Category guessed from the description ("Uber" → taxi), or null. */
 export const suggestCategory = (description: string) => KEYWORDS.find(([re]) => re.test(description))?.[1] ?? null;
+
+/** Outside a grouped picker a bare "Other" says nothing, so it names its group: "Transportation · other". */
+export function categoryLabel(id: string): string {
+  const c = CATEGORIES.find((x) => x.id === id);
+  return !c ? "General" : c.label === "Other" ? `${c.group} · other` : c.label;
+}

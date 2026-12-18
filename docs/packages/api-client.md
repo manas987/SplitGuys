@@ -83,9 +83,12 @@ Offline queue and live sync: see [../architecture/offline-and-sync.md](../archit
 `client.test.ts` (headers, errors, 401 callback, Retry-After), `endpoints.test.ts` (paths and methods), `react/mutations.test.ts`, `react/offline.test.ts`, `react/pending.test.ts`, `react/queries.test.ts`, `react/sync.test.ts`. Run `bun test src` in the package.
 
 ## Gotchas
-- `Retry-After` given as an HTTP date becomes `NaN` (B-28).
-- A non-JSON 2xx (captive portal) throws inside `JSON.parse`, not a `NetworkError` (B-23).
-- `useInvitePreview` key is not under any invalidated prefix (B-27).
+- `Retry-After` may be seconds or an HTTP date; junk → `undefined`.
+- A non-JSON 2xx (captive-portal login page) is a `NetworkError`, so queued writes wait and retry.
+- `joinGroup` invalidates `["invites"]`; `updateMe` refreshes every list that shows names.
+- Live-sync pings invalidate everything except `fx`.
+- Queued writes retry on `NetworkError` or 429 (waiting `Retry-After`), never on other errors.
+- `queries.spending` fetches every page of `/me/spending` and returns one `{rows}`.
 
 ## Known issues
-B-23, B-26, B-27, B-28, T-05, T-06.
+None.

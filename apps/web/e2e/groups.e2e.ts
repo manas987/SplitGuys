@@ -16,7 +16,7 @@ test("create a group and add a member by email", async ({ page }) => {
   await page.getByTestId("member-email-input").fill(email);
   await page.getByTestId("member-name-input").fill("New Bie");
   await page.getByTestId("member-add-submit").click();
-  await expect(page.getByTestId("member-row").filter({ hasText: email })).toBeVisible();
+  await expect(page.getByTestId("member-row").filter({ hasText: "New Bie" })).toBeVisible(); // other people's emails aren't shown (U-20)
   const [invite, ...more] = await mailsTo(email); // new address → one invite naming the group, with a prefilled sign-in link
   expect(more).toHaveLength(0);
   expect(invite!.subject).toContain(`added you to ${name} on SplitGuys`);

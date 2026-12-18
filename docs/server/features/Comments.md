@@ -1,6 +1,6 @@
 # Comments (server)
 
-> User and system comments on an expense. Last verified against code: 2026-12-18.
+> User and system comments on an expense. Last verified against code: 2026-12-19.
 
 ## Files
 | Path | Role |
@@ -36,4 +36,4 @@
 - Comments need a live expense (404 on a soft-deleted one). Same-id concurrent creates return the one comment.
 
 ## Known issues
-B-25, U-06, U-17.
+None.

@@ -1,6 +1,7 @@
+import { nonZero } from "@repo/core";
 import type { Money } from "@repo/api-client";
 import { View } from "react-native";
-import { balanceWords, nonZero } from "@/features/format";
+import { balanceWords } from "@/features/format";
 import { Text, useColors } from "@/ui";
 
 // Every non-zero currency, right-aligned, word + color. Shared by Home and Friends so they agree.

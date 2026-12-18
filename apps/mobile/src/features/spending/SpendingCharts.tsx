@@ -1,6 +1,6 @@
 // Single-hue charts for Spending (plain Views, no chart lib): ranked bars and monthly columns.
 // One series each, so no legend; names and values are text, the bar only shows size.
-import { formatMoney } from "@repo/core";
+import { formatMoney, monthLabel, MONTHS } from "@repo/core";
 import { useState, type ReactNode } from "react";
 import { Pressable, View } from "react-native";
 import { Text, radius, useColors } from "@/ui";
@@ -32,8 +32,7 @@ export function RankedBars({ items, currency, total, testID }: {
   );
 }
 
-const monthName = (ym: string, long = false) =>
-  new Date(`${ym}-01T00:00:00`).toLocaleDateString(undefined, long ? { month: "long", year: "numeric" } : { month: "short" });
+const monthName = (ym: string, long = false) => (long ? monthLabel(ym) : MONTHS[Number(ym.slice(5, 7)) - 1]!);
 
 /** Last 6 months as columns; tap one for its value (the busiest is picked to start). */
 export function MonthBars({ months, currency }: { months: { month: string; minor: bigint }[]; currency: string }) {

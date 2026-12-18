@@ -47,7 +47,10 @@ export async function memberIds(db: Db, groupId: string): Promise<string[]> {
   return rows.map((r) => r.user_id);
 }
 
-const pair = (a: string, b: string) => (a < b ? [a, b] : [b, a]);
+export const pair = (a: string, b: string) => (a < b ? [a, b] : [b, a]);
+
+/** SQL subquery: ids of user $1's friends (friendships store each pair once, ordered). */
+export const FRIEND_IDS = "SELECT CASE WHEN user_low = $1 THEN user_high ELSE user_low END FROM friendships WHERE $1 IN (user_low, user_high)";
 
 export async function areFriends(
   db: Db,

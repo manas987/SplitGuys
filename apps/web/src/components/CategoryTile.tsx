@@ -13,11 +13,6 @@ const BY_GROUP: Record<string, [LucideIcon, string]> = {
   Uncategorized: [Receipt, "#EFE8D2"],
 };
 const groupOf = new Map(CATEGORIES.map((c) => [c.id, c.group]));
-/** Outside a grouped picker a bare "Other" says nothing, so it names its group: "Transportation · other". */
-export const categoryLabel = (id: string) => {
-  const c = CATEGORIES.find((x) => x.id === id);
-  return !c ? "General" : c.label === "Other" ? `${c.group} · other` : c.label;
-};
 
 export function CategoryTile({ category, payment, size = 40, className }: { category: string; payment?: boolean; size?: 40 | 56; className?: string }) {
   const [Icon, tint] = payment ? [ArrowRightLeft, "#DDEFEA"] : (BY_GROUP[groupOf.get(category) ?? ""] ?? BY_GROUP.Uncategorized!);

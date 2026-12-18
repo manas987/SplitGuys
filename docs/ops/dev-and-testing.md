@@ -38,7 +38,7 @@
 ## Turbo pipeline (`turbo.json`)
 - `build`: depends on `^build`; inputs include `.env*`; outputs `.next/**` (minus cache/dev).
 - `check-types`: depends on the same task in dependencies.
-- `test`: depends on `^check-types`, never cached.
+- `test`: depends on `^check-types` and its own `check-types`, never cached.
 - `dev`: not cached, persistent. `envMode: "loose"`.
 
 ## Test suites
@@ -67,8 +67,9 @@ Mobile build-time: `EXPO_PUBLIC_API_URL`, `SPLITWISE_LOCAL_BUILD` (see `apps/mob
 ## Gotchas
 - Lint: `bun run lint` (oxlint, correctness + react + react-hooks). React-Compiler advisories (`purity`, `refs`, `set-state-in-effect`, `static-components`) are warnings; comma expressions are house style, so `no-unused-expressions` is off; `_`-prefixed names are allowed unused. Mobile keeps the per-icon `lucide-react-native` import rule.
 - CI: `.github/workflows/ci.yml` runs lint, check-size, check-types and `bun run test` on pushes to main and PRs (Postgres service on 5435, `.env.example` copied to `.env`). Still run them locally before pushing.
-- Some unit tests are timing-sensitive (T-05).
-- `@types/bun` is `latest` (T-06).
+- Timer tests use `jest.useFakeTimers()` from `bun:test`; race tests use fixtures `waitForLockWaiters` (throws if nothing blocked).
+- `@types/bun` and the TanStack persist packages are pinned exact.
+- E2E journeys (invite join, offline queue, friend → split → settle, CSV upload) live in `e2e/journeys.e2e.ts`.
 
 ## Known issues
-T-02, T-03, T-04, T-05, T-06.
+None.

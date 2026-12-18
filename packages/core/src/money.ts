@@ -8,13 +8,14 @@ export function toMinor(s: string): Minor {
   return BigInt(s);
 }
 
-/** User-typed decimal ("12.3") → minor units. Non-negative, at most the currency's decimals. */
-export function parseMoney(input: string, code: string): Minor {
+/** User-typed decimal ("12.3", " .5", "5.") → minor units, at most the currency's decimals. Maths is worked out exactly and rounded half-up once. */
+export function parseMoney(raw: string, code: string): Minor {
   const { decimals } = getCurrency(code);
+  const input = raw.trim();
   if (/[-+*/x×÷()]/i.test(input)) return inRange(calc(input, decimals));
-  const m = /^(\d+)(?:\.(\d+))?$/.exec(input);
-  if (!m || (m[2] ?? "").length > decimals) throw new Error(`Invalid amount: ${JSON.stringify(input)}`);
-  return inRange(BigInt(m[1]! + (m[2] ?? "").padEnd(decimals, "0")));
+  const m = /^(\d*)(?:\.(\d*))?$/.exec(input);
+  if (!m || !/\d/.test(input) || (m[2] ?? "").length > decimals) throw new Error(`Invalid amount: ${JSON.stringify(input)}`);
+  return inRange(BigInt((m[1] || "0") + (m[2] ?? "").padEnd(decimals, "0")));
 }
 
 function inRange(minor: Minor): Minor {
@@ -22,17 +23,17 @@ function inRange(minor: Minor): Minor {
   return minor;
 }
 
-/* "10+20", "(2+3)*4", "100/3": exact fractions in bigint (no floats), rounded half-up to the
+/* "10+20", "(2+3)*4", "100/3", "1.5*3" in JPY: exact fractions in bigint (no floats), rounded half-up to the
    currency's minor unit once at the end. A recursive-descent parser, never eval. */
 function calc(input: string, decimals: number): Minor {
-  const toks = input.replace(/[x×]/gi, "*").replace(/÷/g, "/").match(/\d+(?:\.\d+)?|\S/g) ?? [];
+  const toks = input.replace(/[x×]/gi, "*").replace(/÷/g, "/").match(/\d*\.\d+|\d+\.?|\S/g) ?? [];
   let i = 0;
   const bad = () => new Error(`Invalid amount: ${JSON.stringify(input)}`);
   type Q = [bigint, bigint]; // numerator, positive denominator
   const num = (): Q => {
     const t = toks[i++];
     if (t === "(") { const q = sum(); if (toks[i++] !== ")") throw bad(); return q; }
-    if (!t || !/^\d/.test(t)) throw bad();
+    if (!t || !/^\.?\d/.test(t)) throw bad();
     const [a, b = ""] = t.split(".");
     return [BigInt(a! + b), 10n ** BigInt(b.length)];
   };

@@ -1,5 +1,5 @@
 import { queries, useApi, useCreatePayment, useMe } from "@repo/api-client/react";
-import { friendSettleDebts, type GroupDebt, sanitizeAmountInput, toDecimalString } from "@repo/core";
+import { friendSettleDebts, groupSettleDebts, type GroupDebt, mineFirst, todayIso, sanitizeAmountInput, shortDate, toDecimalString } from "@repo/core";
 import { onlineManager, useQuery } from "@tanstack/react-query";
 import { randomUUID } from "expo-crypto";
 import { router, useLocalSearchParams } from "expo-router";
@@ -8,12 +8,11 @@ import Calendar from "lucide-react-native/icons/calendar";
 import Check from "lucide-react-native/icons/check";
 import { useEffect, useRef, useState } from "react";
 import { TextInput, View } from "react-native";
-import { shortDate } from "@/features/dates";
 import { DateSheet } from "@/features/expenses/DateSheet";
-import { debtText, errorMessage, isoDate } from "@/features/format";
+import { debtText, errorMessage } from "@/features/format";
 import { haptic, Avatar, Button, Card, Chip, Empty, Header, ListRow, Loading, Screen, Text, radius, toast, type, useColors } from "@/ui";
 import { amountText } from "@/ui/amountFormat";
-import { myDebts, paymentBody, pickDebt } from "./settle";
+import { paymentBody, pickDebt } from "./settle";
 
 export function SettleScreen() {
   const { groupId, friendId, from, to, currency } = useLocalSearchParams<{ groupId?: string; friendId?: string; from?: string; to?: string; currency?: string }>();
@@ -25,12 +24,12 @@ export function SettleScreen() {
   const pay = useCreatePayment();
   const [picked, setPicked] = useState<GroupDebt | null>(null);
   const [amount, setAmount] = useState("");
-  const [date, setDate] = useState(isoDate());
+  const [date, setDate] = useState(todayIso());
   const [dateOpen, setDateOpen] = useState(false);
   const [draftId] = useState(randomUUID); // a double tap re-sends the same payment; the server records it once
   const sent = useRef(false);
 
-  const debts = group.data ? myDebts(group.data.simplifiedDebts, me, group.data.id) : friend.data ? friendSettleDebts(friend.data.user.id, me, friend.data.groups) : [];
+  const debts = group.data ? groupSettleDebts(group.data, me) : friend.data ? mineFirst(friendSettleDebts(friend.data.user.id, me, friend.data.groups), me) : [];
   const groupName = (id: string | null) => friend.data?.groups.find((g) => g.groupId === id)?.groupName ?? "Non-group";
   const users = group.data?.members ?? (friend.data ? [friend.data.user] : []);
   const nameOf = (id: string) => (id === me ? "You" : users.find((u) => u.id === id)?.name ?? "Someone");
@@ -87,7 +86,7 @@ export function SettleScreen() {
               <Text variant="caption" color="textMuted">Outstanding: {amountText(picked.amountMinor, picked.currencyCode)}</Text>
               {built?.ok && built.rest > 0n ? <Text testID="settle-rest" variant="caption" color="textMuted">{amountText(built.rest, picked.currencyCode)} still owed after this</Text> : null}
               <View style={{ flexDirection: "row" }}>
-                <Chip testID="settle-date" icon={<Calendar color={c.text} size={14} />} label={date === isoDate() ? "Today" : shortDate(date)} onPress={() => setDateOpen(true)} />
+                <Chip testID="settle-date" icon={<Calendar color={c.text} size={14} />} label={date === todayIso() ? "Today" : shortDate(date)} onPress={() => setDateOpen(true)} />
               </View>
               {built && !built.ok ? <Text color="danger">{built.error}</Text> : null}
             </Card>

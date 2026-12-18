@@ -1,6 +1,6 @@
 # EmailAuth (server)
 
-> Passwordless sign-in and sign-up with a 6-digit emailed code. Last verified against code: 2026-12-18.
+> Passwordless sign-in and sign-up with a 6-digit emailed code. Last verified against code: 2026-12-19.
 
 ## Files
 | Path | Role |
@@ -36,6 +36,6 @@
 - Without Resend in dev, codes land as JSON files in `MAIL_OUTBOX_DIR` (default `./.data/outbox`).
 
 ## Known issues
-B-30, B-31.
+None.
 
 See also [../../architecture/auth-and-security.md](../../architecture/auth-and-security.md).

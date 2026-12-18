@@ -74,9 +74,11 @@ async function setDeleted(db: Db, me: string, groupId: string, deleted: boolean)
       await lockUsers(c, await memberIds(c, groupId), true);
       if (netByCurrency(await loadLedger(c, { groupId })).size)
         throw conflict("BALANCE_NOT_ZERO", "Everyone must be settled up before deleting this group");
-      await c.query("UPDATE groups SET deleted_at = now(), deleted_by = $2 WHERE id = $1 AND deleted_at IS NULL", [groupId, me]);
     }
-    else await c.query("UPDATE groups SET deleted_at = NULL, deleted_by = NULL WHERE id = $1", [groupId]);
+    const { rowCount } = deleted
+      ? await c.query("UPDATE groups SET deleted_at = now(), deleted_by = $2 WHERE id = $1 AND deleted_at IS NULL", [groupId, me])
+      : await c.query("UPDATE groups SET deleted_at = NULL, deleted_by = NULL WHERE id = $1 AND deleted_at IS NOT NULL", [groupId]);
+    if (!rowCount) return; // already in that state: nothing to log or ping
     await logActivity(c, {
       actorId: me,
       type: deleted ? "group_deleted" : "group_restored",

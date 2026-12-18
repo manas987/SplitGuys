@@ -1,6 +1,6 @@
 # Friends (server)
 
-> Friendships (unordered pairs), per-friend balances and the friend detail breakdown. Last verified against code: 2026-12-18.
+> Friendships (unordered pairs), per-friend balances and the friend detail breakdown. Last verified against code: 2026-12-19.
 
 ## Files
 | Path | Role |
@@ -38,7 +38,7 @@
 - `/friends/:id` and `?friendId=` also open for people you share a live group or expense with (`canSeeUser`).
 - `POST /friends` takes `{email, name?}` or `{userId}` (someone you share a group or expense with).
 - `removeFriend` checks the balance inside its tx with both users locked (`lockUsers`).
-- The friend-ids SQL is duplicated in three places (C-06).
+- Friend ids come from the shared `FRIEND_IDS` subquery (`shared/access.ts`).
 
 ## Known issues
-C-06, F-03, F-07.
+F-03, F-07.

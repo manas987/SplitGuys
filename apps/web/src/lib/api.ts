@@ -12,4 +12,10 @@ export function toLogin() {
   window.location.replace(`/login?next=${encodeURIComponent(pathname + search)}`);
 }
 
+/** Hard redirect that a racing 401 bounce can't override (e.g. after deleting the account, every refetch is a 401). */
+export function leaveTo(url: string) {
+  redirecting = true;
+  window.location.replace(url);
+}
+
 export const api = createApi({ baseUrl: "", credentials: "include", onUnauthorized: toLogin });

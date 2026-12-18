@@ -1,3 +1,4 @@
+import { UUID_RE } from "@repo/validator";
 import type { User } from "@repo/validator/responses";
 import type { z } from "zod";
 import { env } from "../env";
@@ -35,7 +36,6 @@ export type Ctx<A extends boolean, B extends Schema, Q extends Schema> = {
 export type AuthCtx<B extends Schema = undefined, Q extends Schema = undefined> = Ctx<true, B, Q>;
 type NextCtx = { params: Promise<Record<string, string>> };
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 let warnedNoProxy = false;
 /**
@@ -110,7 +110,7 @@ export function route<
       if (opts.auth && !user) throw unauthenticated(staleCookie(req));
       if (rl?.per === "user") await limit(rl, user?.id ?? clientKey(req));
       const params = (await next?.params) ?? {};
-      if (!Object.values(params).every((p) => UUID.test(p))) throw notFound(); // every §5 path param is a uuid
+      if (!Object.values(params).every((p) => UUID_RE.test(p))) throw notFound(); // every §5 path param is a uuid
       const body = opts.body ? opts.body.parse(await readJson(req)) : undefined;
       const query = opts.query
         ? opts.query.parse(Object.fromEntries(new URL(req.url).searchParams))

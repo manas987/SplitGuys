@@ -1,6 +1,6 @@
 # @repo/validator
 
-> Zod request schemas (shared by server routes and clients) and plain-TS response types. Last verified against code: 2026-12-18.
+> Zod request schemas (shared by server routes and clients) and plain-TS response types. Last verified against code: 2026-12-19.
 
 ## Files
 | Path | Role |
@@ -67,7 +67,7 @@ Routes pass a schema to `route({ body, query })` (`apps/web/src/server/http/rout
 ## Gotchas
 - `Payer.amountMinor` allows `"0"`; `computeShares` requires at least one positive payer.
 - Category validity is only checked here (no SQL CHECK).
-- `GroupInvite`'s comment says `POST/PUT`; the route is `POST` + `PATCH`.
+- `UUID_RE` (any 8-4-4-4-12 id; route params, cursors, join links) and `MAX_RECEIPT_BYTES` (5 MB) live in `common.ts`, shared by server, web and mobile.
 
 ## Known issues
-C-06 (UUID regex duplicated outside the validator), C-08 (`GroupInvite` comment).
+None.

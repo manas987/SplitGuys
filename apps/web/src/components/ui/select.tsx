@@ -5,9 +5,8 @@ import { Select as S } from "radix-ui";
 import { Check, ChevronDown } from "lucide-react";
 import { Children, isValidElement, type ReactElement, type ReactNode } from "react";
 import { cn } from "../../lib/cn";
+import { inputStyles, pillStyles } from "./styles";
 
-const inputStyles = "h-12 w-full rounded-md bg-bg-subtle px-4 text-[15px] text-text outline-none transition data-[placeholder]:text-muted focus:bg-surface focus:ring-2 focus:ring-accent";
-const pillStyles = "h-9 rounded-full border border-border bg-surface px-3.5 text-[13px] font-semibold text-text outline-none transition hover:border-border-strong focus:ring-2 focus:ring-accent";
 
 // Radix forbids "" as an item value; "No group" etc. use it, so it travels as this.
 const NONE = "__none__";

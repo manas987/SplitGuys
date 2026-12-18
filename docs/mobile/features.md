@@ -8,8 +8,8 @@
 | `features/expenses/` | form, detail, row, sheets, split maths helpers |
 | `features/settle/` | settle-up screen + pure debt helpers |
 | `features/groups/`, `friends/`, `home/`, `activity/`, `account/`, `auth/`, `join/`, `import/`, `spending/`, `shared/` | screens per area |
-| `features/format.ts` | `balanceWords`, `nonZero`, `debtText`, `activityText`, `effectText`, `groupByMonth`, `isoDate` (local date), `payerSummary`, `errorMessage`, `userMeta` (Invited / Account deleted; never an email) |
-| `features/dates.ts` | `shortDate`, `relativeTime`, `dayLabel`, `groupByDay`, `monthGrid`, `MONTH`, `retryText` |
+| `features/format.ts` | `balanceWords`, `debtText`, `effectText` (one string from core `activityEffect`), `groupByMonth`, `payerSummary`, `errorMessage`. Shared wording and dates come from `@repo/core` |
+| `features/dates.ts` | `retryText` (display dates are core `dates.ts`) |
 
 ## How it works
 ### Expense form (`expenses/ExpenseFormScreen.tsx`)
@@ -32,8 +32,8 @@
 - `CategoryTile`, `categoryLabel` (bare "Other" names its group).
 
 ### Settle (`settle/`)
-- `SettleScreen` params `groupId | friendId`, optional `from`, `to`, `currency`. Group → `myDebts(group.simplifiedDebts, me)` (equals the original debts when simplify is off); friend → `friendDebts(friendId, me, balances)` from `queries.friend`. `pickDebt` preselects a deep-linked debt. Amount + date → `paymentBody(debt, amount, date)` → `useCreatePayment().fire`, haptic, toast, back. Partial payments show "₹X still owed after this"; more than owed is refused (no advances).
-- `settle.ts`: `myDebts`, `friendDebts`, `paymentBody` (core `settleAmount`: valid, > 0, ≤ owed; returns `rest`), `pickDebt`.
+- `SettleScreen` params `groupId | friendId`, optional `from`, `to`, `currency`. Group → core `groupSettleDebts(group, me)` (simplified or original debts per the group's setting); friend → `mineFirst(friendSettleDebts(friendId, me, groups), me)` from `queries.friend`. `pickDebt` preselects a deep-linked debt. Amount + date → `paymentBody(debt, amount, date)` → `useCreatePayment().fire`, haptic, toast, back. Partial payments show "₹X still owed after this"; more than owed is refused (no advances).
+- `settle.ts`: `paymentBody` (core `settleAmount`: valid, > 0, ≤ owed; returns `rest`), `pickDebt`.
 
 ### Groups (`groups/`)
 `GroupsScreen` (list), `NewGroupScreen` (name, type, friends), `GroupDetailScreen` (`GroupCover` colour/icon by type with halftone hills, expenses with `useWithPending`, `GroupBalances`), `GroupSettingsScreen` (rename, add from friends or by email, remove/leave, invite via `useShareInvite` → OS share sheet, reset link, delete/restore). No simplify toggle, type or currency editing on mobile (F-01).
@@ -55,12 +55,13 @@
 - Queued writes (`fire`) close the screen immediately; balances move only when the server confirms.
 
 ## Tests
-`formState.test.ts`, `usePeople.test.ts`, `expenseText.test.ts`, `settle/settle.test.ts`, `account/deleteAccount.test.ts`, `home/importPrompt.test.ts` (source grep), `features/format.test.ts`, `dates.test.ts`.
+`formState.test.ts`, `usePeople.test.ts`, `expenseText.test.ts`, `settle/settle.test.ts`, `account/deleteAccount.test.ts`, `features/format.test.ts`, `dates.test.ts`.
 
 ## Gotchas
 - Edit mode shows "With you and" too: changing who rebuilds the form (keeps description, amount, currency, date, category, notes); unchanged who keeps the saved split. Rebuilds happen only when the chosen group/friends change (`withKey`), never on a refetch.
+- Activity, dates, initials, person subtitles and settle options use the same `@repo/core` helpers as web (activity lines name the group; times read "5m ago"). Settle follows the group's Simplify setting (`groupSettleDebts`).
 - A picked receipt can be removed (chip); a failed upload after save shows a toast.
 - Amount fields use `decimal-pad` (adjustments `numeric`, for the minus) and core `sanitizeAmountInput`. Camera permission denied → Alert with "Open settings".
 
 ## Known issues
-U-11, U-17, C-03, C-04, C-05, C-06, F-01, F-07.
+F-01, F-07.

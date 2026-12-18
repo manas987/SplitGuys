@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, jest, test } from "bun:test";
 import { QueryClient } from "@tanstack/react-query";
 import { createApi } from "../endpoints.ts";
 import { fakeFetch, json } from "../testUtils.ts";
@@ -19,7 +19,13 @@ class FakeAbly {
   close() { this.closed = true; }
 }
 
-const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+// Fake timers: the 300 ms debounce is stepped exactly, never raced against a real clock (T-05).
+const wait = async (ms: number) => {
+  jest.advanceTimersByTime(ms);
+  for (let i = 0; i < 5; i++) await Promise.resolve(); // let token/auth promises settle
+};
+beforeEach(() => jest.useFakeTimers());
+afterEach(() => jest.useRealTimers());
 
 test("pings and reconnects refetch, debounced into one call per burst; the first connect doesn't", async () => {
   const f = fakeFetch(() => json(200, { token: "jwt" }));
@@ -48,4 +54,15 @@ test("no Ably key on the server (503) → auth error marked 403 so Ably stops re
   startLiveSync(createApi({ baseUrl: "", fetch: f.fetch }), new QueryClient(), "u1", ((o: never) => new FakeAbly(o)) as never)();
   await wait(0);
   expect(FakeAbly.last.token).toMatchObject({ statusCode: 403 });
+});
+
+test("pings refetch everything except fx (rates don't change with my data)", async () => {
+  const qc = new QueryClient();
+  qc.setQueryData(["fx"], {});
+  qc.setQueryData(["groups"], []);
+  startLiveSync(createApi({ baseUrl: "", fetch: fakeFetch(() => json(200, { token: "jwt" })).fetch }), qc, "u1", ((o: never) => new FakeAbly(o)) as never);
+  FakeAbly.last.handlers.changed!();
+  await wait(350);
+  expect(qc.getQueryState(["fx"])!.isInvalidated).toBe(false);
+  expect(qc.getQueryState(["groups"])!.isInvalidated).toBe(true);
 });

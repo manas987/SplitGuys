@@ -10,9 +10,13 @@
 | `currencies.ts`, `money.ts`, `allocate.ts`, `splits.ts` | money and splitting |
 | `debts.ts`, `balances.ts` | nets, debts, balances |
 | `fx.ts`, `spending.ts` | display conversion, spending analytics |
-| `categories.ts` | category tree and keyword guesser |
+| `categories.ts` | category tree, keyword guesser, `categoryLabel` |
 | `splitwiseCsv.ts` | Splitwise export parser |
 | `realtime.ts` | Ably channel naming |
+| `dates.ts` | display dates for both apps: `shortDate` "19 Dec", `longDate` "19 Dec 2026", `monthLabel`, `relativeTime` ("5m ago", "Yesterday"), `dayLabel`, `groupByDay`, `monthGrid`, `todayIso`, `MONTHS` |
+| `display.ts` | `initials` (first + last word), `tintIndex`, `balanceTone`, `nonZero`, `userMeta`, `netLabel` |
+| `activity.ts` | `activityText`, `activityEffect` (one wording for web and mobile) |
+| `settle.ts` | `settleAmount`, `sanitizeAmountInput`, `groupSettleDebts`, `mineFirst` |
 | `prng.ts` | test-only seeded PRNG (mulberry32) |
 
 ## How it works
@@ -27,6 +31,7 @@ See [../architecture/money-and-splits.md](../architecture/money-and-splits.md) f
 
 ### Settle and amount typing (`settle.ts`)
 - `settleAmount(input, owedMinor, code)` → `{ok, minor, rest}` or `{ok:false, error}` ("Enter a valid amount" / "That's more than the ₹X owed"). Partial payments OK; advances refused.
+- `groupSettleDebts(group, me)`: the group's debts (simplified only if the group says so) involving me, mine first, tagged with `groupId`. `mineFirst(debts, me)` orders any list the same way.
 - `sanitizeAmountInput(next, prev)`: keeps a keystroke only if still digits + maths, one dot per number; `,` typed as `.`. Used by every amount, split and settle input on web and mobile.
 
 ### Currencies (`currencies.ts`)
@@ -34,7 +39,7 @@ See [../architecture/money-and-splits.md](../architecture/money-and-splits.md) f
 
 ### Money (`money.ts`)
 - `toMinor(s)` strict integer string → bigint (throws).
-- `parseMoney(input, code)` user decimal or arithmetic (`+ - * / x × ÷ ( )`) → minor, half-up rounding, range-checked.
+- `parseMoney(input, code)` user decimal (trimmed; ".5" and "5." ok) or arithmetic (`+ - * / x × ÷ ( )`) → minor, half-up rounding, range-checked.
 - `toDecimalString(minor, code)` → `"12.30"`.
 - `formatMoney(minor|string, code, {signed?})` → `"$1,234.50"` (`+` prefix when signed and positive).
 
@@ -91,8 +96,9 @@ One `*.test.ts` per module in `packages/core/src` (allocate, balances, categorie
 
 ## Gotchas
 - `getCurrency` throws on unknown codes; `convertMinor` catches that and returns null.
-- `expenseDebts` and `simplifyDebts` are the same function under two names (C-07).
+- `expenseDebts(shares)` and `simplifyDebts(nets)` are two entry points to the same greedy settle (shares vs nets); `sumIn` stays exported as the tested building block of `combineTotals`.
+- Dates: a `YYYY-MM-DD` string is a calendar date (never shifted by timezone); longer strings are instants. No `Intl`, so Hermes and browsers agree.
 - `swShares` with several payers uses the nets as paid/owed, so the stored amount is Σpositive nets, not the CSV cost.
 
 ## Known issues
-B-28, C-03…C-07 (dates and wording still to move into core).
+None.

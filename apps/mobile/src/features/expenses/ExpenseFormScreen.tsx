@@ -1,7 +1,7 @@
 import type { Expense } from "@repo/api-client";
 import { onlineManager } from "@tanstack/react-query";
 import { useCreateExpense, useUpdateExpense, useUploadReceipt } from "@repo/api-client/react";
-import { buildExpenseInput, type ExpenseForm, formFromExpense, getCurrency, isDirty, newForm, preview, sanitizeAmountInput, suggestCategory } from "@repo/core";
+import { buildExpenseInput, type ExpenseForm, formFromExpense, getCurrency, isDirty, todayIso, newForm, preview, sanitizeAmountInput, shortDate, suggestCategory } from "@repo/core";
 import { randomUUID } from "expo-crypto";
 import { Image } from "expo-image";
 import { router, usePreventRemove } from "expo-router";
@@ -14,8 +14,7 @@ import X from "lucide-react-native/icons/x";
 import { type ComponentRef, useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, TextInput, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
-import { shortDate } from "@/features/dates";
-import { errorMessage, isoDate, payerSummary } from "@/features/format";
+import { errorMessage, payerSummary } from "@/features/format";
 import { haptic, Button, Card, Chip, Header, Input, Loading, Screen, Text, radius, toast, type, useColors, useConfirm } from "@/ui";
 import { CategoryTile, categoryLabel } from "./CategoryTile";
 import { PayerSheet } from "./PayerSheet";
@@ -62,7 +61,7 @@ export function ExpenseFormScreen({ initial, expense }: { initial: With; expense
     const ids = people.map((p) => p.id);
     setForm((f) => {
       if (expense && withKey === firstKey) return f ?? (base.current = formFromExpense(expense, ids));
-      const fresh = newForm({ me: me.id, people: ids, currencyCode: f?.currencyCode ?? defaultCurrency, groupId: w.groupId, date: f?.date ?? isoDate() });
+      const fresh = newForm({ me: me.id, people: ids, currencyCode: f?.currencyCode ?? defaultCurrency, groupId: w.groupId, date: f?.date ?? todayIso() });
       return f ? { ...fresh, description: f.description, amount: f.amount, category: f.category, details: f.details } : (base.current = fresh);
     });
   }, [ready, withKey]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -153,7 +152,7 @@ export function ExpenseFormScreen({ initial, expense }: { initial: With; expense
       <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8 }}>
         <Chip testID="expense-payer" icon={optIcon(Wallet)} label={`${payerSummary(form.payer, me.id, nameOf)} ▾`} onPress={() => setSheet("payer")} />
         <Chip testID="expense-split" icon={optIcon(Divide)} label={`${SPLIT_LABEL[form.splitType]} ▾`} error={splitErr} onPress={() => setSheet("split")} />
-        <Chip testID="expense-date" icon={optIcon(Calendar)} label={form.date === isoDate() ? "Today" : shortDate(form.date)} onPress={() => setSheet("date")} />
+        <Chip testID="expense-date" icon={optIcon(Calendar)} label={form.date === todayIso() ? "Today" : shortDate(form.date)} onPress={() => setSheet("date")} />
         <Chip testID="expense-receipt" label="Receipt"
           icon={receipt ? <Image source={{ uri: receipt.uri }} style={{ width: 22, height: 22, borderRadius: 4 }} /> : optIcon(Paperclip)}
           onPress={async () => setReceipt((await pickReceipt()) ?? receipt)} />

@@ -1,9 +1,9 @@
 "use client";
 // Chat-like thread with a pinned pill composer.
+import { relativeTime } from "@repo/core";
 import { useComments, useCreateComment, useDeleteComment } from "@repo/api-client/react";
 import { ArrowUp, X } from "lucide-react";
 import { useState } from "react";
-import { relativeTime } from "../lib/format";
 import { cn } from "../lib/cn";
 import { toast } from "../lib/toast";
 import { Avatar } from "./Avatar";

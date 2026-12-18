@@ -1,5 +1,5 @@
 // Composer helpers: which split modes use include toggles, and the date chip label.
-import type { SplitType } from "@repo/core";
+import { shortDate, type SplitType } from "@repo/core";
 
 /** Exact/percent/shares list every member (blank leaves them out); equal/adjustment keep the include toggles. */
 export const usesToggles = (mode: SplitType) => mode === "equal" || mode === "adjustment";
@@ -18,7 +18,5 @@ export function dateChipLabel(date: string, today: string): string {
   const days = Math.round((t.getTime() - d.getTime()) / 86_400_000);
   if (days === 0) return "Today";
   if (days === 1) return "Yesterday";
-  const opts: Intl.DateTimeFormatOptions = { day: "numeric", month: "short" };
-  if (d.getFullYear() !== t.getFullYear()) opts.year = "numeric";
-  return new Intl.DateTimeFormat("en-GB", opts).format(d);
+  return shortDate(date, t);
 }

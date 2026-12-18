@@ -3,7 +3,7 @@
 import { expect, test } from "bun:test";
 import type { PoolClient } from "pg";
 import { pool } from "../../db/client";
-import { makeExpense, makeFriends, makeGroup, makeUser } from "../../test/fixtures";
+import { makeExpense, makeFriends, makeGroup, makeUser, waitForLockWaiters } from "../../test/fixtures";
 import { api, expenseBody, world } from "../authzKit";
 
 /** Holds back writes to `expenses` (reads pass) until the returned client commits. */
@@ -13,23 +13,12 @@ async function blockExpenseWrites(): Promise<PoolClient> {
   return blocker;
 }
 
-/** Waits until a query starting with `prefix` is stuck on a lock. */
-async function stuck(prefix: string) {
-  for (let i = 0; i < 100; i++) {
-    const { rowCount } = await pool().query(
-      "SELECT 1 FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND query ILIKE $1", [`${prefix}%`]);
-    if (rowCount) return;
-    await Bun.sleep(20);
-  }
-  throw new Error(`never blocked: ${prefix}`);
-}
-
 async function race(write: () => Promise<Response>, writeSql: string, check: () => Promise<Response>) {
   const blocker = await blockExpenseWrites();
   const w = write();
-  await stuck(writeSql);
+  await waitForLockWaiters(1, writeSql);
   const c = check();
-  await Bun.sleep(150); // the check must now be waiting on the writer's lock
+  await waitForLockWaiters(2); // the check is now waiting on the writer's lock too
   await blocker.query("COMMIT");
   blocker.release();
   return { write: (await w).status, check: (await c).status };

@@ -113,7 +113,9 @@ test("concurrent edits: each history note starts from the value the other one le
   await Promise.all([updateExpense(pool(), a.id, e.id, at("2000")), updateExpense(pool(), b.id, e.id, at("3000"))]);
   const { rows } = await pool().query<{ content: string }>(
     "SELECT content FROM comments WHERE expense_id = $1 AND content LIKE 'Amount%' ORDER BY created_at", [e.id]);
-  const froms = rows.map((r) => r.content.match(/from (\S+)/)![1]);
-  expect(froms[0]).toBe("$10.00");
-  expect(froms[1]).not.toBe("$10.00");
+  // Order-free: created_at is each tx's start time, and the edit that waited on the lock may have started first.
+  const froms = rows.map((r) => r.content.match(/from (\S+)/)![1]).sort();
+  expect(froms).toHaveLength(2);
+  expect(froms[0]).toBe("$10.00"); // exactly one note starts from the original…
+  expect(["$20.00", "$30.00"]).toContain(froms[1]!); // …the other from what the first edit left
 });

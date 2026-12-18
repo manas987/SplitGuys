@@ -75,4 +75,4 @@ Server tests are `bun test src` in `apps/web` and need Postgres (`bun run db:up`
 - Next 16 has breaking changes (`apps/web/AGENTS.md`).
 
 ## Known issues
-B-31, T-08.
+CSP still allows `unsafe-inline` (T-08, skipped by choice).

@@ -16,8 +16,10 @@ test("expenseMeta names the payer(s)", () => {
 });
 
 test("myNetWords", () => {
-  expect(myNetWords({ myNetMinor: "2000", currencyCode: "USD" } as Expense)).toEqual({ label: "you lent", minor: "2000" });
-  expect(myNetWords({ myNetMinor: "-500", currencyCode: "USD" } as Expense)).toEqual({ label: "you borrowed", minor: "-500" });
-  expect(myNetWords({ myNetMinor: "0", currencyCode: "USD" } as Expense)).toEqual({ label: "not involved", minor: "0" });
-  expect(myNetWords({ myNetMinor: "2000", isPayment: true } as Expense)).toEqual({ label: "settled", minor: "2000" });
+  const mine = [{ userId: "me", paidMinor: "0", owedMinor: "0" }];
+  expect(myNetWords({ myNetMinor: "2000", isPayment: false, shares: mine } as Expense, "me")).toEqual({ label: "you lent", minor: "2000" });
+  expect(myNetWords({ myNetMinor: "-500", isPayment: false, shares: mine } as Expense, "me")).toEqual({ label: "you borrowed", minor: "-500" });
+  expect(myNetWords({ myNetMinor: "0", isPayment: false, shares: [] } as unknown as Expense, "me")).toEqual({ label: "not involved", minor: "0" });
+  expect(myNetWords({ myNetMinor: "0", isPayment: false, shares: mine } as Expense, "me")).toEqual({ label: "you’re even", minor: "0" });
+  expect(myNetWords({ myNetMinor: "2000", isPayment: true, shares: mine } as Expense, "me")).toEqual({ label: "settled", minor: "2000" });
 });

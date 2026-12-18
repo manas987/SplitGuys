@@ -49,7 +49,7 @@
 ### Live sync
 1. Server: every `logActivity` inserts the row and calls `notify(users)` (`shared/activity.ts`). `notify` runs after the response via `bg.after` and POSTs one batch to `https://rest.ably.io/messages` on channels `user:<id>` with event `changed`, using a 60 s server JWT. No `ABLY_API_KEY` → no-op.
 2. `GET /api/realtime/token` → Ably JWT (HS256, `kid` = key name) for my own channel, subscribe-only, 1 h; 503 `REALTIME_OFF` without a key.
-3. Client `startLiveSync` (`sync.ts:12`): Ably client with `authCallback` → token endpoint; 4xx/503 is reported as 403 so Ably stops retrying. A ping or a re-connect (not the first connect) triggers `qc.invalidateQueries()` debounced 300 ms.
+3. Client `startLiveSync` (`sync.ts:12`): Ably client with `authCallback` → token endpoint; 4xx/503 is reported as 403 so Ably stops retrying. A ping or a re-connect (not the first connect) triggers `qc.invalidateQueries()` (all but `fx`) debounced 300 ms.
 4. Mounted once while signed in: web `AppShell`, mobile `<LiveSync/>` in `app/_layout.tsx`.
 
 ## Rules and invariants
@@ -60,11 +60,11 @@
 - Logout and account deletion call `qc.clear()` (sign-out warns when writes are still waiting). Sign-in (`mutations.ts` `signedIn`) clears queries; it keeps queued writes only when the same user signs back in (e.g. after a 401), never for someone else. A mobile 401 signs out without clearing the cache (`signOut(undefined, true)`).
 
 ## Tests
-`packages/api-client/src/react/offline.test.ts`, `pending.test.ts`, `sync.test.ts`, `mutations.test.ts`, `queries.test.ts`; server `features/shared/sync.test.ts` (idempotent creates, pings); `server/realtime/ably.test.ts`; web `components/OfflineSync.test.tsx`, `lib/hydration.test.tsx`. No e2e for the offline queue (T-03).
+`packages/api-client/src/react/offline.test.ts`, `pending.test.ts`, `sync.test.ts`, `mutations.test.ts`, `queries.test.ts`; server `features/shared/sync.test.ts` (idempotent creates, pings); `server/realtime/ably.test.ts`; web `components/OfflineSync.test.tsx`, `lib/hydration.test.tsx`. E2E: `e2e/journeys.e2e.ts` (add offline → saving row → online → synced).
 
 ## Gotchas
 - Mobile needs the `crypto.randomUUID` polyfill (`state/queryClient.ts`), Hermes lacks it.
 - Comment delete, receipt changes and profile edits log no activity, so they ping nobody (`ponytail:` in `shared/activity.ts`).
 
 ## Known issues
-B-23, B-26, B-32, T-03, T-05.
+None.

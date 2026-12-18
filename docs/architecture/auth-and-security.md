@@ -46,7 +46,7 @@
 - Only token hashes are stored: sessions (`sessions.token_hash`), codes (`email_codes.code_hash`).
 - CSRF (`security/origin.ts:6`): requests with `Authorization: Bearer …` skip; otherwise a present `Origin` must exactly equal one of `appOrigins(APP_ORIGIN)` (APP_ORIGIN + `VERCEL_PROJECT_PRODUCTION_URL`, `VERCEL_URL`, `VERCEL_BRANCH_URL`); a missing Origin is rejected only if the `sw_session` cookie is present. Failure → 403 `CSRF_REJECTED`.
 - Every path param must be a uuid or the route 404s (`http/route.ts:113`).
-- Rate limits (`rate_limits` table, shared by all instances). Key = `name:` + client IP (rightmost `x-forwarded-for` when `TRUST_PROXY=true`, else one shared `local` bucket) or user id when `per: "user"`. Over → 429 `RATE_LIMITED` + `Retry-After`.
+- Rate limits (`rate_limits` table, shared by all instances). Key = `name:` + client IP (rightmost `x-forwarded-for` when `TRUST_PROXY=true`, else one shared `local` bucket) or user id when `per: "user"`. Over → 429 `RATE_LIMITED` + `Retry-After`. Per-user caps per hour: expense+payment create 600, expense edit 600, comment 300, group create 60, plus the older auth/import/friend/member/join/receipt/delete ones (`*_LIMIT` in each `handlers.ts`).
 
 | Limit | Value | Where |
 |---|---|---|
@@ -70,19 +70,19 @@
 - Receipts: max 5 MB (`Receipts/receiptsService.ts:9`); handler rejects by `Content-Length` before buffering (`handlers.ts:12`); type from magic bytes only (JPEG/PNG/WebP), never the client type or filename; storage key is server-made `<uuid>.<ext>` validated by regex (`storage.ts:11`). Blob store is private; bytes are only served by `GET /api/receipts/:id` after `visibleTo`, with `nosniff` and `cache-control: private`.
 - Invite codes: random uuid in `groups.invite_code`, created on first `POST /groups/:id/invite`, replaced by `PATCH` (old links die). Preview/join 404 for unknown, reset or deleted groups; join is idempotent.
 - Headers (`next.config.ts`): CSP (`script-src 'self' 'unsafe-inline'`, `connect-src` allows Ably), `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`.
-- Post-login redirect is same-origin only: `safeNext()` (`apps/web/src/lib/format.ts:83`).
+- Post-login redirect is same-origin only: `safeNext()` (`apps/web/src/lib/format.ts:24`).
 - Account deletion requires a fresh email code and zero balances; see [../server/features/Me.md](../server/features/Me.md).
 
 ## Tests
 - `server/security/authz.test.ts`, `authz.auth.test.ts`, `authz.idor.test.ts`, `authz.upload.test.ts`: matrix using `authzKit.ts` (`world()` with victim, attacker, friends, groups).
-- `server/security/audit/*.test.ts`: regression tests for past findings (cursor, eligibility race, headers, open redirect, removed member).
+- `server/security/audit/*.test.ts`: regression tests for past findings (cursor, eligibility and balance races via fixtures `waitForLockWaiters`, create rate limits, headers, open redirect, removed member).
 - `origin.test.ts`, `rateLimit.test.ts`, `session.test.ts`, `sniffImage.test.ts`; `EmailAuth/handlers.test.ts` (code flow, caps); `Auth/handlers.test.ts`; `http/auth.test.ts`, `cookies.test.ts`.
 
 ## Gotchas
 - Without `TRUST_PROXY=true` in production every client shares one rate-limit bucket (warns once, `http/route.ts:48`).
-- `checkOrigin` and `sessionToken` use different Bearer regexes (B-31).
+- `checkOrigin` and `sessionToken` share one Bearer parser (`http/auth.ts` `bearerToken`); a malformed Bearer header gets the normal Origin check.
 - Anyone can lock an email out of login for a day with 10 wrong guesses (documented trade-off, `EmailAuth/handlers.ts:18`).
 - Expired sessions are only deleted at that user's next sign-in (`ponytail:` in `Auth/authService.ts`).
 
 ## Known issues
-B-30, B-31, T-08.
+CSP still allows `unsafe-inline` (T-08, skipped by choice).

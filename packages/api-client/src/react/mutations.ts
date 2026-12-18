@@ -33,7 +33,7 @@ export const mutations = {
   authStart: def((api, v: AuthStartInput) => api.auth.start(v), () => {}),
   verifyCode: def((api, v: VerifyCodeInput) => api.auth.verify(v), signedIn),
   logout: def((api, _: void) => api.auth.logout(), (qc) => qc.clear()),
-  updateMe: def((api, v: UpdateMeInput) => api.me.update(v), invalidate(keys.me())),
+  updateMe: def((api, v: UpdateMeInput) => api.me.update(v), invalidate(keys.me(), keys.expenses(), keys.balances(), keys.groups(), keys.friends(), keys.activity())),
   deleteAccount: def((api, v: DeleteAccountInput) => api.me.delete(v), (qc) => qc.clear()),
 
   addFriend: def((api, v: AddFriendInput) => api.friends.add(v), friendsChanged),
@@ -54,7 +54,7 @@ export const mutations = {
     money, // email path also creates a friendship
   ),
   groupInvite: def((api, v: { groupId: string; reset?: boolean }) => api.groups.invite(v.groupId, v.reset), () => {}),
-  joinGroup: def((api, code: string) => api.invites.join(code), invalidate(keys.groups(), keys.balances(), keys.friends(), keys.activity())),
+  joinGroup: def((api, code: string) => api.invites.join(code), invalidate(keys.groups(), keys.balances(), keys.friends(), keys.activity(), ["invites"])),
   removeMember: def(
     (api, v: { groupId: string; userId: string }) => api.groups.removeMember(v.groupId, v.userId),
     money,

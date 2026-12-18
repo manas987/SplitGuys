@@ -22,3 +22,18 @@ export function sanitizeAmountInput(next: string, prev: string): string {
   const v = next.replace(/,/g, ".");
   return /^[\d.+\-*/()x×÷ ]*$/i.test(v) && v.split(/[^\d.]/).every((n) => /^\d*\.?\d*$/.test(n)) ? v : prev;
 }
+
+type DebtLike = { fromUserId: string; toUserId: string };
+
+/** Debts I owe first, then ones owed to me (stable otherwise). */
+export const mineFirst = <D extends DebtLike>(debts: D[], me: string): D[] =>
+  [...debts.filter((d) => d.fromUserId === me), ...debts.filter((d) => d.fromUserId !== me)];
+
+/** What I can settle in a group: its debts (simplified only if the group says so) that involve me, mine first. */
+export function groupSettleDebts<D extends DebtLike>(
+  g: { id: string; simplifyDebts: boolean; simplifiedDebts: D[]; originalDebts: D[] },
+  me: string,
+): (D & { groupId: string })[] {
+  const mine = (g.simplifyDebts ? g.simplifiedDebts : g.originalDebts).filter((d) => d.fromUserId === me || d.toUserId === me);
+  return mineFirst(mine, me).map((d) => ({ groupId: g.id, ...d }));
+}

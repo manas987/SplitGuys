@@ -1,7 +1,8 @@
 "use client";
 // Desktop sidebar ≥lg, icon rail md, floating pill nav <md; overlays live here so every app page gets them.
 import { Suspense, useEffect, useState, type ReactNode } from "react";
-import { useRouter, usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
+import { useQueryParams } from "../lib/useQueryParam";
 import { useLiveSync, useMe } from "@repo/api-client/react";
 import { MobileNav } from "./MobileNav";
 import { OfflineBanner } from "./OfflineBanner";
@@ -12,18 +13,13 @@ import { ListSkeleton } from "./States";
 import { Toaster } from "./Toaster";
 
 function useOpenAdd() {
-  const router = useRouter();
   const pathname = usePathname();
-  const params = useSearchParams();
-  return () => {
-    const next = new URLSearchParams(params.toString());
-    next.set("add", "1");
-    const groupMatch = /^\/groups\/([^/]+)$/.exec(pathname);
-    const friendMatch = /^\/friends\/([^/]+)$/.exec(pathname);
-    if (groupMatch) next.set("groupId", groupMatch[1]!);
-    if (friendMatch) next.set("friendId", friendMatch[1]!);
-    router.push(`${pathname}?${next}`, { scroll: false });
-  };
+  const { set } = useQueryParams(); // native history push: opens offline, and Back closes it
+  return () => set({
+    add: "1",
+    groupId: /^\/groups\/([^/]+)$/.exec(pathname)?.[1],
+    friendId: /^\/friends\/([^/]+)$/.exec(pathname)?.[1],
+  });
 }
 
 /** ≥lg sidebar collapse state: cookie-backed (server reads it for first paint) + Cmd/Ctrl+B outside text fields. */

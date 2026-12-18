@@ -26,9 +26,16 @@ function queryString(query: Query = {}): string {
   return parts.length ? `?${parts.join("&")}` : "";
 }
 
+/** Retry-After is seconds or an HTTP date; anything else is ignored. */
+function retryAfter(v: string | null): number | undefined {
+  if (v === null || v.trim() === "") return undefined;
+  if (/^\d+$/.test(v.trim())) return Number(v);
+  const at = Date.parse(v);
+  return Number.isNaN(at) ? undefined : Math.max(0, Math.ceil((at - Date.now()) / 1000));
+}
+
 async function toApiError(res: Response): Promise<ApiError> {
-  const retry = res.headers.get("Retry-After");
-  const retryAfterSec = retry === null ? undefined : Number(retry);
+  const retryAfterSec = retryAfter(res.headers.get("Retry-After"));
   try {
     const { error } = (await res.json()) as { error: { code: string; message: string; details?: unknown } };
     return new ApiError(res.status, error.code, error.message, error.details, retryAfterSec);
@@ -72,7 +79,12 @@ export function createClient(opts: ClientOptions) {
     }
     if (res.status === 204) return undefined as T;
     const text = await res.text();
-    return (text ? JSON.parse(text) : undefined) as T;
+    try {
+      return (text ? JSON.parse(text) : undefined) as T;
+    } catch (e) {
+      // Not our server answering (e.g. a Wi-Fi login page): treat like no connection so queued writes wait and retry.
+      throw new NetworkError(e);
+    }
   }
 
   return { request, url };

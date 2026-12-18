@@ -5,10 +5,12 @@ import { SESSION_COOKIE, readCookie } from "./cookies";
 
 /** Bearer (mobile) wins over the sw_session cookie (web) when both are present. */
 export function sessionToken(req: Request): string | null {
-  const bearer = /^Bearer (\S+)$/.exec(req.headers.get("authorization") ?? "");
-  return bearer
-    ? bearer[1]!
-    : readCookie(req.headers.get("cookie"), SESSION_COOKIE);
+  return bearerToken(req) ?? readCookie(req.headers.get("cookie"), SESSION_COOKIE);
+}
+
+/** The one Bearer parser: auth and the CSRF check must agree on what counts as a Bearer request. */
+export function bearerToken(req: Request): string | null {
+  return /^Bearer (\S+)$/.exec(req.headers.get("authorization") ?? "")?.[1] ?? null;
 }
 
 export async function resolveUser(req: Request): Promise<User | null> {

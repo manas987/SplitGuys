@@ -1,9 +1,10 @@
+import { userMeta } from "@repo/core";
 import { useAddMember, useDeleteGroup, useFriends, useGroup, useMe, useRemoveMember, useRestoreGroup, useUpdateGroup } from "@repo/api-client/react";
 import { router, useLocalSearchParams } from "expo-router";
 import X from "lucide-react-native/icons/x";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
-import { errorMessage, userMeta } from "@/features/format";
+import { errorMessage } from "@/features/format";
 import { useShareInvite } from "./shareInvite";
 import { haptic, Avatar, Button, Card, Chip, ErrorState, Header, Input, ListRow, Loading, Screen, Text, toast, useColors, useConfirm } from "@/ui";
 

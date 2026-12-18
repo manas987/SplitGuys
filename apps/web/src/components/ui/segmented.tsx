@@ -1,4 +1,4 @@
-// Segmented control: a pill track with a surface thumb marking the selected option.
+// Segmented control: a pill track with a surface thumb marking the selected option. A radio group (it picks a value; it doesn't switch panels).
 import type { ReactNode } from "react";
 import { cn } from "../../lib/cn";
 
@@ -12,13 +12,13 @@ type Props<T extends string> = {
 
 export function Segmented<T extends string>({ value, options, onChange, testIdPrefix, className }: Props<T>) {
   return (
-    <div role="tablist" className={cn("inline-flex rounded-full bg-bg-subtle p-1", className)}>
+    <div role="radiogroup" className={cn("inline-flex rounded-full bg-bg-subtle p-1", className)}>
       {options.map((o) => (
         <button
           key={o.value}
           type="button"
-          role="tab"
-          aria-selected={o.value === value}
+          role="radio"
+          aria-checked={o.value === value}
           aria-label={o.title}
           title={o.title}
           data-testid={testIdPrefix ? `${testIdPrefix}-${o.value}` : undefined}

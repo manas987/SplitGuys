@@ -1,3 +1,4 @@
+import { MAX_RECEIPT_BYTES } from "@repo/validator";
 import type { Receipt } from "@repo/validator/responses";
 import { type Db, withTx } from "../../db/client";
 import { HttpError, notFound } from "../../http/errors";
@@ -6,7 +7,7 @@ import { deleteFile, readFile, saveFile } from "../../storage";
 import { requireWritable } from "../Expenses/expenseWrite";
 import { visibleTo } from "../shared/access";
 
-export const MAX_RECEIPT_BYTES = 5 * 1024 * 1024;
+export { MAX_RECEIPT_BYTES };
 const EXT = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" } as const;
 
 export const tooLarge = () => new HttpError(413, "PAYLOAD_TOO_LARGE", "Receipt must be 5 MB or smaller");

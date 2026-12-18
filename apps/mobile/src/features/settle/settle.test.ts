@@ -1,12 +1,8 @@
 import { expect, test } from "bun:test";
-import { myDebts, paymentBody, pickDebt } from "./settle";
+import { paymentBody, pickDebt } from "./settle";
 
 const d = (fromUserId: string, toUserId: string, amountMinor = "500", currencyCode = "USD") => ({ fromUserId, toUserId, currencyCode, amountMinor });
 const g = (groupId: string | null, x: ReturnType<typeof d>) => ({ groupId, ...x });
-
-test("myDebts keeps only debts involving me, mine-to-pay first, tagged with the group", () => {
-  expect(myDebts([d("b", "c"), d("b", "me"), d("me", "c")], "me", "g1")).toEqual([g("g1", d("me", "c")), g("g1", d("b", "me"))]);
-});
 
 test("paymentBody parses the edited amount, keeps direction and records it in the debt's group", () => {
   expect(paymentBody(g("g1", d("me", "c")), "4.5", "2026-12-01")).toEqual({

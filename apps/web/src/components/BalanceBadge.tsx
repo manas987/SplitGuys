@@ -1,17 +1,16 @@
 // A balance is always number + words, never color alone.
+import { balanceTone, nonZero, type Tone } from "@repo/core";
 import type { Money } from "@repo/validator/responses";
-import { balanceTone, type Tone } from "../lib/format";
 import { cn } from "../lib/cn";
 import { MoneyText } from "./MoneyText";
-
-const nonZero = (balances: Money[]) => balances.filter((b) => BigInt(b.amountMinor) !== 0n);
 
 const BADGE: Record<Tone, string> = {
   owed: "bg-owed-bg text-owed",
   owe: "bg-owe-bg text-owe",
   settled: "bg-bg-subtle text-settled",
 };
-const TEXT: Record<Tone, string> = { owed: "text-owed", owe: "text-owe", settled: "text-settled" };
+/** Text colour per tone (GroupBalances). */
+export const toneText: Record<Tone, string> = { owed: "text-owed", owe: "text-owe", settled: "text-settled" };
 
 export function BalanceBadge({ balances, className }: { balances: Money[]; className?: string }) {
   const list = nonZero(balances);
@@ -41,23 +40,3 @@ export function BalanceBadge({ balances, className }: { balances: Money[]; class
   );
 }
 
-/** Trailing list stack: micro label over a strong amount, one per currency. */
-export function BalanceAmount({ balances, className }: { balances: Money[]; className?: string }) {
-  const list = nonZero(balances);
-  if (list.length === 0) return <span className={cn("text-[13px] text-muted", className)}>settled up</span>;
-  return (
-    <span className={cn("flex flex-col items-end gap-1 text-right", className)}>
-      {list.map((b) => {
-        const { tone, word } = balanceTone(b.amountMinor);
-        return (
-          <span key={b.currencyCode} data-tone={tone} data-minor={b.amountMinor} className={cn("flex flex-col items-end", TEXT[tone])}>
-            <span className="micro">{word}</span>
-            <MoneyText minor={b.amountMinor} currency={b.currencyCode} abs className="font-semibold" />
-          </span>
-        );
-      })}
-    </span>
-  );
-}
-
-export const toneText = TEXT;

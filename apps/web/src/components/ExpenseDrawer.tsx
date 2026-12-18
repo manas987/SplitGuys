@@ -1,14 +1,14 @@
 "use client";
 // ?expense=<id> → right drawer: header, meta chips, paid/owed, receipt, comments, edit/delete/restore.
+import { categoryLabel, longDate } from "@repo/core";
 import { useDeleteExpense, useGroups, useMe, useRestoreExpense } from "@repo/api-client/react";
 import type { Expense } from "@repo/validator/responses";
 import Link from "next/link";
 import { Pencil, RotateCcw, Trash2 } from "lucide-react";
-import { longDate } from "../lib/format";
 import { toast, toastUndo } from "../lib/toast";
 import { useExpenseMaybe } from "../lib/queries";
 import { Avatar } from "./Avatar";
-import { CategoryTile, categoryLabel } from "./CategoryTile";
+import { CategoryTile } from "./CategoryTile";
 import { Comments } from "./Comments";
 import { MoneyText } from "./MoneyText";
 import { ReceiptPanel } from "./ReceiptPanel";

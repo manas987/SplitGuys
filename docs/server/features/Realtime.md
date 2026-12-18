@@ -1,6 +1,6 @@
 # Realtime (server)
 
-> Ably token endpoint and the server-side "something changed" pings. Last verified against code: 2026-12-18.
+> Ably token endpoint and the server-side "something changed" pings. Last verified against code: 2026-12-19.
 
 ## Files
 | Path | Role |
@@ -31,8 +31,8 @@
 `server/realtime/ably.test.ts`, `features/shared/sync.test.ts` (one ping per write to actor + members, token endpoint 401/200/503).
 
 ## Gotchas
-- `notify` is scheduled inside the tx callback, so it still fires if the tx rolls back (B-32).
-- Clients invalidate every query on each ping (B-26).
+- `logActivity` schedules `notify` with `afterCommit`, so a rolled-back write pings nobody.
+- Clients invalidate every query except `fx` on each ping.
 
 ## Known issues
-B-26, B-32, F-06.
+F-06.

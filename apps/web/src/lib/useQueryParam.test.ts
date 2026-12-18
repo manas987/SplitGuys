@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { overlayNav } from "./useQueryParam";
+import { overlayNav, withoutParam } from "./useQueryParam";
 
 const q = (s: string) => new URLSearchParams(s);
 
@@ -15,4 +15,9 @@ test("closing a deep-linked overlay (nothing of ours to go back to) replaces, so
 
 test("non-overlay changes push as before", () => {
   expect(overlayNav(q("tab=1"), q("tab=2"), false)).toBe("push");
+});
+
+test("withoutParam drops one-shot ?new=1 / ?invite=1 and keeps the rest (U-15)", () => {
+  expect(withoutParam("https://x.app/groups?new=1", "new")).toBe("/groups");
+  expect(withoutParam("https://x.app/friends?a=2&invite=1#top", "invite")).toBe("/friends?a=2#top");
 });

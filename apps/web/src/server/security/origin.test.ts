@@ -6,6 +6,11 @@ const req = (headers: Record<string, string>) =>
   new Request(`${APP}/api/x`, { method: "POST", headers });
 
 describe("checkOrigin", () => {
+  test("only a Bearer header auth would accept skips the check; a malformed one falls back to the Origin rule (B-31)", () => {
+    expect(checkOrigin(req({ authorization: "Bearer tok" }), APP)).toBe(true);
+    expect(checkOrigin(req({ authorization: "Bearer a b", origin: "https://evil.example", cookie: "sw_session=t" }), APP)).toBe(false);
+  });
+
   test("matching Origin passes", () => {
     expect(checkOrigin(req({ origin: APP }), APP)).toBe(true);
     expect(checkOrigin(req({ origin: APP, cookie: "sw_session=t" }), APP)).toBe(true);

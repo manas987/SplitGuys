@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { renderToStaticMarkup as html } from "react-dom/server";
-import { BalanceBadge, BalanceAmount } from "./BalanceBadge";
+import { BalanceBadge } from "./BalanceBadge";
 import { MoneyText } from "./MoneyText";
 
 test("MoneyText formats minor units with currency, tabular figures", () => {
@@ -38,13 +38,6 @@ test("BalanceBadge keeps currencies separate", () => {
 
 test("BalanceBadge drops zero balances", () => {
   expect(html(<BalanceBadge balances={[{ currencyCode: "USD", amountMinor: "0" }]} />)).toContain("settled up");
-});
-
-test("BalanceAmount: micro label over amount for list trailing stacks", () => {
-  const out = html(<BalanceAmount balances={[{ currencyCode: "USD", amountMinor: "-1500" }]} />);
-  expect(out).toContain("you owe");
-  expect(out).toContain("$15.00");
-  expect(html(<BalanceAmount balances={[]} />)).toContain("settled up");
 });
 
 test("BalanceBadge joins same-direction currencies into one pill", () => {

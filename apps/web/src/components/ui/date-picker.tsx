@@ -1,11 +1,11 @@
 "use client";
 // Calendar popover replacing <input type="date">: month grid, today ring, quick Today/Yesterday.
-// ponytail: hand-rolled grid (lib/format monthGrid) + Radix Popover, no date-picker dependency.
+// ponytail: hand-rolled grid (core monthGrid) + Radix Popover, no date-picker dependency.
+import { longDate, monthGrid, monthLabel, todayIso } from "@repo/core";
 import { Popover as P } from "radix-ui";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { cn } from "../../lib/cn";
-import { monthGrid, todayIso } from "../../lib/format";
 
 const WEEK = ["M", "T", "W", "T", "F", "S", "S"];
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -20,7 +20,7 @@ export function DatePicker({ value, onChange, children, className, ...aria }: Pr
   const yesterday = todayIso(new Date(Date.now() - 86_400_000));
   const shift = (n: number) => setView(({ y, m }) => ({ y: y + Math.floor((m + n) / 12), m: (m + n + 12) % 12 }));
   const pick = (iso: string) => { onChange(iso); setOpen(false); };
-  const title = new Date(view.y, view.m, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" });
+  const title = monthLabel(`${view.y}-${String(view.m + 1).padStart(2, "0")}`);
 
   return (
     <P.Root open={open} onOpenChange={(o) => { setOpen(o); if (o) setView({ y: y0!, m: m0! - 1 }); }}>
@@ -42,7 +42,7 @@ export function DatePicker({ value, onChange, children, className, ...aria }: Pr
               const iso = `${view.y}-${pad(view.m + 1)}-${pad(d)}`;
               const sel = iso === value;
               return (
-                <button key={i} type="button" data-testid={`day-${iso}`} aria-label={iso} aria-pressed={sel} onClick={() => pick(iso)}
+                <button key={i} type="button" data-testid={`day-${iso}`} aria-label={longDate(iso)} aria-pressed={sel} onClick={() => pick(iso)}
                   className={cn("mx-auto inline-flex size-9 items-center justify-center rounded-full text-[14px] tabular-nums transition",
                     sel ? "bg-ink font-semibold text-on-ink" : "hover:bg-bg-subtle",
                     !sel && iso === today && "font-semibold text-accent ring-1 ring-inset ring-accent/40")}>

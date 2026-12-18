@@ -1,6 +1,7 @@
 "use client";
 // Friend detail: avatar 88, overall balance, per-group breakdown, shared expenses, Settle up.
 // People you only share a group with (not friends yet) get a small "add as friend" page instead of a 404.
+import { userMeta } from "@repo/core";
 import { isApiError } from "@repo/api-client";
 import { useAddFriend, useBalances, useFriend, useGroups, useRemoveFriend } from "@repo/api-client/react";
 import Link from "next/link";
@@ -17,7 +18,6 @@ import { ErrorState, ListSkeleton, Skeleton } from "../components/States";
 import { Button } from "../components/ui/button";
 import { FormError } from "../components/ui/field";
 import { toast } from "../lib/toast";
-import { statusLine } from "../components/userLine";
 import { useQueryParams } from "../lib/useQueryParam";
 
 function NotAFriend({ id }: { id: string }) {
@@ -68,7 +68,7 @@ export function FriendView() {
         <Avatar user={f.user} size={88} />
         <div className="min-w-0 flex-1">
           <h1 data-testid="friend-title" className="truncate font-display text-[40px] leading-[44px] tracking-[-0.01em]">{f.user.name}</h1>
-          <p className="mb-2 text-[13px] text-muted">{statusLine(f.user)}</p>
+          <p className="mb-2 text-[13px] text-muted">{userMeta(f.user)}</p>
           <BalanceBadge balances={f.balances} className="justify-start" />
         </div>
         <div className="flex items-center gap-2">

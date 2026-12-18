@@ -1,11 +1,10 @@
 // My spending: my share of every expense, filtered by period / group / category, in my default currency (≈ when converted).
 import { useFx, useMe, useSpending } from "@repo/api-client/react";
-import { CATEGORIES, formatMoney, periodRange, summarizeSpending, type Period } from "@repo/core";
+import { CATEGORIES, formatMoney, todayIso, type Period, periodRange, shortDate, summarizeSpending } from "@repo/core";
 import { useMemo, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { CategoryTile, categoryLabel } from "@/features/expenses/CategoryTile";
-import { errorMessage, isoDate } from "@/features/format";
-import { shortDate } from "@/features/dates";
+import { errorMessage } from "@/features/format";
 import { Card, Chip, Empty, ErrorState, Header, ListRow, Loading, Screen, Sheet, Text } from "@/ui";
 import { MonthBars, RankedBars } from "./SpendingCharts";
 
@@ -25,7 +24,7 @@ export function SpendingScreen() {
   const groups = useMemo(() => [...new Map(rows.filter((r) => r.groupId).map((r) => [r.groupId!, r.groupName ?? "Group"]))], [rows]);
   const cats = useMemo(() => CATEGORIES.filter((c) => rows.some((r) => r.category === c.id)), [rows]);
   const s = useMemo(() => summarizeSpending(rows, {
-    ...periodRange(period, isoDate()),
+    ...periodRange(period, todayIso()),
     groupIds: group ? [group === NON_GROUP ? null : group] : undefined,
     categories: category ? [category] : undefined,
   }, cur, fx.data?.rates ?? {}), [rows, period, group, category, cur, fx.data]);

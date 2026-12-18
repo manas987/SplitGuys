@@ -5,7 +5,7 @@ import { isApiError } from "@repo/api-client";
 import {
   useAddMember, useDeleteGroup, useGroup, useMe, useRemoveMember, useRestoreGroup, useUpdateGroup,
 } from "@repo/api-client/react";
-import { CURRENCIES } from "@repo/core";
+import { CURRENCIES, userMeta } from "@repo/core";
 import type { GroupDetail } from "@repo/validator/responses";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -21,7 +21,6 @@ import { ErrorState, ListSkeleton } from "../components/States";
 import { Button } from "../components/ui/button";
 import { Field, FormError, Input, Select } from "../components/ui/field";
 import { Switch } from "../components/ui/switch";
-import { statusLine } from "../components/userLine";
 import { toast, toastUndo } from "../lib/toast";
 
 const msg = (e: unknown) =>
@@ -112,16 +111,14 @@ export function GroupSettingsView() {
                 <Avatar user={m} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold">{m.id === me.id ? `${m.name} (you)` : m.name}</span>
-                  <span className="block truncate text-[13px] text-muted">{statusLine(m)}</span>
+                  <span className="block truncate text-[13px] text-muted">{m.id !== me.id && owes(m.id) ? "Has a balance here · settle up before removing" : userMeta(m)}</span>
                 </span>
                 {m.id !== me.id && (
-                  <span title={owes(m.id) ? `Settle ${m.name}'s balance first` : undefined}>
-                    <Button size="sm" variant="danger" disabled={owes(m.id)}
-                      onClick={() => ask({ title: `Remove ${m.name}?`, body: `${m.name} will lose access to ${g.name}. Past expenses stay.`, confirmLabel: "Remove",
-                        onConfirm: () => remove.mutate({ groupId: g.id, userId: m.id }, { onSuccess: () => toast(`${m.name} removed`), onError: fail }) })}>
-                      Remove
-                    </Button>
-                  </span>
+                  <Button size="sm" variant="danger" disabled={owes(m.id)}
+                    onClick={() => ask({ title: `Remove ${m.name}?`, body: `${m.name} will lose access to ${g.name}. Past expenses stay.`, confirmLabel: "Remove",
+                      onConfirm: () => remove.mutate({ groupId: g.id, userId: m.id }, { onSuccess: () => toast(`${m.name} removed`), onError: fail }) })}>
+                    Remove
+                  </Button>
                 )}
               </li>
             ))}

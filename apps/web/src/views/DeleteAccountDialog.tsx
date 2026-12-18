@@ -3,11 +3,11 @@
 import { isApiError } from "@repo/api-client";
 import { useAuthStart, useDeleteAccount } from "@repo/api-client/react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "../components/ui/button";
 import { Dialog } from "../components/ui/dialog";
 import { Field, Input } from "../components/ui/field";
+import { leaveTo } from "../lib/api";
 import { wait } from "./AuthForm";
 
 export function deleteMessage(e: unknown): { text: string; settle?: true } {
@@ -29,7 +29,6 @@ export const DeleteConsequences = () => (
 
 export function DeleteAccountDialog({ email, onClose }: { email: string; onClose: () => void }) {
   const del = useDeleteAccount();
-  const router = useRouter();
   const send = useAuthStart();
   const [code, setCode] = useState("");
   const err = del.error ?? send.error;
@@ -42,7 +41,7 @@ export function DeleteAccountDialog({ email, onClose }: { email: string; onClose
         className="space-y-5 px-6 pb-6 pt-1"
         onSubmit={(e) => {
           e.preventDefault();
-          if (code.length === 6) del.mutate({ code }, { onSuccess: () => router.replace("/?deleted=1") });
+          if (code.length === 6) del.mutate({ code }, { onSuccess: () => leaveTo("/?deleted=1") });
         }}
       >
         <DeleteConsequences />

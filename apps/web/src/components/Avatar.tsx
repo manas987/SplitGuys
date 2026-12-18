@@ -1,6 +1,7 @@
+import { initials } from "@repo/core";
 import type { CSSProperties } from "react";
 import { Users } from "lucide-react";
-import { avatarTint, initials } from "../lib/format";
+import { avatarTint } from "../lib/format";
 import { cn } from "../lib/cn";
 
 type U = { id: string; name: string };
@@ -31,7 +32,8 @@ export function AvatarStack({ users, size = 24 }: { users: U[]; size?: Size }) {
         <Avatar key={u.id} user={u} size={size} className={cn("ring-2 ring-surface", i > 0 && "-ml-2")} />
       ))}
       {extra > 0 && (
-        <span className="-ml-2 inline-flex h-6 items-center rounded-full bg-bg-subtle px-2 text-[11px] font-semibold text-muted ring-2 ring-surface">
+        <span className={cn("-ml-2 inline-flex shrink-0 items-center justify-center rounded-full bg-bg-subtle px-1.5 font-semibold text-muted ring-2 ring-surface", SIZES[size], "w-auto min-w-0")}
+          style={{ minWidth: size }}>
           +{extra}
         </span>
       )}

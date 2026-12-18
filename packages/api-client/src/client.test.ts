@@ -158,4 +158,18 @@ describe("createClient", () => {
       globalThis.fetch = orig;
     }
   });
+
+  test("a 200 that isn't JSON (captive-portal login page) is a NetworkError, so queued writes wait and retry", async () => {
+    const { client } = setup({}, () => new Response("<html>Sign in to Wi-Fi</html>", { status: 200, headers: { "Content-Type": "text/html" } }));
+    expect(await rejection(client.request("POST", "/expenses", { body: {} }))).toBeInstanceOf(NetworkError);
+  });
+
+  test("Retry-After as an HTTP date becomes seconds from now; junk becomes undefined", async () => {
+    const at = new Date(Date.now() + 30_000).toUTCString();
+    const date = await rejection(setup({}, () => json(429, { error: { code: "RATE_LIMITED", message: "slow" } }, { "Retry-After": at })).client.request("GET", "/me"));
+    expect((date as ApiError).retryAfterSec).toBeGreaterThan(25);
+    expect((date as ApiError).retryAfterSec).toBeLessThanOrEqual(30);
+    const junk = await rejection(setup({}, () => json(429, { error: { code: "RATE_LIMITED", message: "slow" } }, { "Retry-After": "soon" })).client.request("GET", "/me"));
+    expect((junk as ApiError).retryAfterSec).toBeUndefined();
+  });
 });

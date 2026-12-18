@@ -1,6 +1,6 @@
 # shared (server helpers)
 
-> Cross-feature helpers: access checks, activity logging, idempotent creates, ledger loading, user lookups. Last verified against code: 2026-12-18.
+> Cross-feature helpers: access checks, activity logging, idempotent creates, ledger loading, user lookups. Last verified against code: 2026-12-19.
 
 ## Files
 | Path | Role |
@@ -46,7 +46,8 @@
 `shared/sync.test.ts`; the helpers are covered through every feature's tests and `server/security/authz*.test.ts`.
 
 ## Gotchas
-- Friend-id SQL is repeated in `friendsService.ts`, `importService.ts` and `friendsAmong` (C-06).
+- `logActivity` pings through `afterCommit` (`db/client.ts`): only once the transaction commits, never on rollback.
+- `FRIEND_IDS` (access.ts) is the one friend-ids subquery (`friendsService`, `importService`); `friendsAmong` filters to given ids. `pair(a, b)` orders a friendship pair.
 
 ## Known issues
-B-32, C-06.
+None.

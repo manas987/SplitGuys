@@ -1,6 +1,6 @@
 # Auth (server)
 
-> Sessions: creation, the cookie/token response, logout. Sign-in codes live in [EmailAuth.md](EmailAuth.md). Last verified against code: 2026-12-18.
+> Sessions: creation, the cookie/token response, logout. Sign-in codes live in [EmailAuth.md](EmailAuth.md). Last verified against code: 2026-12-19.
 
 ## Files
 | Path | Role |
@@ -36,6 +36,6 @@
 - Account deletion deletes all sessions; there's no "sign out other devices" endpoint.
 
 ## Known issues
-B-31.
+None.
 
 See also [../../architecture/auth-and-security.md](../../architecture/auth-and-security.md).

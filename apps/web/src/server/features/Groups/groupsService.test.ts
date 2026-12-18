@@ -1,7 +1,7 @@
 import { beforeEach, expect, test } from "bun:test";
 import { pool } from "../../db/client";
 import type { HttpError } from "../../http/errors";
-import { makeExpense, makeFriends, makeGroup, makeUser, resetDb } from "../../test/fixtures";
+import { makeExpense, makeFriends, makeGroup, makeUser, resetDb, waitForLockWaiters } from "../../test/fixtures";
 import { addMember, createGroup, deleteGroup, groupDetail, listGroups, removeMember, restoreGroup, updateGroup } from "./groupsService";
 
 beforeEach(resetDb);
@@ -122,7 +122,7 @@ test("membership is checked inside the write tx (no TOCTOU): a member removed mi
     await tx.query("BEGIN");
     await tx.query("DELETE FROM group_members WHERE group_id = $1 AND user_id = $2", [g.id, c.id]);
     const pending = fail(updateGroup(pool(), c.id, g.id, { name: "Hijack" }));
-    await Bun.sleep(150);
+    await waitForLockWaiters(1); // updateGroup is now blocked on the removed membership row
     await tx.query("COMMIT");
     expect(await pending).toBe("NOT_FOUND");
   } finally {
@@ -130,4 +130,16 @@ test("membership is checked inside the write tx (no TOCTOU): a member removed mi
   }
   const { rows } = await pool().query("SELECT name FROM groups WHERE id = $1", [g.id]);
   expect(rows[0].name).not.toBe("Hijack");
+});
+
+test("delete/restore that change nothing log no activity (B-29)", async () => {
+  const me = await makeUser();
+  const g = await makeGroup(me, []);
+  const count = async () => Number((await pool().query("SELECT count(*) FROM activities WHERE group_id = $1", [g.id])).rows[0].count);
+  const before = await count();
+  await restoreGroup(pool(), me.id, g.id); // not deleted
+  expect(await count()).toBe(before);
+  await deleteGroup(pool(), me.id, g.id);
+  await deleteGroup(pool(), me.id, g.id); // already deleted
+  expect(await count()).toBe(before + 1);
 });

@@ -1,11 +1,11 @@
 import type { ActivityType } from "@repo/validator/responses";
-import type { Db } from "../../db/client";
+import { type Db, afterCommit } from "../../db/client";
 import { stringify } from "../../http/json";
 import { notify } from "../../realtime/ably";
 
 /**
  * visible_to is a snapshot taken now; the actor always sees their own activity.
- * Every logged write also pings those users' devices to refetch (after the response, so after commit).
+ * Every logged write also pings those users' devices to refetch, only once its transaction commits.
  * ponytail: comment delete, receipts and profile edits log no activity, so they ping nobody; they show on the next refetch.
  */
 export async function logActivity(
@@ -32,5 +32,5 @@ export async function logActivity(
       users,
     ],
   );
-  notify(users);
+  afterCommit(db, () => notify(users));
 }

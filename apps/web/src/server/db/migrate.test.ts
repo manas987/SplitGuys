@@ -26,7 +26,7 @@ test("migrate is idempotent and records applied files", async () => {
   const { rows } = await pool().query(
     "SELECT name FROM schema_migrations ORDER BY name",
   );
-  expect(rows.map((r) => r.name)).toEqual(["0001_init.sql", "0002_password_resets.sql", "0003_rate_limits.sql", "0004_deleted_users.sql", "0005_email_first_auth.sql", "0006_imports.sql", "0007_simplify_off_by_default.sql", "0008_group_invites.sql"]);
+  expect(rows.map((r) => r.name)).toEqual(["0001_init.sql", "0002_password_resets.sql", "0003_rate_limits.sql", "0004_deleted_users.sql", "0005_email_first_auth.sql", "0006_imports.sql", "0007_simplify_off_by_default.sql", "0008_group_invites.sql", "0009_deleted_users_check.sql"]);
 });
 
 test("two concurrent migrators (e.g. overlapping deploys) don't collide: advisory lock", async () => {
@@ -36,8 +36,8 @@ test("two concurrent migrators (e.g. overlapping deploys) don't collide: advisor
   const [a, b] = [mk(), mk()];
   try {
     const [ra, rb] = await Promise.all([migrate(a), migrate(b)]);
-    expect([...ra, ...rb].sort()).toEqual(["0001_init.sql", "0002_password_resets.sql", "0003_rate_limits.sql", "0004_deleted_users.sql", "0005_email_first_auth.sql", "0006_imports.sql", "0007_simplify_off_by_default.sql", "0008_group_invites.sql"]);
-    expect((await a.query("SELECT count(*)::int AS n FROM schema_migrations")).rows[0].n).toBe(8);
+    expect([...ra, ...rb].sort()).toEqual(["0001_init.sql", "0002_password_resets.sql", "0003_rate_limits.sql", "0004_deleted_users.sql", "0005_email_first_auth.sql", "0006_imports.sql", "0007_simplify_off_by_default.sql", "0008_group_invites.sql", "0009_deleted_users_check.sql"]);
+    expect((await a.query("SELECT count(*)::int AS n FROM schema_migrations")).rows[0].n).toBe(9);
   } finally {
     await a.end();
     await b.end();
@@ -119,6 +119,12 @@ describe("row constraints", () => {
     expect((await pool().query("SELECT to_regclass('password_resets') AS t")).rows[0].t).toBeNull();
     await pool().query("INSERT INTO email_codes (email, code_hash, expires_at) VALUES ('a@x.io', '\\x01', now())");
     await expect(pool().query("INSERT INTO email_codes (email, code_hash, expires_at) VALUES ('a@x.io', '\\x02', now())")).rejects.toThrow();
+  });
+  test("status 'deleted' if and only if the email is the anonymized deleted+<id>@invalid (B-35)", async () => {
+    const u = await insertUser("a@x.io");
+    await expect(pool().query("UPDATE users SET status = 'deleted' WHERE id = $1", [u])).rejects.toThrow(/users_deleted_email/);
+    await expect(pool().query("UPDATE users SET email = 'deleted+' || id || '@invalid' WHERE id = $1", [u])).rejects.toThrow(/users_deleted_email/);
+    await pool().query("UPDATE users SET status = 'deleted', email = 'deleted+' || id || '@invalid' WHERE id = $1", [u]);
   });
   test("friendships are stored ordered", async () => {
     const [x, y] = [

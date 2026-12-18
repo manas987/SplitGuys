@@ -181,7 +181,7 @@ export type SpendingRow = {
   groupId: string | null; groupName: string | null; currencyCode: string; minor: string;
 };
 
-/** A group's join link (POST/PUT /groups/:id/invite). */
+/** A group's join link (POST /groups/:id/invite to get it, PATCH to reset it). */
 export type GroupInvite = { code: string; url: string };
 /** GET /invites/:code: what you'd be joining. */
 export type InvitePreview = { groupId: string; name: string; memberCount: number; isMember: boolean };

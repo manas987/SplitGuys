@@ -138,3 +138,18 @@ export const expenseInput = (o: Record<string, unknown>) =>
     date: "2026-12-01",
     ...o,
   });
+
+/**
+ * Race tests: waits until at least `n` queries (starting with `prefix`, if given) are stuck on a lock.
+ * Throws if that never happens, so a race test can't pass without actually racing (T-04).
+ */
+export async function waitForLockWaiters(n = 1, prefix = ""): Promise<void> {
+  for (let i = 0; i < 150; i++) {
+    const { rows } = await pool().query<{ c: number }>(
+      `SELECT count(*)::int AS c FROM pg_stat_activity
+        WHERE datname = current_database() AND wait_event_type = 'Lock' AND query ILIKE $1`, [`${prefix}%`]);
+    if (rows[0]!.c >= n) return;
+    await Bun.sleep(20);
+  }
+  throw new Error(`never saw ${n} lock waiter(s)${prefix ? ` for ${prefix}` : ""}: the race didn't happen`);
+}

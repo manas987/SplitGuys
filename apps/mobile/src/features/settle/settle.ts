@@ -1,11 +1,6 @@
 import { type GroupDebt, settleAmount } from "@repo/core";
 import type { Debt, PaymentInputBody } from "@repo/api-client";
 
-export const myDebts = (debts: Debt[], me: string, groupId: string): GroupDebt[] => [
-  ...debts.filter((d) => d.fromUserId === me),
-  ...debts.filter((d) => d.toUserId === me),
-].map((d) => ({ groupId, ...d }));
-
 export function paymentBody(d: GroupDebt, amount: string, date: string): { ok: true; body: PaymentInputBody; rest: bigint } | { ok: false; error: string } {
   const r = settleAmount(amount, BigInt(d.amountMinor), d.currencyCode);
   if (!r.ok) return r;

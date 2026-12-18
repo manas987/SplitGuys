@@ -43,12 +43,14 @@ Overlays (`?add`, `?edit`, `?expense`, `?settle`) can open on any app route: see
 - Pages only set `metadata` and render a view.
 
 ## Tests
-`apps/web/src/proxy.test.ts` (redirect rules); view tests `views/DeleteAccount.test.tsx`, `DownloadView.test.tsx`, `LandingView.test.tsx`, `PrivacyView.test.tsx`, `importPrompt.test.ts`. E2E per journey in `apps/web/e2e/` (auth, balances, delete-account, download, expense-lifecycle, groups, import, landing, pwa-privacy, sidebar, splits, stale-session, theme).
+`apps/web/src/proxy.test.ts` (redirect rules); view tests `views/DeleteAccount.test.tsx`, `DownloadView.test.tsx`, `LandingView.test.tsx`, `PrivacyView.test.tsx`. E2E per journey in `apps/web/e2e/` (auth, balances, delete-account, download, expense-lifecycle, groups, import, journeys, landing, pwa-privacy, sidebar, splits, stale-session, theme).
 
 ## Gotchas
+- `/groups?new=1` and `/friends?invite=1` open their dialog once; `useOnceParam` then drops the param (`history.replaceState`), so a refresh doesn't reopen it.
+- Activity offers Restore only on the newest delete of an expense nothing restored since (core `restorableIds`); restoring toasts "Expense restored".
 - Phones: bottom nav is Home · Friends · ＋ · Groups · Activity; Account is the avatar at the top of the Dashboard; All expenses is linked from Account.
 - A deleted group hides Add expense / Settle up / invite and shows a "This group was deleted" banner with Restore.
-- Activity filter with no match hides the infinite sentinel (B-18).
+- Activity filter with no match on loaded pages keeps the infinite sentinel, so older pages still load ("No payments yet" / "Older activity is still loading").
 
 ## Known issues
-B-18, U-08, U-15, F-05, F-07, T-03.
+F-05, F-07.

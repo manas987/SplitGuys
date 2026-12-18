@@ -1,6 +1,6 @@
 import type { Balances, Money } from "@repo/api-client";
 import { useBalances, useFx, useMe } from "@repo/api-client/react";
-import { combineTotals, type Rates } from "@repo/core";
+import { combineTotals, nonZero, type Rates } from "@repo/core";
 import { router } from "expo-router";
 import CircleCheck from "lucide-react-native/icons/circle-check";
 import ChevronDown from "lucide-react-native/icons/chevron-down";
@@ -8,9 +8,9 @@ import ChevronUp from "lucide-react-native/icons/chevron-up";
 import Users from "lucide-react-native/icons/users";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
-import { errorMessage, nonZero } from "@/features/format";
+import { errorMessage } from "@/features/format";
 import { BalanceTrail } from "@/features/shared/BalanceTrail";
-import { Amount, Avatar, Card, Empty, ErrorState, IconButton, ListRow, Loading, Screen, Segmented, Text, useColors } from "@/ui";
+import { Amount, Avatar, type CardItem, CardList, Empty, ErrorState, IconButton, ListRow, Loading, Screen, Segmented, Text, useColors } from "@/ui";
 import { amountText } from "@/ui/amountFormat";
 import { OfflineBanner, PendingWrites } from "@/ui/SyncStatus";
 
@@ -72,7 +72,7 @@ export function HomeScreen() {
   const Chevron = showSettled ? ChevronUp : ChevronDown;
 
   const row = (r: Row) => (
-    <ListRow key={r.id} testID={r.testID} title={r.name} leading={<Avatar id={r.id} name={r.name} square={r.square} />}
+    <ListRow testID={r.testID} title={r.name} leading={<Avatar id={r.id} name={r.name} square={r.square} />}
       trailing={<BalanceTrail balances={r.balances} />} onPress={() => router.push(r.href as never)} />
   );
   const onboarding = tab === "friends"
@@ -81,35 +81,38 @@ export function HomeScreen() {
     : <Empty title="No groups yet" text="Add a trip or flat to split costs inside it." action={{ testID: "home-empty-new-group", label: "Create a group", onPress: () => router.push("/groups/new") }}
         secondary={{ testID: "home-empty-groups-import", label: "Import from Splitwise", onPress: () => router.push("/import") }} />;
 
+  // Card slices: open rows, then the settled toggle, then (when shown) settled rows.
+  const items: CardItem[] = !q.data || !rows.length ? [] : [
+    ...open.map((r) => ({ key: r.id, render: () => row(r) })),
+    ...(!open.length ? [{ key: "all-settled", render: () => <Text color="textMuted" style={{ padding: 16 }}>You're all settled up.</Text> }] : []),
+    ...(settled.length ? [{ key: "settled-toggle", render: () => (
+      <Pressable testID="home-settled-toggle" accessibilityRole="button" onPress={() => setShowSettled(!showSettled)}
+        style={{ flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 4, minHeight: 48, borderTopWidth: open.length ? 1 : 0, borderColor: c.border }}>
+        <Text variant="caption" color="textMuted" style={{ fontWeight: "600" }}>{showSettled ? "Hide" : "Show"} {settled.length} settled</Text>
+        <Chevron color={c.textMuted} size={16} />
+      </Pressable>
+    ) }] : []),
+    ...(showSettled ? settled.map((r) => ({ key: r.id, render: () => row(r) })) : []),
+  ];
+
   return (
-    <Screen testID="home-screen" refresh={{ refreshing: q.isRefetching, onRefresh: () => void q.refetch() }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-        {me.data ? <Avatar id={me.data.id} name={me.data.name} size={40} /> : null}
-        <Text variant="title3" style={{ flex: 1 }}>Hi, {me.data?.name.split(" ")[0] ?? "there"}</Text>
-        <IconButton testID="home-friends" label="Friends" onPress={() => router.push("/friends")}><Users color={c.text} size={20} /></IconButton>
-      </View>
-      <OfflineBanner />
-      <PendingWrites />
-      {q.isPending ? <Loading /> : q.error ? <ErrorState message={errorMessage(q.error)!} onRetry={q.refetch} /> : (
-        <>
-          <Hero totals={q.data.totals} to={me.data?.defaultCurrency} rates={fx.data?.rates} />
-          <Segmented testID="home-seg" value={tab} onChange={setTab} options={[{ value: "friends", label: "Friends" }, { value: "groups", label: "Groups" }]} />
-          {!rows.length ? onboarding : (
-            <Card>
-              {open.map(row)}
-              {!open.length ? <Text color="textMuted" style={{ padding: 16 }}>You're all settled up.</Text> : null}
-              {settled.length ? (
-                <Pressable testID="home-settled-toggle" accessibilityRole="button" onPress={() => setShowSettled(!showSettled)}
-                  style={{ flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 4, minHeight: 48, borderTopWidth: open.length ? 1 : 0, borderColor: c.border }}>
-                  <Text variant="caption" color="textMuted" style={{ fontWeight: "600" }}>{showSettled ? "Hide" : "Show"} {settled.length} settled</Text>
-                  <Chevron color={c.textMuted} size={16} />
-                </Pressable>
-              ) : null}
-              {showSettled ? settled.map(row) : null}
-            </Card>
-          )}
-        </>
-      )}
+    <Screen testID="home-screen" scroll={false}>
+      <CardList items={items} refresh={{ refreshing: q.isRefetching, onRefresh: () => void q.refetch() }} header={<>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+          {me.data ? <Avatar id={me.data.id} name={me.data.name} size={40} /> : null}
+          <Text variant="title3" style={{ flex: 1 }}>Hi, {me.data?.name.split(" ")[0] ?? "there"}</Text>
+          <IconButton testID="home-friends" label="Friends" onPress={() => router.push("/friends")}><Users color={c.text} size={20} /></IconButton>
+        </View>
+        <OfflineBanner />
+        <PendingWrites />
+        {q.isPending ? <Loading /> : q.error ? <ErrorState message={errorMessage(q.error)!} onRetry={q.refetch} /> : (
+          <>
+            <Hero totals={q.data.totals} to={me.data?.defaultCurrency} rates={fx.data?.rates} />
+            <Segmented testID="home-seg" value={tab} onChange={setTab} options={[{ value: "friends", label: "Friends" }, { value: "groups", label: "Groups" }]} />
+            {!rows.length ? onboarding : null}
+          </>
+        )}
+      </>} />
     </Screen>
   );
 }

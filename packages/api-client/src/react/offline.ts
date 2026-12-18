@@ -55,7 +55,10 @@ export const queuedOptions = <N extends Queued>(name: N, api: Api, qc: QueryClie
   ...mutationOptions(name, api, qc),
   mutationKey: [name],
   scope: { id: "sync" },
-  retry: (_: number, e: Error) => e instanceof NetworkError, // waits out a dropped connection; never retries a real error
+  // Waits out a dropped connection or a rate limit (429); never retries a real error.
+  retry: (_: number, e: Error) => e instanceof NetworkError || (isApiError(e) && e.status === 429),
+  retryDelay: (n: number, e: Error) =>
+    isApiError(e) && e.retryAfterSec ? e.retryAfterSec * 1000 : Math.min(1000 * 2 ** n, 30_000), // React Query's default backoff
 });
 
 /** Writes restored from storage after a restart only carry their key: this tells them what to run. */

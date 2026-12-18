@@ -39,7 +39,7 @@ export function WhoField({ value, chips, autoFocus, onGroup, onFriend, onRemove 
       }}>
         <Text color="textMuted">With you and:</Text>
         {chips.map((p) => (
-          <Pressable key={p.id} testID={`who-chip-${p.label}`} accessibilityRole="button" accessibilityLabel={`Remove ${p.label}`} onPress={() => onRemove(p.id)}
+          <Pressable key={p.id} testID={`who-chip-${p.label}`} accessibilityRole="button" accessibilityLabel={`Remove ${p.label}`} onPress={() => onRemove(p.id)} hitSlop={{ top: 8, bottom: 8, left: 2, right: 2 }} // 28px chip → 44px target
             style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingLeft: 3, paddingRight: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: c.ink }}>
             <Avatar id={p.id} name={p.label} size={22} square={p.group} />
             <Text variant="caption" style={{ color: c.onInk, fontWeight: "600" }}>{p.label}</Text>

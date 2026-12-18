@@ -1,10 +1,11 @@
+import { nonZero, userMeta } from "@repo/core";
 import { useExpenses, useWithPending, useFriend, useMe, useRemoveFriend } from "@repo/api-client/react";
 import { router, useLocalSearchParams } from "expo-router";
 import UserMinus from "lucide-react-native/icons/user-minus";
 import { ActivityIndicator, FlatList, RefreshControl, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ExpenseRow } from "@/features/expenses/ExpenseRow";
-import { balanceWords, errorMessage, nonZero, userMeta } from "@/features/format";
+import { balanceWords, errorMessage } from "@/features/format";
 import { BalancePill } from "@/features/shared/BalanceTrail";
 import { Avatar, Button, Card, Empty, ErrorState, Header, IconButton, ListRow, Loading, Text, space, toast, useColors, useConfirm } from "@/ui";
 import { OfflineBanner, PendingWrites } from "@/ui/SyncStatus";

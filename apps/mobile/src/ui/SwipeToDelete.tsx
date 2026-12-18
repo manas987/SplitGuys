@@ -27,7 +27,8 @@ function Bin({ progress, onPress, testID }: { progress: SharedValue<number>; onP
     <Animated.View style={[{ width: 76, paddingLeft: 8, justifyContent: "center" }, grow]}>
       <Pressable testID={testID} accessibilityRole="button" accessibilityLabel="Delete" onPress={onPress}
         style={{ flex: 1, marginVertical: 4, borderRadius: radius.md, backgroundColor: c.danger, alignItems: "center", justifyContent: "center" }}>
-        <Trash color="#fff" size={20} />
+        {/* bg on danger reads in both modes (white on dark-mode coral didn't) */}
+        <Trash color={c.bg} size={20} />
       </Pressable>
     </Animated.View>
   );

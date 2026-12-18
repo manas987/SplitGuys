@@ -15,7 +15,7 @@
 ## How it works
 - **GET /me**: `User {id, email, name, status, defaultCurrency}`.
 - **PATCH /me**: COALESCE update of `name`, `default_currency`. Logs no activity.
-- **GET /me/spending**: my `owed_minor` for every non-deleted, non-payment expense where owed > 0, excluding deleted groups, oldest first. Aggregated on the device with core `summarizeSpending` (`ponytail:` unpaged).
+- **GET /me/spending**: my `owed_minor` for every non-deleted, non-payment expense where owed > 0, excluding deleted groups, oldest first. Paged on (date, id): `?limit` (default 500, max 1000) and `?cursor`; the client fetches every page and aggregates with core `summarizeSpending`.
 - **DELETE /me** `{code}` (code obtained via `POST /auth/start` with my own email):
   1. `guardCode(user.email, () => checkCode(...))`: same daily wrong-guess cap as sign-in; wrong → 400 `INVALID_CODE`. The code is consumed here.
   2. `deleteAccount` in one tx: lock my user row; load my ledger; any non-zero group net, or any non-group per-friend balance → 409 `BALANCES_NOT_SETTLED`.
@@ -28,7 +28,7 @@
 | GET | `/api/me` | yes | → `User` | 401 |
 | PATCH | `/api/me` | yes | `UpdateMe {name?, defaultCurrency?}` → `User` | 400 |
 | DELETE | `/api/me` | yes | `DeleteAccount {code}` → 204 | 400 `INVALID_CODE`, 409 `BALANCES_NOT_SETTLED`, 429 |
-| GET | `/api/me/spending` | yes | → `{rows: SpendingRow[]}` | 401 |
+| GET | `/api/me/spending` | yes | → `{rows: SpendingRow[], nextCursor}` | 401 |
 
 ## Rules and invariants
 - Account deletion keeps history: expenses, shares, comments, receipts and activity stay and show "Deleted user".
@@ -40,8 +40,8 @@
 
 ## Gotchas
 - Memberships in soft-deleted groups are kept; those groups were settled when deleted (`ponytail:` in `deleteAccount.ts`). The balance check runs with the user locked (`lockUsers`).
-- The code is burned before the balance check, so a blocked deletion needs a new code (B-30).
-- Profile edits don't refresh cached names elsewhere (B-27).
+- The code is checked but not consumed up front; `deleteAccount` deletes it in its transaction, so a 409 (unsettled) leaves it usable.
+- A profile edit refreshes every cached list that shows names (`updateMe` invalidation).
 
 ## Known issues
-B-27, B-30, T-08 (spending unpaged).
+None.

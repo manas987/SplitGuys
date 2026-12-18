@@ -1,6 +1,6 @@
 # Groups (server)
 
-> Groups, members, soft delete/restore, balances per group, and join-by-link invites. Last verified against code: 2026-12-18.
+> Groups, members, soft delete/restore, balances per group, and join-by-link invites. Last verified against code: 2026-12-19.
 
 ## Files
 | Path | Role |
@@ -50,7 +50,8 @@ All need auth. Invite codes are uuids, so `route()`'s uuid param check applies.
 `groupsService.test.ts` (create, detail debts, list, deleted exclusion, update, add/remove member, in-tx membership), `handlers.test.ts` (status codes, stranger 404), `invites.test.ts` (stable link, join once, reset, non-member). Also `server/security/authz*.test.ts`, `audit/removedMember.test.ts`.
 
 ## Gotchas
-- `setDeleted` logs and pings even if nothing changed (B-29).
+- Create group is rate-limited: 60 per user per hour (`CREATE_LIMIT`).
+- `setDeleted` is a no-op (no activity, no ping) when the group is already in that state.
 
 ## Known issues
-B-29, C-08, F-01, F-08, F-09, T-04.
+F-01, F-08, F-09.

@@ -65,6 +65,14 @@ test("import: new group with everyone, invites unknown people by email, balances
   expect(pay.n).toBe(1);
 });
 
+test("import logs one activity line that says it was imported, with counts (B-34)", async () => {
+  const { ben, as } = await setup();
+  const people = [{ kind: "me" }, { kind: "user", userId: ben.id }, { kind: "email", email: "chen@example.com", name: "Chen Wu" }];
+  const out = await (await call(importRoute, { body: { csv: CSV, groupName: "Dharma Valley", people }, as })).json();
+  const rows = (await pool().query("SELECT type, payload FROM activities WHERE group_id = $1", [out.groupId])).rows;
+  expect(rows).toEqual([{ type: "group_created", payload: { name: "Dharma Valley", imported: { expenses: 3, payments: 1 } } }]);
+});
+
 test("the same file can't be imported twice (409 ALREADY_IMPORTED); preview points at the existing group", async () => {
   const { ben, as } = await setup();
   const body = { csv: CSV, groupName: "Trip", people: [{ kind: "me" }, { kind: "user", userId: ben.id }, { kind: "email", email: "c@example.com", name: "Chen" }] };

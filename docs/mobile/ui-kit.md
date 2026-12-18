@@ -1,6 +1,6 @@
 # Mobile UI kit
 
-> Every component in `apps/mobile/src/ui` with its props. Import from `@/ui` (`ui/index.ts`). Last verified against code: 2026-12-18.
+> Every component in `apps/mobile/src/ui` with its props. Import from `@/ui` (`ui/index.ts`). Last verified against code: 2026-12-19.
 
 ## Files
 | Path | Exports | Props |
@@ -41,8 +41,9 @@
 `ui/amountFormat.test.ts`, `ui/halftonePath.test.ts`.
 
 ## Gotchas
-- Chips and some checkboxes are under 44 px (U-17); swipe trash icon colour in dark mode (U-18).
-- Toast replaces the previous one (same as web, U-09).
+- Small chips and checkboxes reach 44 px with `hitSlop`; the swipe trash icon uses `c.bg` on danger (reads in both modes).
+- Toasts stack like web (core `pushToast`): Undo toasts stay 8 s and aren't replaced.
+- `CardList`: virtualized rows styled as one card (Home, Friends, Groups).
 
 ## Known issues
-U-09, U-17, U-18, C-05.
+None.

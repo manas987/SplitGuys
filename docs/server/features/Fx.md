@@ -1,6 +1,6 @@
 # Fx (server)
 
-> Exchange rates for display-only "≈" totals. Last verified against code: 2026-12-18.
+> Exchange rates for display-only "≈" totals. Last verified against code: 2026-12-19.
 
 ## Files
 | Path | Role |
@@ -29,7 +29,7 @@
 `Fx/fx.test.ts` (cache, failure fallback, 503). Core maths in `packages/core/src/fx.test.ts`.
 
 ## Gotchas
-- Live-sync pings invalidate the fx query too, causing extra refetches (B-26).
+- Live-sync pings skip the fx query (rates don't change with user data).
 
 ## Known issues
-B-26, F-10.
+F-10.

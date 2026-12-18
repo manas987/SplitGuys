@@ -1,9 +1,8 @@
+import { todayIso, MONTHS, monthGrid } from "@repo/core";
 import ChevronLeft from "lucide-react-native/icons/chevron-left";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
-import { MONTH_NAMES, monthGrid } from "@/features/dates";
-import { isoDate } from "@/features/format";
 import { Chip, IconButton, Sheet, Text, radius, useColors } from "@/ui";
 
 const WEEK = ["M", "T", "W", "T", "F", "S", "S"];
@@ -13,8 +12,8 @@ export function DateSheet({ value, onChange, visible, onClose }: { visible: bool
   const c = useColors();
   const [y0, m0] = value.split("-").map(Number);
   const [view, setView] = useState({ y: y0!, m: m0! - 1 });
-  const today = isoDate();
-  const yesterday = isoDate(new Date(Date.now() - 86_400_000));
+  const today = todayIso();
+  const yesterday = todayIso(new Date(Date.now() - 86_400_000));
   const pick = (d: string) => { onChange(d); onClose(); };
   const shift = (n: number) => setView(({ y, m }) => ({ y: y + Math.floor((m + n) / 12), m: (m + n + 12) % 12 }));
   return (
@@ -25,7 +24,7 @@ export function DateSheet({ value, onChange, visible, onClose }: { visible: bool
       </View>
       <View style={{ flexDirection: "row", alignItems: "center" }}>
         <IconButton testID="date-prev" label="Previous month" onPress={() => shift(-1)}><ChevronLeft color={c.text} size={18} /></IconButton>
-        <Text variant="title3" style={{ flex: 1, textAlign: "center" }}>{MONTH_NAMES[view.m]} {view.y}</Text>
+        <Text variant="title3" style={{ flex: 1, textAlign: "center" }}>{MONTHS[view.m]} {view.y}</Text>
         <IconButton testID="date-next" label="Next month" onPress={() => shift(1)}><ChevronRight color={c.text} size={18} /></IconButton>
       </View>
       <View style={{ flexDirection: "row" }}>

@@ -1,6 +1,6 @@
 # Receipts (server)
 
-> One image per expense: upload/replace, delete, and an authorised byte stream. Last verified against code: 2026-12-18.
+> One image per expense: upload/replace, delete, and an authorised byte stream. Last verified against code: 2026-12-19.
 
 ## Files
 | Path | Role |
@@ -41,4 +41,4 @@
 - Upload/remove need a live (not soft-deleted) expense.
 
 ## Known issues
-U-09, U-14, F-12, F-13.
+F-12, F-13.

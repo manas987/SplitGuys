@@ -48,8 +48,9 @@ export function createApi(opts: ClientOptions) {
     },
     me: {
       get: (signal?: AbortSignal) => r<User>("GET", "/me", { signal }),
-      /** My share of every live non-payment expense, for the Spending screen (aggregated on the device). */
-      spending: (signal?: AbortSignal) => r<{ rows: SpendingRow[] }>("GET", "/me/spending", { signal }),
+      /** One page (oldest first) of my share of every live non-payment expense; see queries.spending for all of them. */
+      spending: (cursor?: string, signal?: AbortSignal) =>
+        r<{ rows: SpendingRow[]; nextCursor: string | null }>("GET", "/me/spending", { query: cursor ? { cursor } : undefined, signal }),
       update: (body: UpdateMeInput) => r<User>("PATCH", "/me", { body }),
       /** Code from auth.start(own email). 204 + every session revoked. 400 INVALID_CODE, 409 BALANCES_NOT_SETTLED, 429. */
       delete: (body: DeleteAccountInput) => r<void>("DELETE", "/me", { body }),

@@ -13,7 +13,8 @@ export function startLiveSync(api: Api, qc: QueryClient, myId: string, connect: 
   let timer: ReturnType<typeof setTimeout> | undefined;
   const refresh = () => {
     clearTimeout(timer);
-    timer = setTimeout(() => void qc.invalidateQueries(), 300); // one refetch per burst (imports, my own write + its ping)
+    // One refetch per burst (imports, my own write + its ping). FX rates don't change with my data.
+    timer = setTimeout(() => void qc.invalidateQueries({ predicate: (q) => q.queryKey[0] !== "fx" }), 300);
   };
   const ably = connect({
     authCallback: (_, cb) =>

@@ -1,8 +1,8 @@
+import { relativeTime } from "@repo/core";
 import { useComments, useCreateComment, useDeleteComment } from "@repo/api-client/react";
 import Send from "lucide-react-native/icons/send";
 import { useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
-import { relativeTime } from "@/features/dates";
 import { errorMessage } from "@/features/format";
 import { Avatar, Text, radius, type, useColors, useConfirm } from "@/ui";
 
@@ -18,6 +18,7 @@ export function Comments({ expenseId, me }: { expenseId: string; me: string }) {
       <Text variant="micro" color="textMuted">Comments</Text>
       {!items.length && !q.isPending ? <Text color="textMuted">No comments yet.</Text> : null}
       {items.map((m) => {
+        const askDelete = (id: string) => ask({ title: "Delete comment?", confirmLabel: "Delete", onConfirm: () => del.mutate(id) });
         const mine = m.user?.id === me;
         if (m.kind === "system") return <Text key={m.id} testID="comment-item" variant="caption" color="textMuted" style={{ textAlign: "center" }}>{m.content}</Text>;
         return (
@@ -25,7 +26,9 @@ export function Comments({ expenseId, me }: { expenseId: string; me: string }) {
             {m.user && !mine ? <Avatar id={m.user.id} name={m.user.name} size={28} /> : null}
             <View style={{ maxWidth: "78%", gap: 4, alignItems: mine ? "flex-end" : "flex-start" }}>
               <Pressable accessibilityHint={mine ? "Long press to delete" : undefined}
-                onLongPress={mine ? () => ask({ title: "Delete comment?", confirmLabel: "Delete", onConfirm: () => del.mutate(m.id) }) : undefined}
+                accessibilityActions={mine ? [{ name: "delete", label: "Delete comment" }] : undefined}
+                onAccessibilityAction={mine ? () => askDelete(m.id) : undefined}
+                onLongPress={mine ? () => askDelete(m.id) : undefined}
                 style={{ padding: 12, borderRadius: radius.lg, backgroundColor: mine ? c.ink : c.bgSubtle }}>
                 {!mine ? <Text variant="caption" color="textMuted" style={{ fontWeight: "600" }}>{m.user?.name}</Text> : null}
                 <Text style={{ color: mine ? c.onInk : c.text }}>{m.content}</Text>

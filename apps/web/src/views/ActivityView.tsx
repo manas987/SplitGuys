@@ -1,5 +1,7 @@
 "use client";
 // Reverse-chronological feed under day headers; infinite scroll; deleted-expense entries have Restore.
+import { activityEffect, activityText, dayLabel, relativeTime, restorableIds } from "@repo/core";
+import { toast } from "../lib/toast";
 import { useActivity, useGroups, useMe, useRestoreExpense } from "@repo/api-client/react";
 import type { Activity } from "@repo/validator/responses";
 import { ArrowRightLeft, MessageCircle, Receipt, Users } from "lucide-react";
@@ -12,7 +14,6 @@ import { PageHeader } from "../components/PageHeader";
 import { ErrorState, ListSkeleton } from "../components/States";
 import { Button } from "../components/ui/button";
 import { Chip } from "../components/ui/segmented";
-import { activityEffect, activityText, dayLabel, relativeTime } from "../lib/format";
 import { cn } from "../lib/cn";
 import { useQueryParams } from "../lib/useQueryParam";
 
@@ -34,7 +35,7 @@ function Bold({ text, actor }: { text: string; actor: string }) {
   );
 }
 
-function Item({ a, meId, groupName, userName }: { a: Activity; meId: string; groupName?: string; userName: (id: string) => string | undefined }) {
+function Item({ a, meId, groupName, userName, canRestore }: { a: Activity; meId: string; groupName?: string; userName: (id: string) => string | undefined; canRestore: boolean }) {
   const restore = useRestoreExpense();
   const { set } = useQueryParams();
   const Icon = badge(a.type);
@@ -58,8 +59,9 @@ function Item({ a, meId, groupName, userName }: { a: Activity; meId: string; gro
           {relativeTime(a.createdAt)}
         </span>
       </button>
-      {a.type === "expense_deleted" && a.expenseId && (
-        <Button size="sm" variant="secondary" data-testid="activity-restore" loading={restore.isPending} onClick={() => restore.mutate(a.expenseId!)}>Restore</Button>
+      {canRestore && a.expenseId && (
+        <Button size="sm" variant="secondary" data-testid="activity-restore" loading={restore.isPending}
+          onClick={() => restore.mutate(a.expenseId!, { onSuccess: () => toast("Expense restored"), onError: () => toast("Couldn't restore it. Try again.") })}>Restore</Button>
       )}
     </li>
   );
@@ -72,7 +74,9 @@ export function ActivityView() {
   const groupNames = new Map(groups.map((g) => [g.id, g.name]));
   const people = new Map(groups.flatMap((g) => g.members.map((m) => [m.id, m.name] as const)));
   const [filter, setFilter] = useState<Filter>("all");
-  const items = (q.data?.pages.flatMap((p) => p.items) ?? []).filter((a) => matches(filter, a.type));
+  const all = q.data?.pages.flatMap((p) => p.items) ?? [];
+  const restorable = restorableIds(all); // only the newest delete of an expense that nothing restored since
+  const items = all.filter((a) => matches(filter, a.type));
   const days = new Map<string, Activity[]>();
   for (const a of items) days.set(dayLabel(a.createdAt), [...(days.get(dayLabel(a.createdAt)) ?? []), a]);
 
@@ -83,14 +87,20 @@ export function ActivityView() {
         {(Object.keys(FILTERS) as Filter[]).map((f) => <Chip key={f} active={filter === f} onClick={() => setFilter(f)}>{FILTERS[f]}</Chip>)}
       </div>
       {q.isPending || !me ? <ListSkeleton rows={6} /> : q.error ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : items.length === 0 ? (
-        <EmptyState title="No activity yet" body="Expenses, payments and comments from your groups and friends show up here." />
+        <>
+          {filter === "all"
+            ? <EmptyState title="No activity yet" body="Expenses, payments and comments from your groups and friends show up here." />
+            : <EmptyState title={`No ${FILTERS[filter].toLowerCase()} ${q.hasNextPage ? "loaded yet" : "yet"}`} body={q.hasNextPage ? "Older activity is still loading." : "Try another filter."} />}
+          {/* A filter can match nothing on the loaded pages: keep loading older ones. */}
+          <InfiniteSentinel hasNext={q.hasNextPage} loading={q.isFetchingNextPage} onLoad={() => q.fetchNextPage()} />
+        </>
       ) : (
         <div className="space-y-6">
           {[...days.entries()].map(([day, rows]) => (
             <section key={day}>
               <h2 className="micro mb-2 px-1 text-muted">{day}</h2>
               <ul className={cn("divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface")}>
-                {rows.map((a) => <Item key={a.id} a={a} meId={me.id} groupName={a.groupId ? groupNames.get(a.groupId) : undefined} userName={(id) => people.get(id)} />)}
+                {rows.map((a) => <Item key={a.id} a={a} meId={me.id} groupName={a.groupId ? groupNames.get(a.groupId) : undefined} userName={(id) => people.get(id)} canRestore={restorable.has(a.id)} />)}
               </ul>
             </section>
           ))}

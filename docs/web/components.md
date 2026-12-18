@@ -54,7 +54,7 @@ All paths below are under `apps/web/src/components/`.
 | File | Exports | Notes |
 |---|---|---|
 | `BalanceHero.tsx` | `BalanceHero` | dashboard totals; folds currencies into one ≈ total with `combineTotals` |
-| `BalanceBadge.tsx` | `BalanceBadge`, `BalanceAmount`, `toneText` | number + words, never colour alone |
+| `BalanceBadge.tsx` | `BalanceBadge`, `toneText` | number + words, never colour alone |
 | `MoneyText.tsx` | `MoneyText` | `formatMoney` wrapper |
 | `DashboardRail.tsx` | `DashboardRail` | settle shortcuts + five latest activity items |
 | `GroupBalances.tsx` | `GroupBalances` | member nets + suggested debts with Settle |
@@ -65,7 +65,6 @@ All paths below are under `apps/web/src/components/`.
 | `AddMemberForm.tsx` | `AddMemberForm` | by email (invites) or pick a friend |
 | `InviteLink.tsx` | `ShareInviteButton`, `InviteLinkCard` | share sheet or clipboard for `/join/<code>` |
 | `Avatar.tsx` | `Avatar`, `AvatarStack`, `GroupTile`, `tint` | |
-| `userLine.ts` | `statusLine` | "Invited" note under a name (emails are never shown) |
 | `ConfirmDialog.tsx` | `useConfirm`, `ConfirmBody` | promise-style confirm |
 | `SpendingCharts.tsx` | `RankedBars`, `MonthBars` | single-hue charts |
 
@@ -83,12 +82,14 @@ All paths below are under `apps/web/src/components/`.
 - Test ids used by e2e are listed in `apps/web/e2e/TESTIDS.md`; keep them when refactoring.
 
 ## Tests
-`BalanceHero.test.tsx`, `ConfirmDialog.test.tsx`, `ExpenseRow.test.tsx`, `SplitEditor.test.tsx`, `OfflineSync.test.tsx`, `money.test.tsx`, `misc.test.tsx`, `userLine.test.ts`.
+`BalanceHero.test.tsx`, `ConfirmDialog.test.tsx`, `ExpenseRow.test.tsx`, `SplitEditor.test.tsx`, `OfflineSync.test.tsx`, `money.test.tsx`, `misc.test.tsx`.
 
 ## Gotchas
 - `AddExpenseModal` keeps the modal open if the receipt upload fails after save; saving again edits the saved expense (`savedId`) instead of adding another.
-- Hover-only comment delete (U-06); reasons only in `title` tooltips (U-08).
-- `BalanceAmount` and `Textarea` are dead exports (C-07); `select.tsx` duplicates field styles.
+- Reasons are visible text, not tooltips: a member with a balance shows "Has a balance here · settle up before removing"; a failed row shows "Couldn't save: <reason> · tap to retry".
+- Removing a receipt asks first (`ReceiptPanel`). `Segmented` is a radio group. Date-picker days are labelled "19 Dec 2026".
+- Field styles (`inputStyles`, `pillStyles`) live in `ui/styles.ts` (no "use client"), shared by `field.tsx` and `select.tsx`.
+- Person subtitles use core `userMeta` ("Invited", "Account deleted"); expense row labels use core `netLabel` ("not involved", "you’re even", "settled", "you lent", "you borrowed").
 
 ## Known issues
-B-19, U-03, U-06, U-08, U-09, U-17, U-18, C-05, C-06, C-07.
+None.

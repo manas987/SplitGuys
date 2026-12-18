@@ -1,8 +1,8 @@
 "use client";
 // Dashboard right rail (≥lg, 320px): settle shortcuts + the five latest activity items.
+import { activityText, relativeTime } from "@repo/core";
 import { useActivity, useBalances, useGroups, useMe } from "@repo/api-client/react";
 import Link from "next/link";
-import { activityText, relativeTime } from "../lib/format";
 import { useQueryParams } from "../lib/useQueryParam";
 import { Avatar } from "./Avatar";
 import { MoneyText } from "./MoneyText";

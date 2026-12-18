@@ -2,7 +2,6 @@
 // Group cards with avatar stacks + balance badges; All / Outstanding / Settled chips; New group dialog (?new=1 opens it).
 import { useGroups } from "@repo/api-client/react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { AvatarStack, GroupTile } from "../components/Avatar";
@@ -13,12 +12,13 @@ import { PageHeader } from "../components/PageHeader";
 import { CardSkeleton, ErrorState } from "../components/States";
 import { Button } from "../components/ui/button";
 import { Chip } from "../components/ui/segmented";
+import { useOnceParam } from "../lib/useQueryParam";
 
 type Filter = "all" | "outstanding" | "settled";
 
 export function GroupsView() {
   const q = useGroups();
-  const [open, setOpen] = useState(useSearchParams().get("new") === "1");
+  const [open, setOpen] = useState(useOnceParam("new"));
   const [filter, setFilter] = useState<Filter>("all");
   const outstanding = (b: { amountMinor: string }[]) => b.some((x) => x.amountMinor !== "0");
   const groups = (q.data ?? []).filter((g) => filter === "all" || (filter === "outstanding") === outstanding(g.myBalances));

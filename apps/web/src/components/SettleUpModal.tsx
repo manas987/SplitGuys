@@ -2,12 +2,11 @@
 // ?settle=1&groupId|friendId[&from&to&currency&amount] → record a payment.
 import { onlineManager } from "@tanstack/react-query";
 import { useBalances, useCreatePayment, useMe } from "@repo/api-client/react";
-import { formatMoney, friendSettleDebts, sanitizeAmountInput, settleAmount, toDecimalString } from "@repo/core";
+import { formatMoney, friendSettleDebts, groupSettleDebts, mineFirst, sanitizeAmountInput, settleAmount, todayIso, toDecimalString } from "@repo/core";
 import type { PublicUser } from "@repo/validator/responses";
 import { ArrowRight, Calendar, Check } from "lucide-react";
 import { useState } from "react";
 import { dateChipLabel } from "../lib/composer";
-import { todayIso } from "../lib/format";
 import { DatePicker } from "./ui/date-picker";
 import { toast } from "../lib/toast";
 import { useFriendMaybe, useGroupMaybe } from "../lib/queries";
@@ -20,6 +19,8 @@ import { Button } from "./ui/button";
 import { Dialog } from "./ui/dialog";
 
 type Option = { from: string; to: string; currency: string; amountMinor: string; groupId: string | null };
+type DebtRow = { fromUserId: string; toUserId: string; currencyCode: string; amountMinor: string; groupId: string | null };
+const toOption = (d: DebtRow): Option => ({ from: d.fromUserId, to: d.toUserId, currency: d.currencyCode, amountMinor: d.amountMinor, groupId: d.groupId });
 type Props = {
   onClose: () => void;
   groupId?: string | null;
@@ -52,14 +53,9 @@ export function SettleUpModal({ onClose, groupId, friendId, preset }: Props) {
   const loading = !me || (groupId && !group.data) || (fid && !friend.data) || (!groupId && !fid && !balances.data);
   if (me && preset) options = [{ ...preset, amountMinor: preset.amount, groupId: groupId ?? null }];
   else if (me && group.data) {
-    const g = group.data;
-    options = (g.simplifyDebts ? g.simplifiedDebts : g.originalDebts)
-      .filter((d) => d.fromUserId === me.id || d.toUserId === me.id)
-      .map((d) => ({ from: d.fromUserId, to: d.toUserId, currency: d.currencyCode, amountMinor: d.amountMinor, groupId: g.id }));
+    options = groupSettleDebts(group.data, me.id).map(toOption);
   } else if (me && friend.data) {
-    options = friendSettleDebts(friend.data.user.id, me.id, friend.data.groups)
-      .map((d) => ({ from: d.fromUserId, to: d.toUserId, currency: d.currencyCode, amountMinor: d.amountMinor, groupId: d.groupId }));
-    options.sort((a, b) => Number(b.from === me.id) - Number(a.from === me.id)); // ones I owe first
+    options = mineFirst(friendSettleDebts(friend.data.user.id, me.id, friend.data.groups), me.id).map(toOption);
   }
   const where = (o: Option) => (fid ? ` · ${friend.data?.groups.find((g) => g.groupId === o.groupId)?.groupName ?? "Non-group"}` : "");
   const friendsToPick = !groupId && !fid ? (balances.data?.friends ?? []).filter((f) => f.balances.some((b) => BigInt(b.amountMinor) !== 0n)) : [];
@@ -107,7 +103,7 @@ export function SettleUpModal({ onClose, groupId, friendId, preset }: Props) {
                     <span className={cn("inline-flex size-5 shrink-0 items-center justify-center rounded-full border-2", i === picked ? "border-ink bg-ink text-on-ink" : "border-border-strong")}>
                       {i === picked && <Check className="size-3" strokeWidth={3} />}
                     </span>
-                    <span className="flex-1 text-[14px]"><b className="font-semibold">{name(o.from)}</b> → <b className="font-semibold">{name(o.to)}</b> <span className="text-muted">· {o.currency}{where(o)}</span></span>
+                    <span className="min-w-0 flex-1 break-words text-[14px]"><b className="font-semibold">{name(o.from)}</b> → <b className="font-semibold">{name(o.to)}</b> <span className="text-muted">· {o.currency}{where(o)}</span></span>
                     <MoneyText minor={o.amountMinor} currency={o.currency} className={cn("font-semibold", o.from === me?.id ? "text-owe" : "text-owed")} />
                   </button>
                 </li>
@@ -116,9 +112,9 @@ export function SettleUpModal({ onClose, groupId, friendId, preset }: Props) {
           )}
           <div className="rounded-xl border border-border bg-surface p-5 shadow-2">
             <div className="flex items-center justify-center gap-4">
-              <span className="flex flex-col items-center gap-1.5"><Avatar user={users.get(opt.from) ?? { id: opt.from, name: "?" }} size={56} /><span className="text-[13px] font-semibold">{name(opt.from)}</span></span>
+              <span className="flex min-w-0 flex-1 flex-col items-center gap-1.5"><Avatar user={users.get(opt.from) ?? { id: opt.from, name: "?" }} size={56} /><span className="max-w-full truncate text-[13px] font-semibold">{name(opt.from)}</span></span>
               <ArrowRight className="size-5 text-muted" />
-              <span className="flex flex-col items-center gap-1.5"><Avatar user={users.get(opt.to) ?? { id: opt.to, name: "?" }} size={56} /><span className="text-[13px] font-semibold">{name(opt.to)}</span></span>
+              <span className="flex min-w-0 flex-1 flex-col items-center gap-1.5"><Avatar user={users.get(opt.to) ?? { id: opt.to, name: "?" }} size={56} /><span className="max-w-full truncate text-[13px] font-semibold">{name(opt.to)}</span></span>
             </div>
             <p className="micro mt-5 text-center text-muted">{opt.from === me?.id ? "You send" : `${name(opt.from)} sends`}</p>
             {/* Pill + amount centered as one unit; the input sizes to its content. */}

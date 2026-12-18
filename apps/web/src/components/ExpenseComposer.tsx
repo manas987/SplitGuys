@@ -1,12 +1,11 @@
 "use client";
 // Add/edit expense body: composer card, amount with a currency pill, chip bar, split editor.
-import { buildExpenseInput, CATEGORIES, CURRENCIES, type ExpenseForm, isDirty, sanitizeAmountInput } from "@repo/core";
+import { buildExpenseInput, CATEGORIES, CURRENCIES, type ExpenseForm, isDirty, sanitizeAmountInput, todayIso } from "@repo/core";
 import type { ExpenseInputBody } from "@repo/api-client";
 import type { Friend, Group, PublicUser, User } from "@repo/validator/responses";
 import { Calendar, ChevronDown, StickyNote } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { dateChipLabel, suggestCategory } from "../lib/composer";
-import { todayIso } from "../lib/format";
 import { CategoryTile } from "./CategoryTile";
 import { ComposerContext } from "./ComposerContext";
 import { PayerPicker } from "./PayerPicker";
@@ -69,7 +68,8 @@ export function ExpenseComposer(p: Props) {
 
   const result = buildExpenseInput(form);
   const dirty = isDirty(p.initial, form) || !!receipt;
-  useEffect(() => p.onDirty?.(dirty), [dirty]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Braces: a value returned here would become the effect cleanup (and crash when React calls it).
+  useEffect(() => { p.onDirty?.(dirty); }, [dirty]); // eslint-disable-line react-hooks/exhaustive-deps
   const set = <K extends keyof ExpenseForm>(k: K, v: ExpenseForm[K]) => setForm({ ...form, [k]: v });
   const describe = (description: string) => {
     const guess = categoryPicked ? null : suggestCategory(description);

@@ -2,7 +2,8 @@ import { afterEach, expect, test } from "bun:test";
 import { dehydrate, hydrate, onlineManager, QueryClient } from "@tanstack/react-query";
 import { createApi } from "../endpoints.ts";
 import { fakeFetch, json } from "../testUtils.ts";
-import { CACHE_VERSION, cachedExpense, pendingWrite, persistOptions, queryDefaults, registerQueue, retryWrite, send } from "./offline.ts";
+import { ApiError, NetworkError } from "../errors.ts";
+import { CACHE_VERSION, cachedExpense, pendingWrite, persistOptions, queryDefaults, queuedOptions, registerQueue, retryWrite, send } from "./offline.ts";
 
 const exp = { groupId: "g", description: "Dinner", currencyCode: "INR", amountMinor: "120000", date: "2026-01-01",
   payers: [{ userId: "a", amountMinor: "120000" }], split: { type: "equal" as const, userIds: ["a", "b"] } };
@@ -132,4 +133,15 @@ test("a queued delete or comment says which expense and lists under its group an
   expect(pendingWrite(del!, cachedExpense(qc))).toMatchObject({ kind: "delete", description: "Delete “Dinner”", groupId: "g", userIds: ["a", "b"] });
   expect(pendingWrite(comment!, cachedExpense(qc))).toMatchObject({ kind: "comment", groupId: "g", userIds: ["a", "b"] });
   expect(pendingWrite(del!)).toMatchObject({ description: "Delete an expense", userIds: [] });
+});
+
+test("queued writes wait out a dropped connection or a 429 (Retry-After), never retry a real error (T-08)", () => {
+  const qc = new QueryClient();
+  const o = queuedOptions("createExpense", createApi({ baseUrl: "", fetch: fakeFetch(() => json(200, {})).fetch }), qc);
+  const limited = new ApiError(429, "RATE_LIMITED", "slow", undefined, 30);
+  expect(o.retry(1, new NetworkError(new Error("x")))).toBe(true);
+  expect(o.retry(1, limited)).toBe(true);
+  expect(o.retry(1, new ApiError(400, "VALIDATION", "bad"))).toBe(false);
+  expect(o.retryDelay(1, limited)).toBe(30_000);
+  expect(o.retryDelay(3, new NetworkError(new Error("x")))).toBeGreaterThan(0);
 });

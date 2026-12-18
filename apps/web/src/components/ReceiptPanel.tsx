@@ -6,11 +6,16 @@ import type { Receipt } from "@repo/validator/responses";
 import { useState } from "react";
 import { RECEIPT_TYPES, ReceiptUploader, receiptProblem } from "./ReceiptUploader";
 import { Button, buttonStyles } from "./ui/button";
+import { useConfirm } from "./ConfirmDialog";
+import { toast } from "../lib/toast";
 
 export function ReceiptPanel({ expenseId, description, receipt }: { expenseId: string; description: string; receipt: Receipt | null }) {
   const upload = useUploadReceipt();
   const remove = useDeleteReceipt();
   const [problem, setProblem] = useState<string | null>(null);
+  const { ask, dialog } = useConfirm();
+  const askRemove = () => ask({ title: "Remove receipt?", body: "The photo is deleted. You can add a new one later.", confirmLabel: "Remove",
+    onConfirm: () => remove.mutate(expenseId, { onSuccess: () => toast("Receipt removed"), onError: () => toast("Couldn't remove the receipt. Try again.") }) });
   const take = (file: File | undefined) => {
     if (!file) return;
     const p = receiptProblem(file);
@@ -33,13 +38,14 @@ export function ReceiptPanel({ expenseId, description, receipt }: { expenseId: s
               {upload.isPending ? "Uploading…" : "Replace"}
               <input data-testid="receipt-input" type="file" accept={RECEIPT_TYPES.join(",")} className="sr-only" onChange={(e) => (take(e.target.files?.[0]), (e.target.value = ""))} />
             </label>
-            <Button size="sm" variant="danger" loading={remove.isPending} onClick={() => remove.mutate(expenseId)}>Remove</Button>
+            <Button size="sm" variant="danger" loading={remove.isPending} onClick={askRemove}>Remove</Button>
           </div>
         </div>
       ) : (
         <ReceiptUploader busy={upload.isPending} label="Add a receipt" onFile={(file) => upload.mutate({ expenseId, file })} />
       )}
       {error && <p className="mt-1 text-[13px] text-danger">{error}</p>}
+      {dialog}
     </section>
   );
 }

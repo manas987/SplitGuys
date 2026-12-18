@@ -39,11 +39,6 @@ export async function rateLimit(
   return r.count <= limit ? { ok: true, retryAfterSec: 0 } : { ok: false, retryAfterSec: r.retryAfterSec };
 }
 
-/** Counts an event (no cap), e.g. a failed login. */
-export async function bump(key: string, windowMs: number, db: Db = pool()): Promise<void> {
-  await hit(db, key, windowMs, 1_000_000_000);
-}
-
 /** Gives back one counted call in a live window (e.g. a login attempt that turned out to succeed). */
 export async function release(key: string, db: Db = pool()): Promise<void> {
   await db.query("UPDATE rate_limits SET count = count - 1 WHERE key = $1 AND count > 0 AND reset_at > $2", [key, new Date()]);

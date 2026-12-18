@@ -2,13 +2,13 @@
 // @repo/core (splitwiseCsv); this file maps people, writes everything in one transaction, and records
 // the file's hash so the same export can't be imported twice.
 import { createHash } from "node:crypto";
-import { type SwFile, checkTotals, parseSplitwiseCsv, swShares } from "@repo/core";
+import { type SwFile, checkTotals, computeShares, parseSplitwiseCsv, swShares } from "@repo/core";
 import type { ImportPerson, ImportSplitwiseInput } from "@repo/validator";
 import type { ImportPreview, ImportResult } from "@repo/validator/responses";
 import type { z } from "zod";
 import { type Db, withTx } from "../../db/client";
 import { badRequest, conflict, notEligible } from "../../http/errors";
-import { areFriends, befriend } from "../shared/access";
+import { FRIEND_IDS, areFriends, befriend } from "../shared/access";
 import { logActivity } from "../shared/activity";
 import { type Invitee, sendInvites } from "../../mail/invite";
 import { findOrInvite } from "../shared/users";
@@ -38,8 +38,7 @@ async function existingImport(db: Db, me: string, hash: string): Promise<string 
 export async function previewSplitwise(db: Db, me: string, csv: string): Promise<ImportPreview> {
   const f = parse(csv);
   const { rows: who } = await db.query<{ id: string; name: string; me: boolean }>(
-    `SELECT u.id, u.name, u.id = $1 AS me FROM users u WHERE u.id = $1 OR u.id IN (
-       SELECT CASE WHEN user_low = $1 THEN user_high ELSE user_low END FROM friendships WHERE $1 IN (user_low, user_high))`,
+    `SELECT u.id, u.name, u.id = $1 AS me FROM users u WHERE u.id = $1 OR u.id IN (${FRIEND_IDS})`,
     [me],
   );
   const dates = f.rows.map((r) => r.date).sort();
@@ -91,6 +90,7 @@ export async function importSplitwise(db: Db, me: string, i: z.output<typeof Imp
   const currency = [...counts].sort((a, b) => b[1] - a[1])[0]![0];
 
   const invited: Invitee[] = [];
+  const payments = f.rows.filter((r) => r.payment).length;
   const groupId = await withTx(async (c) => {
     // Same person + same file waits here, then sees the first import (a double submit makes one group).
     await c.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`import:${me}:${hash}`]);
@@ -104,12 +104,15 @@ export async function importSplitwise(db: Db, me: string, i: z.output<typeof Imp
     await c.query("INSERT INTO group_members (group_id, user_id) SELECT $1, unnest($2::uuid[])", [gid, ids]);
     for (const r of f.rows) {
       const s = swShares(r, ids);
-      const payers = s.shares.filter((x) => x.paidMinor > 0n).map((x) => ({ userId: x.userId, amountMinor: String(x.paidMinor) }));
-      const entries = s.shares.filter((x) => x.owedMinor > 0n).map((x) => ({ userId: x.userId, amountMinor: String(x.owedMinor) }));
+      const payers = s.shares.filter((x) => x.paidMinor > 0n).map((x) => ({ userId: x.userId, amountMinor: x.paidMinor }));
+      const entries = s.shares.filter((x) => x.owedMinor > 0n).map((x) => ({ userId: x.userId, amountMinor: x.owedMinor }));
+      // Same check as a typed expense (sums, payers, participants), so a bad row is a clear 400, not a DB trigger error.
+      const shares = s.payment ? s.shares : computeShares({ amountMinor: s.amountMinor, payers, split: { type: "exact", entries } });
+      const str = (xs: typeof payers) => xs.map((x) => ({ userId: x.userId, amountMinor: String(x.amountMinor) }));
       await writeExpense(c, me, {
         groupId: gid, description: s.payment ? "Payment" : r.description, category: r.category, details: s.payment ? r.description : null,
         amountMinor: s.amountMinor, currencyCode: r.currencyCode, date: r.date,
-        splitType: s.payment ? "payment" : "exact", splitInput: { payers, split: { type: "exact", entries } }, shares: s.shares,
+        splitType: s.payment ? "payment" : "exact", splitInput: { payers: str(payers), split: { type: "exact", entries: str(entries) } }, shares,
       });
     }
     await c.query(
@@ -117,10 +120,11 @@ export async function importSplitwise(db: Db, me: string, i: z.output<typeof Imp
        ON CONFLICT (user_id, file_hash) DO UPDATE SET group_id = EXCLUDED.group_id, created_at = now()`,
       [me, hash, gid],
     );
-    await logActivity(c, { actorId: me, type: "group_created", groupId: gid, payload: { name: i.groupName }, visibleTo: ids });
+    // One summary line, not one per row: a big import would flood everyone's Activity.
+    const imported = { expenses: f.rows.length - payments, payments };
+    await logActivity(c, { actorId: me, type: "group_created", groupId: gid, payload: { name: i.groupName, imported }, visibleTo: ids });
     return gid;
   });
   await sendInvites(db, me, invited, i.groupName);
-  const payments = f.rows.filter((r) => r.payment).length;
   return { groupId, expenses: f.rows.length - payments, payments, skipped: f.skipped.length };
 }

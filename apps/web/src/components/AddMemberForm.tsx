@@ -39,8 +39,8 @@ export function AddMemberForm({ groupId, memberIds, add }: Props) {
           );
         }}
       >
-        <Input data-testid="member-email-input" type="email" required placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
-        <Input data-testid="member-name-input" placeholder="Name (if new)" value={name} onChange={(e) => setName(e.target.value)} />
+        <Input data-testid="member-email-input" type="email" required aria-label="Email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <Input data-testid="member-name-input" aria-label="Name (if new)" placeholder="Name (if new)" value={name} onChange={(e) => setName(e.target.value)} />
         <Button type="submit" size="lg" data-testid="member-add-submit" loading={add.isPending} disabled={!email.trim()} className="shrink-0">Add</Button>
       </form>
       <FormError>{error}</FormError>

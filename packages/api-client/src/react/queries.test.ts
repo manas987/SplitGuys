@@ -62,3 +62,15 @@ describe("query options", () => {
     expect(f.calls[0]!.url).toBe("/api/activity");
   });
 });
+
+test("spending walks every page (T-08) and returns all rows in one list", async () => {
+  const pages: Record<string, unknown> = {
+    "": { rows: [{ id: "1" }, { id: "2" }], nextCursor: "c1" },
+    c1: { rows: [{ id: "3" }], nextCursor: null },
+  };
+  const f = fakeFetch(({ url }) => json(200, pages[new URL(url, "http://x").searchParams.get("cursor") ?? ""]));
+  const api = createApi({ baseUrl: "", fetch: f.fetch });
+  const out = await new QueryClient().fetchQuery(queries.spending(api));
+  expect(out.rows.map((r) => r.id)).toEqual(["1", "2", "3"]);
+  expect(f.calls.map((c) => c.url)).toEqual(["/api/me/spending", "/api/me/spending?cursor=c1"]);
+});

@@ -36,7 +36,7 @@ export function SplitSheet({ visible, onClose, form, set, people }: Props) {
         return (
           <View key={p.id} style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48 }}>
             {checkable ? (
-              <Pressable testID={`split-include-${p.id}`} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={p.name} onPress={() => toggle(p.id)} hitSlop={8}
+              <Pressable testID={`split-include-${p.id}`} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={p.name} onPress={() => toggle(p.id)} hitSlop={10} // 24px box → 44px target
                 style={{ width: 24, height: 24, borderRadius: radius.sm, borderWidth: 2, borderColor: on ? c.ink : c.borderStrong, backgroundColor: on ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>
                 {on ? <Check color={c.onInk} size={16} /> : null}
               </Pressable>

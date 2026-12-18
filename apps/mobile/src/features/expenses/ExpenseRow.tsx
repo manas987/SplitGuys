@@ -1,9 +1,9 @@
+import { shortDate } from "@repo/core";
 import type { Expense } from "@repo/api-client";
 import { retryWrite, useDeleteExpense, useRestoreExpense, type PendingExpense } from "@repo/api-client/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { ActivityIndicator, View } from "react-native";
-import { shortDate } from "@/features/dates";
 import { errorMessage } from "@/features/format";
 import { Amount, ListRow, SwipeToDelete, Text, toast } from "@/ui";
 import { amountText } from "@/ui/amountFormat";
@@ -13,7 +13,7 @@ import { expenseMeta, myNetWords } from "./expenseText";
 export { categoryLabel } from "./CategoryTile";
 
 export function ExpenseRow({ e, me }: { e: Expense; me: string }) {
-  const net = myNetWords(e);
+  const net = myNetWords(e, me);
   const qc = useQueryClient();
   const p = "pendingKey" in e ? (e as PendingExpense) : null;
   const onPress = p ? (p.failed ? () => retryWrite(qc, p.pendingKey) : undefined) : () => router.push(`/expenses/${e.id}`);

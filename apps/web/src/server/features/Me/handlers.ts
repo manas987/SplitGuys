@@ -17,7 +17,8 @@ export const update = ({ user, body }: Ctx<true, typeof UpdateMe, undefined>) =>
 
 /** Re-auth with an emailed code (same wrong-guess cap as sign-in), then anonymize; 204 clears the web cookie. */
 export async function remove({ user, body }: Ctx<true, typeof DeleteAccount, undefined>) {
-  await guardCode(user.email, () => checkCode(pool(), user.email, body.code));
+  // Not consumed here: deleteAccount deletes the code in its transaction, so a 409 (unsettled) leaves it usable.
+  await guardCode(user.email, () => checkCode(pool(), user.email, body.code, false));
   await deleteAccount(pool(), user.id);
   return noContent({ "set-cookie": clearSessionCookie() });
 }

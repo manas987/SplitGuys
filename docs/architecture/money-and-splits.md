@@ -23,8 +23,9 @@
 - `json()` serialises bigint as string so a forgotten conversion can't throw (`server/http/json.ts:2`).
 
 ### Typing an amount: `parseMoney(input, code)` (`money.ts:12`)
+Input is trimmed first.
 1. If the input contains any of `- + * / x × ÷ ( )`, it is evaluated by `calc()`: a recursive-descent parser over exact fractions `[numerator, denominator]` in bigint. `x`/`×` → `*`, `÷` → `/`. Division by zero, leftover tokens or a negative result → `Error("Invalid amount")`. The result is rounded half-up once at the end: `(n·10^dec·2 + d) / (2d)`.
-2. Otherwise `^\d+(\.\d+)?$` with at most the currency's decimals, padded to minor units.
+2. Otherwise `^\d*(\.\d*)?$` (at least one digit, so ".5" and "5." work) with at most the currency's decimals, padded to minor units.
 3. Both paths: `> MAX_AMOUNT_MINOR` → `SplitError("AMOUNT_OUT_OF_RANGE")`. Zero is allowed here (validators reject it later).
 
 `formatMoney(minor, code, {signed})` → `"-$1,234.50"`; `toDecimalString` → `"1234.50"`.
@@ -72,8 +73,8 @@ Greedy min-cash-flow per currency: repeatedly match the largest creditor with th
 ## Gotchas
 - Friend balances are computed per expense then summed, so they can differ from a simplified group's debt list (by design).
 - New expenses have one payer. Old or imported multi-payer rows keep the greedy largest-first match for who owes which payer (nets are exact).
-- The calculator path accepts more than the plain path (see B-28).
+- The calculator path rounds (e.g. "100/3", "10.005+0"); the plain path rejects extra decimals ("10.005"). Intentional: maths results need rounding.
 - The expense form logic is shared in core `expenseForm.ts`; amount typing in core `settle.ts` `sanitizeAmountInput`. Settling is capped at what's owed (`settleAmount`).
 
 ## Known issues
-B-28, C-02, C-07 (`sumIn`, duplicate `expenseDebts`/`simplifyDebts`).
+None.

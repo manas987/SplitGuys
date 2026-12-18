@@ -57,4 +57,4 @@
 - During UI work, avoid rebuilding the APK after every change; rely on hot reload.
 
 ## Known issues
-U-19, F-06, F-07, F-13.
+F-06, F-07, F-13.

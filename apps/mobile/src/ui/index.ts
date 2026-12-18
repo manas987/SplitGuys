@@ -2,6 +2,7 @@ export { Amount } from "./Amount";
 export { Avatar, AvatarStack } from "./Avatar";
 export { Button } from "./Button";
 export { Card } from "./Card";
+export { type CardItem, CardList } from "./CardList";
 export { Chip } from "./Chip";
 export { useConfirm } from "./Confirm";
 export { Halftone } from "./Halftone";

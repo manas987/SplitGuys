@@ -1,9 +1,8 @@
 // Dashboard balance hero: with exchange rates, several currencies fold into one ≈ total in the default currency;
 // without them (or one currency) it's one exact row per currency (default first).
 // Each row is the net; when both sides are non-zero, a line under it shows the math ("$X you owe − $Y owed to you").
-import { combineTotals, type Rates } from "@repo/core";
+import { balanceTone, combineTotals, type Rates } from "@repo/core";
 import type { Balances } from "@repo/validator/responses";
-import { balanceTone } from "../lib/format";
 import { cn } from "../lib/cn";
 import { MoneyText } from "./MoneyText";
 

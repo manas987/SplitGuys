@@ -5,6 +5,7 @@ import type { AuthCtx as C } from "../../http/route";
 import * as svc from "./groupsService";
 import * as invites from "./invites";
 
+export const CREATE_LIMIT = { name: "group-create", limit: 60, windowMs: 3_600_000, per: "user" as const };
 export const MEMBER_LIMIT = { name: "add-member", limit: 60, windowMs: 3_600_000, per: "user" as const };
 
 export const list = ({ user }: C) => svc.listGroups(pool(), user.id);

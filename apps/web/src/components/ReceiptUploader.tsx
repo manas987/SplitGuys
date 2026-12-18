@@ -1,10 +1,11 @@
 // Dashed drop zone around a native file input. Client-side checks only mirror the server (≤5 MB, jpeg/png/webp).
+import { MAX_RECEIPT_BYTES } from "@repo/validator";
 import { ImageUp } from "lucide-react";
 import { useState } from "react";
 import { cn } from "../lib/cn";
 
 export const RECEIPT_TYPES = ["image/jpeg", "image/png", "image/webp"];
-export const RECEIPT_MAX = 5 * 1024 * 1024;
+export const RECEIPT_MAX = MAX_RECEIPT_BYTES;
 
 export function receiptProblem(file: File): string | null {
   if (!RECEIPT_TYPES.includes(file.type)) return "Use a JPEG, PNG or WebP image.";

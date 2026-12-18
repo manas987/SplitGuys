@@ -1,3 +1,4 @@
+import { activityText, groupByDay, relativeTime, restorableIds } from "@repo/core";
 import type { Activity } from "@repo/api-client";
 import { useActivity, useGroups, useMe, useRestoreExpense } from "@repo/api-client/react";
 import { router } from "expo-router";
@@ -6,9 +7,8 @@ import MessageCircle from "lucide-react-native/icons/message-circle";
 import Receipt from "lucide-react-native/icons/receipt";
 import Users from "lucide-react-native/icons/users";
 import { ActivityIndicator, RefreshControl, SectionList, View } from "react-native";
-import { groupByDay, relativeTime } from "@/features/dates";
-import { activityText, effectText, errorMessage } from "@/features/format";
-import { Avatar, Button, Empty, ErrorState, ListRow, Loading, Screen, Text, useColors } from "@/ui";
+import { effectText, errorMessage } from "@/features/format";
+import { Avatar, Button, Empty, ErrorState, ListRow, Loading, Screen, Text, toast, useColors } from "@/ui";
 
 function TypeBadge({ t }: { t: Activity["type"] }) {
   const c = useColors();
@@ -27,7 +27,9 @@ export function ActivityScreen() {
   const groups = useGroups().data ?? [];
   const restore = useRestoreExpense();
   const items = q.data?.pages.flatMap((p) => p.items) ?? [];
+  const restorable = restorableIds(items); // newest delete of an expense nothing restored since
   const groupName = (id: string | null) => (id ? groups.find((g) => g.id === id)?.name : undefined);
+  const people = new Map(groups.flatMap((g) => g.members.map((m) => [m.id, m.name] as const)));
   return (
     <Screen testID="activity-screen" scroll={false}>
       <Text variant="title1">Activity</Text>
@@ -38,23 +40,24 @@ export function ActivityScreen() {
           keyExtractor={(a) => a.id}
           showsVerticalScrollIndicator={false}
           stickySectionHeadersEnabled={false}
-          style={{ marginHorizontal: -16 }}
+          style={{ marginHorizontal: -16 }} // rows pad 16, so text lines up with the screen's 20
           refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => void q.refetch()} tintColor={c.textMuted} />}
           onEndReachedThreshold={0.5}
           onEndReached={() => q.hasNextPage && !q.isFetchingNextPage && q.fetchNextPage()}
           renderSectionHeader={({ section }) => <Text variant="micro" color="textMuted" style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4 }}>{section.title}</Text>}
           renderItem={({ item: a }) => {
             const eff = effectText(a);
-            const meta = [eff?.text, groupName(a.groupId), relativeTime(a.createdAt)].filter(Boolean).join(" · ");
+            const meta = [eff?.text, relativeTime(a.createdAt)].filter(Boolean).join(" · "); // the title names the group
             return (
               <View>
-                <ListRow testID="activity-item" title={activityText(a, me)} titleLines={2}
+                <ListRow testID="activity-item" title={activityText(a, me, groupName(a.groupId), (id) => people.get(id))} titleLines={2}
                   below={<Text variant="caption" color={eff?.tone ?? "textMuted"} numberOfLines={2}>{meta}</Text>}
                   leading={<View><Avatar id={a.actor.id} name={a.actor.name} size={36} /><TypeBadge t={a.type} /></View>}
                   onPress={a.expenseId && a.type !== "expense_deleted" ? () => router.push(`/expenses/${a.expenseId}`) : undefined} />
-                {a.type === "expense_deleted" && a.expenseId ? (
+                {restorable.has(a.id) && a.expenseId ? (
                   <View style={{ paddingHorizontal: 16, paddingBottom: 8, paddingLeft: 64, alignItems: "flex-start" }}>
-                    <Button testID="activity-restore" label="Restore" variant="secondary" size="sm" onPress={() => restore.mutate(a.expenseId!)} />
+                    <Button testID="activity-restore" label="Restore" variant="secondary" size="sm" loading={restore.isPending && restore.variables === a.expenseId}
+                      onPress={() => restore.mutate(a.expenseId!, { onSuccess: () => toast("Expense restored"), onError: () => toast("Couldn't restore it. Try again.") })} />
                   </View>
                 ) : null}
               </View>

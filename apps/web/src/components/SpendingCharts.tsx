@@ -1,7 +1,7 @@
 "use client";
 // Single-hue charts for Spending: ranked horizontal bars (categories, groups) and a monthly column chart.
 // One series each, so no legend; names and values are text in text colours, the bar only shows size.
-import { formatMoney } from "@repo/core";
+import { formatMoney, monthLabel, MONTHS } from "@repo/core";
 import { useState, type ReactNode } from "react";
 import { cn } from "../lib/cn";
 
@@ -31,8 +31,7 @@ export function RankedBars({ items, currency, total, testId }: {
   );
 }
 
-const monthName = (ym: string, long = false) =>
-  new Date(`${ym}-01T00:00:00`).toLocaleDateString(undefined, long ? { month: "long", year: "numeric" } : { month: "short" });
+const monthName = (ym: string, long = false) => (long ? monthLabel(ym) : MONTHS[Number(ym.slice(5, 7)) - 1]!);
 
 /** Columns per month, last 12 shown. Hover/focus a column for its value; the busiest month is labelled. */
 export function MonthBars({ months, currency }: { months: { month: string; minor: bigint }[]; currency: string }) {

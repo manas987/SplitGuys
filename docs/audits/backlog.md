@@ -25,24 +25,24 @@
 | B-15 | ✅ | **Fixed** · Android: `keyboardType="numbers-and-punctuation"` is iOS-only, so Android shows QWERTY for amounts | `ExpenseFormScreen.tsx`, `SplitSheet.tsx` |
 | B-16 | ✅ | **Fixed** (one payer per expense; new multi-payer input is rejected, old rows keep greedy matching) · Multi-payer debts within one expense matched greedily by userId order, not proportionally | `packages/core/src/balances.ts`, `debts.ts` |
 | B-17 | ✅ | **Fixed** · CSV: JPY/KRW "1000.00" rejected as unreadable; impossible dates (2024-02-30) abort the whole import; line numbers off after multi-line cells; slice can split an emoji | `packages/core/src/splitwiseCsv.ts` |
-| B-18 | 🟠 | Web Activity filter with no match hides the infinite-scroll sentinel and says "No activity yet" | `apps/web/src/views/ActivityView.tsx` |
+| B-18 | ✅ | **Fixed** · Web Activity filter with no match hides the infinite-scroll sentinel and says "No activity yet" | `apps/web/src/views/ActivityView.tsx` |
 | B-19 | ✅ | **Fixed** (open pushes, close goes back; deep-linked close replaces) · Web overlays open and close via `router.push`, so Back reopens closed modals | `apps/web/src/components/Overlays.tsx`, `lib/useQueryParam.ts` |
 | B-20 | ✅ | **Fixed** (only read-only queries are retried) · `retryDead` re-runs one-off writes that may already have run | `apps/web/src/server/db/client.ts` |
 | B-21 | ✅ | **Fixed** · Concurrent same-id create, or a concurrent receipt upload, returns a raw 500 (23505 not mapped to 409) | `server/features/shared/idempotent.ts`, `Receipts` |
 | B-22 | ✅ | **Fixed** · Concurrent expense edits record wrong history (`old` read outside tx, no `FOR UPDATE`) | `Expenses/expensesService.ts` updateExpense |
-| B-23 | 🟡 | Non-JSON 200 (captive portal) marks a queued write as permanently failed | `packages/api-client/src/client.ts` |
+| B-23 | ✅ | **Fixed** · Non-JSON 200 (captive portal) marks a queued write as permanently failed | `packages/api-client/src/client.ts` |
 | B-24 | ✅ | **Fixed** (`applyPending`) · Edits and deletes of a still-pending (offline-added) expense don't show | `packages/api-client/src/react/pending.ts` |
 | B-25 | ✅ | **Fixed** (`cachedExpense` lookup) · Pending deletes and comments never show in group/friend pending lists (no groupId or userIds) | `offline.ts` usePendingWrites |
-| B-26 | ⚪ | Every live-sync ping invalidates everything, including fx (6h stale) | `packages/api-client/src/react/sync.ts` |
-| B-27 | ⚪ | `joinGroup` doesn't invalidate the invite preview; `updateMe` doesn't refresh groups/expenses names | `react/mutations.ts`, `react/queries.ts` |
-| B-28 | ⚪ | `parseMoney`: "10.005+0" accepted while "10.005" rejected; trailing space rejected; `Retry-After` date → NaN | `packages/core/src/money.ts`, `api-client/src/client.ts` |
-| B-29 | ⚪ | Group delete/restore logs activity and pings even when nothing changed | `Groups/groupsService.ts` |
-| B-30 | ⚪ | Account deletion burns the email code before the balance check | `Me/handlers.ts` |
-| B-31 | ⚪ | Bearer regex differs between origin check and auth | `security/origin.ts`, `http/auth.ts` |
-| B-32 | ⚪ | Realtime pings fire for rolled-back writes (harmless refetch) | `server/features/shared/activity.ts` |
+| B-26 | ✅ | **Fixed** · Every live-sync ping invalidates everything, including fx (6h stale) | `packages/api-client/src/react/sync.ts` |
+| B-27 | ✅ | **Fixed** · `joinGroup` doesn't invalidate the invite preview; `updateMe` doesn't refresh groups/expenses names | `react/mutations.ts`, `react/queries.ts` |
+| B-28 | ✅ | **Fixed** · `parseMoney`: "10.005+0" accepted while "10.005" rejected; trailing space rejected; `Retry-After` date → NaN | `packages/core/src/money.ts`, `api-client/src/client.ts` |
+| B-29 | ✅ | **Fixed** · Group delete/restore logs activity and pings even when nothing changed | `Groups/groupsService.ts` |
+| B-30 | ✅ | **Fixed** · Account deletion burns the email code before the balance check | `Me/handlers.ts` |
+| B-31 | ✅ | **Fixed** · Bearer regex differs between origin check and auth | `security/origin.ts`, `http/auth.ts` |
+| B-32 | ✅ | **Fixed** · Realtime pings fire for rolled-back writes (harmless refetch) | `server/features/shared/activity.ts` |
 | B-33 | ✅ | **Fixed** (delete needs every balance at zero; any member can then delete) · Any member can soft-delete (or restore) a group with no balance check; its debts vanish from every balance until restored. Intended? | `Groups/groupsService.ts` (`setDeleted`) |
-| B-34 | 🟡 | CSV import writes shares with `writeExpense` directly (no `computeShares`; only the DB trigger checks sums) and logs one `group_created`, so members see no per-expense activity | `Import/importService.ts` |
-| B-35 | ⚪ | `users.status = 'invited'` has no DB constraint since 0005 dropped `users_check` (nothing ties status to auth state) | `db/migrations/0005_email_first_auth.sql` |
+| B-34 | ✅ | **Fixed** · CSV import writes shares with `writeExpense` directly (no `computeShares`; only the DB trigger checks sums) and logs one `group_created`, so members see no per-expense activity | `Import/importService.ts` |
+| B-35 | ✅ | **Fixed** · `users.status = 'invited'` has no DB constraint since 0005 dropped `users_check` (nothing ties status to auth state) | `db/migrations/0005_email_first_auth.sql` |
 
 ## U: UX and UI
 
@@ -55,18 +55,18 @@
 | U-05 | ✅ | **Fixed** · Mobile: receipt upload failure after save is silent; a picked receipt can't be removed | `ExpenseFormScreen.tsx` |
 | U-06 | ✅ | **Fixed** (visible on touch, confirm, error toasts) · Web comments: delete button hover-only (touch can't delete); no confirm, undo or error toasts | `apps/web/src/components/Comments.tsx` |
 | U-07 | ✅ | **Fixed** (banner + Restore; actions hidden) · Web deleted group still shows Add expense / Settle up, with no restore banner | `apps/web/src/views/GroupView.tsx` |
-| U-08 | 🟡 | Reasons only in `title` tooltips (invisible on touch): disabled Remove member, failed row | `GroupSettingsView.tsx`, `ExpenseRow.tsx` |
-| U-09 | 🟡 | Undo toast 4s and replaced by the next toast; receipt remove without confirm | `lib/toast.ts`, `ExpenseDrawer.tsx`, `ReceiptPanel.tsx`, mobile `ExpenseDetailScreen.tsx` |
+| U-08 | ✅ | **Fixed** · Reasons only in `title` tooltips (invisible on touch): disabled Remove member, failed row | `GroupSettingsView.tsx`, `ExpenseRow.tsx` |
+| U-09 | ✅ | **Fixed** · Undo toast 4s and replaced by the next toast; receipt remove without confirm | `lib/toast.ts`, `ExpenseDrawer.tsx`, `ReceiptPanel.tsx`, mobile `ExpenseDetailScreen.tsx` |
 | U-10 | ✅ | **Fixed** (`state/theme.ts`, AsyncStorage) · Mobile theme choice not persisted | `apps/mobile/src/features/account/AccountScreen.tsx` |
-| U-11 | 🟡 | Mobile Activity: Restore shown on already-restored expenses, with no pending or toast | `apps/mobile/src/features/activity/ActivityScreen.tsx` |
+| U-11 | ✅ | **Fixed** · Mobile Activity: Restore shown on already-restored expenses, with no pending or toast | `apps/mobile/src/features/activity/ActivityScreen.tsx` |
 | U-12 | ✅ | **Fixed** · Mobile: GroupSettings error shows an endless skeleton; edit route has no Screen/close/error while loading; Join treats offline as "link doesn't work" | `GroupSettingsScreen.tsx`, `app/expenses/[id]/edit.tsx`, `JoinScreen.tsx` |
 | U-13 | ✅ | **Fixed** (`router.dismissTo`) · After leave/delete group, `router.replace` may leave the dead group under the stack | `GroupSettingsScreen.tsx` |
 | U-14 | ✅ | **Fixed** (Alert → Open settings) · Camera permission denied: nothing happens | `apps/mobile/src/features/expenses/receipt.ts` |
-| U-15 | 🟡 | `?new=1` / `?invite=1` stay in the URL, so a refresh reopens the dialog | `GroupsView.tsx`, `FriendsView.tsx` |
-| U-16 | 🟡 | Date formats mix en-GB, en-US and the browser locale | `apps/web/src/lib/format.ts` and others |
-| U-17 | ⚪ | A11y: placeholder-only inputs in AddMemberForm; Segmented uses tablist; date-picker aria-labels are raw ISO; comment long-press delete has no a11y action; WhoField chips and SplitSheet checkbox under 44px | various |
-| U-18 | ⚪ | Dark mode: swipe trash icon `#fff` on light red; ActivityScreen margin -16 vs 20 padding; `+N` avatar chip fixed size; long names overflow in SettleUpModal | various |
-| U-19 | ⚪ | Mobile lists are ScrollView + map (no virtualization) on Home/Friends/Groups | mobile screens |
+| U-15 | ✅ | **Fixed** · `?new=1` / `?invite=1` stay in the URL, so a refresh reopens the dialog | `GroupsView.tsx`, `FriendsView.tsx` |
+| U-16 | ✅ | **Fixed** · Date formats mix en-GB, en-US and the browser locale | `apps/web/src/lib/format.ts` and others |
+| U-17 | ✅ | **Fixed** · A11y: placeholder-only inputs in AddMemberForm; Segmented uses tablist; date-picker aria-labels are raw ISO; comment long-press delete has no a11y action; WhoField chips and SplitSheet checkbox under 44px | various |
+| U-18 | ✅ | **Fixed** (Activity margin checked: −16 + 16 row padding already lines up at 20, left as is) · Dark mode: swipe trash icon `#fff` on light red; ActivityScreen margin -16 vs 20 padding; `+N` avatar chip fixed size; long names overflow in SettleUpModal | various |
+| U-19 | ✅ | **Fixed** · Mobile lists are ScrollView + map (no virtualization) on Home/Friends/Groups | mobile screens |
 | U-20 | ✅ | **Fixed** (no one sees other people's emails; add friend by userId) · Emails of all members visible to anyone who joins by link (`PUBLIC_COLS` includes email) | `server/features/shared/users.ts` |
 
 ## F: Missing features (value ÷ effort order)
@@ -93,12 +93,12 @@
 |---|---|
 | C-01 | ✅ **Fixed** · Drifted twins: web `lib/splitForm.ts` + `composer.ts` vs mobile `features/expenses/splitForm.ts` + `formState.ts` disagree on blank entries, percent parsing ("33."), edit display, error wording, multi-payer filtering, edits without `splitInput`; web uses `Number()` on money. Move to `packages/core/src/expenseForm.ts` |
 | C-02 | ✅ **Fixed** (`sanitizeAmountInput` in core `settle.ts`, used by amount, split and settle inputs) · Amount sanitizer: web `amountTyped` strips commas, mobile `sanitizeAmount` turns them into dots; settle and split inputs unsanitized. One `sanitizeAmountInput` in core |
-| C-03 | 🟡 Activity text and effect wording differ (web `lib/format.ts` vs mobile `features/format.ts`). Move to core |
-| C-04 | 🟡 Dates: relativeTime, dayLabel (web shifts date-only strings in UTC−), monthGrid, todayIso duplicated. Add `core/dates.ts` |
-| C-05 | 🟡 Avatar initials and tint differ (MJ vs MW, different hash and palette); `userMeta` deleted wording; ExpenseRow "no balance" vs "not involved", "paid you" |
-| C-06 | ⚪ Pure duplicates: `categoryLabel`, balance tone and words, `nonZero`, settle option builders (web inline vs mobile `settle.ts`), receipt limits, UUID regex x3, friend-ids SQL x3 |
-| C-07 | ⚪ Dead exports: `SPLIT_MODES`, `Textarea`, `BalanceAmount`, `rateLimit.bump`, `sumIn`, duplicate `expenseDebts`/`simplifyDebts`; select.tsx duplicates field styles |
-| C-08 | ⚪ `GroupInvite` comment says `POST/PUT /groups/:id/invite`; the route is `POST` + `PATCH` |
+| C-03 | ✅ **Fixed** · 🟡 Activity text and effect wording differ (web `lib/format.ts` vs mobile `features/format.ts`). Move to core |
+| C-04 | ✅ **Fixed** · 🟡 Dates: relativeTime, dayLabel (web shifts date-only strings in UTC−), monthGrid, todayIso duplicated. Add `core/dates.ts` |
+| C-05 | ✅ **Fixed** · 🟡 Avatar initials and tint differ (MJ vs MW, different hash and palette); `userMeta` deleted wording; ExpenseRow "no balance" vs "not involved", "paid you" |
+| C-06 | ✅ **Fixed** · ⚪ Pure duplicates: `categoryLabel`, balance tone and words, `nonZero`, settle option builders (web inline vs mobile `settle.ts`), receipt limits, UUID regex x3, friend-ids SQL x3 |
+| C-07 | ✅ **Fixed** · ⚪ Dead exports: `SPLIT_MODES`, `Textarea`, `BalanceAmount`, `rateLimit.bump`, `sumIn`, duplicate `expenseDebts`/`simplifyDebts`; select.tsx duplicates field styles |
+| C-08 | ✅ **Fixed** · ⚪ `GroupInvite` comment says `POST/PUT /groups/:id/invite`; the route is `POST` + `PATCH` |
 
 ## T: Tests and tooling
 
@@ -106,9 +106,9 @@
 |---|---|
 | T-01 | ✅ **Fixed** · No CI. Add GitHub Actions with Postgres: install, check-size, check-types, turbo test |
 | T-02 | ✅ **Fixed** (oxlint at the root, `.oxlintrc.json`, in CI; eslint removed) · Lint broken: typescript-eslint doesn't support TS 7 (mobile); web has no lint script |
-| T-03 | 🟠 Missing e2e: join by invite link; offline queue (setOffline → add → reload → online); friend → split → settle journey; real CSV upload |
-| T-04 | 🟡 Race tests can pass without hitting the race (`groupsService.test.ts` sleep, `eligibilityRace.test.ts` loop) |
-| T-05 | 🟡 Timing-flaky unit tests (`sync.test.ts`, `toast.test.ts`); source-grep tests (`importPrompt.test.ts` x2) |
-| T-06 | ⚪ Unpinned `@types/bun: latest`; persist-client ranges; turbo `test` should depend on own `check-types` |
+| T-03 | ✅ **Fixed** (`e2e/journeys.e2e.ts`; also found and fixed: typing in Add expense crashed the modal, overlays did a server round trip so closing one offline loaded an error page (sidebar Add too), closing a deep-linked drawer after Back/Back left the app, a deleted account landed on /login, `groups.e2e` matched hidden emails) · Missing e2e: join by invite link; offline queue (setOffline → add → reload → online); friend → split → settle journey; real CSV upload |
+| T-04 | ✅ **Fixed** (fixtures `waitForLockWaiters` throws if the race never happened; B-22 history-note test no longer assumes commit order) · Race tests can pass without hitting the race (`groupsService.test.ts` sleep, `eligibilityRace.test.ts` loop) |
+| T-05 | ✅ **Fixed** (fake timers; grep tests deleted, web import link already in `import.e2e.ts`) · Timing-flaky unit tests (`sync.test.ts`, `toast.test.ts`); source-grep tests (`importPrompt.test.ts` x2) |
+| T-06 | ✅ **Fixed** (pinned; `test` also depends on own `check-types`, which caught a type error in `toasts.test.ts`) · Unpinned `@types/bun: latest`; persist-client ranges; turbo `test` should depend on own `check-types` |
 | T-07 | ✅ **Fixed** · Privacy page placeholder contact (blocks the Play listing) |
-| T-08 | ⚪ CSP `unsafe-inline`; no rate limits on create endpoints; spending endpoint unpaged |
+| T-08 | ✅ **Fixed** except CSP (skipped by choice): per-user caps on create/edit, queued writes wait out 429, spending paged (500/page, client fetches all) · CSP `unsafe-inline`; no rate limits on create endpoints; spending endpoint unpaged |

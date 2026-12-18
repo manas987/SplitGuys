@@ -1,10 +1,11 @@
 "use client";
 // Friends plus people you share a group with (the same set the sidebar and dashboard list).
 // Non-friends show "in your groups" and an Add button; friends link to their page.
+import { userMeta } from "@repo/core";
 import { useAddFriend, useBalances, useFriends } from "@repo/api-client/react";
 import type { Friend } from "@repo/validator/responses";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useOnceParam } from "../lib/useQueryParam";
 import { Search, UserPlus } from "lucide-react";
 import { useState } from "react";
 import { AddFriendDialog } from "../components/AddFriendDialog";
@@ -14,7 +15,6 @@ import { EmptyState } from "../components/EmptyState";
 import { PageHeader } from "../components/PageHeader";
 import { ErrorState, ListSkeleton } from "../components/States";
 import { Button } from "../components/ui/button";
-import { statusLine } from "../components/userLine";
 import { toast } from "../lib/toast";
 
 function Row({ f, friend }: { f: Friend; friend: boolean }) {
@@ -24,7 +24,7 @@ function Row({ f, friend }: { f: Friend; friend: boolean }) {
       <Avatar user={f.user} />
       <span className="min-w-0 flex-1">
         <span className="block truncate font-semibold">{f.user.name}</span>
-        <span className="block truncate text-[13px] text-muted">{friend ? statusLine(f.user) : `In your groups · not a friend yet${f.user.status === "invited" ? " · Invited" : ""}`}</span>
+        <span className="block truncate text-[13px] text-muted">{friend ? userMeta(f.user) : `In your groups · not a friend yet${f.user.status === "invited" ? " · Invited" : ""}`}</span>
       </span>
       <BalanceBadge balances={f.balances} className="min-w-0" />
     </>
@@ -42,7 +42,7 @@ function Row({ f, friend }: { f: Friend; friend: boolean }) {
 export function FriendsView() {
   const q = useFriends();
   const others = useBalances().data?.friends ?? [];
-  const [open, setOpen] = useState(useSearchParams().get("invite") === "1");
+  const [open, setOpen] = useState(useOnceParam("invite"));
   const [term, setTerm] = useState("");
   const t = term.trim().toLowerCase();
   const ids = new Set((q.data ?? []).map((f) => f.user.id));

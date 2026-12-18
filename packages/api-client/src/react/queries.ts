@@ -1,6 +1,7 @@
 // Query option factories (testable without rendering) + the hooks the apps use.
 import { infiniteQueryOptions, queryOptions, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
+import type { SpendingRow } from "@repo/validator/responses";
 import type { Api } from "../endpoints.ts";
 import { keys, type ExpenseFilter } from "../keys.ts";
 import { useApi } from "./ApiProvider.tsx";
@@ -27,7 +28,21 @@ export const queries = {
   fx: (api: Api) => queryOptions({ queryKey: keys.fx(), queryFn: ({ signal }) => api.fx(signal), staleTime: 6 * 3600_000, retry: 1 }),
   invite: (api: Api, code: string) =>
     queryOptions({ queryKey: ["invites", code] as const, queryFn: ({ signal }) => api.invites.preview(code, signal), retry: false }),
-  spending: (api: Api) => queryOptions({ queryKey: keys.spending(), queryFn: ({ signal }) => api.me.spending(signal) }),
+  // Fetches every page: Spending aggregates on the device so its filters are instant and work offline.
+  spending: (api: Api) =>
+    queryOptions({
+      queryKey: keys.spending(),
+      queryFn: async ({ signal }) => {
+        const rows: SpendingRow[] = [];
+        let cursor: string | undefined;
+        do {
+          const p = await api.me.spending(cursor, signal);
+          rows.push(...p.rows);
+          cursor = p.nextCursor ?? undefined;
+        } while (cursor);
+        return { rows };
+      },
+    }),
   balances: (api: Api) =>
     queryOptions({ queryKey: keys.balances(), queryFn: ({ signal }) => api.balances.get(signal) }),
   expenses: (api: Api, filter: ExpenseFilter = {}) =>

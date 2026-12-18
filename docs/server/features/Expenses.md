@@ -1,6 +1,6 @@
 # Expenses (server)
 
-> Create, read, list, edit, soft-delete and restore expenses (payments are expenses too; see Payments.md). Last verified against code: 2026-12-18.
+> Create, read, list, edit, soft-delete and restore expenses (payments are expenses too; see Payments.md). Last verified against code: 2026-12-19.
 
 ## Files
 | Path | Role |
@@ -60,7 +60,8 @@ Comments and receipts on an expense: [Comments.md](Comments.md), [Receipts.md](R
 - Edits, comments and receipts need a live expense (`requireWritable(..., {live: true})`); restore first.
 - Writes take shared `lockUsers` on every participant (old and new) so balance checks wait for them.
 - Same-id concurrent creates return the one expense (`createOnce`).
+- Rate limits (per user, per hour): create expense + payment share `money-write` (600), edit `expense-edit` (600). Offline queues wait out a 429.
 - `?friendId=` uses `canSeeUser`.
 
 ## Known issues
-T-04.
+None.

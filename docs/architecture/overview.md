@@ -68,4 +68,4 @@ Unit tests per package; server tests hit a real Postgres (`TEST_DATABASE_URL`); 
 - Preview deployments migrate whatever DB they point at; never point Preview at production.
 
 ## Known issues
-T-08 (CSP `unsafe-inline`).
+CSP `unsafe-inline` (T-08, skipped by choice).

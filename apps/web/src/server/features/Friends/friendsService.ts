@@ -3,7 +3,7 @@ import type { Friend, FriendDetail, PublicUser } from "@repo/validator/responses
 import type { Db } from "../../db/client";
 import { withTx } from "../../db/client";
 import { badRequest, conflict, notFound } from "../../http/errors";
-import { areFriends, befriend, canSeeUser, lockUsers } from "../shared/access";
+import { FRIEND_IDS, areFriends, befriend, canSeeUser, lockUsers, pair } from "../shared/access";
 import { logActivity } from "../shared/activity";
 import { loadLedger, money } from "../shared/ledger";
 import { type Invitee, sendInvites } from "../../mail/invite";
@@ -11,10 +11,7 @@ import { PUBLIC_COLS, findOrInvite, publicUsers } from "../shared/users";
 
 async function friendUsers(db: Db, me: string): Promise<PublicUser[]> {
   const { rows } = await db.query<PublicUser>(
-    `SELECT ${PUBLIC_COLS} FROM users WHERE id IN (
-       SELECT CASE WHEN user_low = $1 THEN user_high ELSE user_low END FROM friendships
-       WHERE user_low = $1 OR user_high = $1)
-     ORDER BY name, id`,
+    `SELECT ${PUBLIC_COLS} FROM users WHERE id IN (${FRIEND_IDS}) ORDER BY name, id`,
     [me],
   );
   return rows;
@@ -85,8 +82,7 @@ export async function removeFriend(db: Db, me: string, friendId: string): Promis
     await lockUsers(c, [me, friendId], true); // in-flight expenses between us land first, then count
     if ((await balancesWith(c, me)).get(friendId)?.length)
       throw conflict("BALANCE_NOT_ZERO", "Settle up before removing this friend");
-    const [lo, hi] = me < friendId ? [me, friendId] : [friendId, me];
-    await c.query("DELETE FROM friendships WHERE user_low = $1 AND user_high = $2", [lo, hi]);
+    await c.query("DELETE FROM friendships WHERE user_low = $1 AND user_high = $2", pair(me, friendId));
     await logActivity(c, { actorId: me, type: "friend_removed", payload: { userId: friendId }, visibleTo: [friendId] });
   });
 }

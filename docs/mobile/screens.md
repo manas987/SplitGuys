@@ -46,7 +46,7 @@ Screens have no component tests; pure helpers are tested (see [features.md](feat
 
 ## Gotchas
 - `edit.tsx` loads and errors inside a `Screen` with a close header. `GroupSettingsScreen` shows `ErrorState` + retry on error; leave/delete returns with `router.dismissTo("/groups")`. `JoinScreen` says "You're offline" on a network error instead of "link doesn't work". People on the expense who aren't friends (or left the group) are kept via `usePeople(w, expense.users)`.
-- Lists use `ScrollView` + `map` (U-19).
+- Home, Friends and Groups use `CardList` (ui): a virtualized `FlatList` whose rows look like one card; the screen header scrolls with it (`Screen scroll={false}`).
 
 ## Known issues
-U-11, U-19, F-01, F-07.
+F-01, F-07.

@@ -13,6 +13,7 @@
 | `.../0006_imports.sql` | imports |
 | `.../0007_simplify_off_by_default.sql` | `groups.simplify_debts` default → false |
 | `.../0008_group_invites.sql` | `groups.invite_code` |
+| `.../0009_deleted_users_check.sql` | `users_deleted_email` CHECK (NOT VALID) |
 | `apps/web/src/server/db/migrate.ts` | applies files in name order, one advisory-locked tx each; tracks `schema_migrations(name, applied_at)` |
 | `apps/web/src/server/db/client.ts` | `pool()`, `withTx()`, `retryDead()` |
 | `apps/web/src/server/db/seed.ts` | demo data via the services; refuses when `NODE_ENV=production`; TRUNCATEs every table first |
@@ -36,6 +37,7 @@
 
 - `invited` = placeholder made when someone adds an unknown email (`features/shared/users.ts` `findOrInvite`). Claimed on first sign-in, keeping its id (`EmailAuth/emailAuthService.ts` `verify`).
 - `deleted` = anonymised account: name `Deleted user`, email `deleted+<id>@invalid` (`Me/deleteAccount.ts`). The row stays so history resolves.
+- `users_deleted_email` CHECK (NOT VALID, so only new and changed rows): `status = 'deleted'` ⇔ email is `deleted+<id>@invalid`.
 - Only `active` users resolve from a session (`http/auth.ts` `resolveUser`).
 
 ### sessions
@@ -117,9 +119,9 @@ Index `(group_id, date DESC, id DESC)` for keyset pages.
 `db/migrate.test.ts` (ordering, locking, idempotence), `db/client.test.ts` (`poolConfig`, `retryDead`, `isReadOnly`), `db/seed.test.ts`. Trigger behaviour is exercised through `Expenses/expensesService.test.ts`. Tests need `TEST_DATABASE_URL` (`server/test/preload.ts`).
 
 ## Gotchas
-- `status = 'invited'` users have no auth artefacts; before 0005 a CHECK tied status to `password_hash`, now nothing does.
+- `status = 'invited'` users have no auth artefacts; before 0005 a CHECK tied status to `password_hash`. Now 0009 ties `deleted` to the anonymized email, and login filters on `active`.
 - Comments and receipts on soft-deleted expenses are kept (cascade only on hard delete, which never happens in app code).
 - `seed.ts` TRUNCATEs every table: never point it at production.
 
 ## Known issues
-B-35 (invited status unconstrained).
+None.

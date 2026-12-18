@@ -1,17 +1,9 @@
+import { initials, tintIndex } from "@repo/core";
 import { View } from "react-native";
 import { Text } from "./Text";
 import { pastels, radius, useColors } from "./theme";
 
-function initials(name: string): string {
-  const parts = name.trim().split(/\s+/);
-  return ((parts[0]?.[0] ?? "") + (parts.length > 1 ? (parts.at(-1)?.[0] ?? "") : "")).toUpperCase() || "?";
-}
-
-function pastelFor(id: string): string {
-  let h = 0;
-  for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) | 0;
-  return pastels[Math.abs(h) % pastels.length]!;
-}
+const pastelFor = (id: string) => pastels[tintIndex(id, pastels.length)]!;
 
 // Groups get a rounded square so they read differently from people.
 // ring: a bg-colored border so overlapping avatars stay separate.

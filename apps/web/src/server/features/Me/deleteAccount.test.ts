@@ -115,6 +115,17 @@ test("non-zero group balance → 409 BALANCES_NOT_SETTLED, nothing changes", asy
   expect(await count("group_members WHERE user_id = $1", [a.id])).toBe(1);
 });
 
+test("409 unsettled keeps the emailed code, so it still works after settling up (B-30)", async () => {
+  const a = await makeUser();
+  const b = await makeUser();
+  const g = await makeGroup(a, [b]);
+  await makeExpense({ by: b, participants: [a, b], groupId: g.id });
+  const s = await authed(a);
+  const code = await codeOf(a);
+  expect((await del({ cookie: s.cookie }, code)).status).toBe(409);
+  expect(await count("email_codes WHERE email = $1", [a.email])).toBe(1);
+});
+
 test("non-zero non-group balance → 409 (even when it nets to zero across friends)", async () => {
   const a = await makeUser();
   const b = await makeUser();

@@ -16,7 +16,7 @@ const file = new Blob(["x"], { type: "image/png" });
 
 type Name = keyof typeof mutations;
 const cases: [Name, unknown, string, string, QueryKey[]][] = [
-  ["updateMe", { name: "A" }, "PATCH", "/api/me", [["me"]]],
+  ["updateMe", { name: "A" }, "PATCH", "/api/me", [["me"], ...MONEY]], // names show everywhere
   ["addFriend", { email: "b@x.io" }, "POST", "/api/friends", [["friends"], ["balances"], ["activity"]]],
   ["removeFriend", "u1", "DELETE", "/api/friends/u1", [["friends"], ["balances"], ["activity"]]],
   ["createGroup", { name: "T" }, "POST", "/api/groups", [["groups"], ["balances"], ["activity"]]],
@@ -27,7 +27,7 @@ const cases: [Name, unknown, string, string, QueryKey[]][] = [
   ["removeMember", { groupId: "g1", userId: "u1" }, "DELETE", "/api/groups/g1/members/u1", MONEY],
   ["groupInvite", { groupId: "g1" }, "POST", "/api/groups/g1/invite", []],
   ["groupInvite", { groupId: "g1", reset: true }, "PATCH", "/api/groups/g1/invite", []],
-  ["joinGroup", "c1", "POST", "/api/invites/c1", [["groups"], ["balances"], ["friends"], ["activity"]]],
+  ["joinGroup", "c1", "POST", "/api/invites/c1", [["groups"], ["balances"], ["friends"], ["activity"], ["invites"]]],
   ["createExpense", exp, "POST", "/api/expenses", MONEY],
   ["updateExpense", { expenseId: "e1", input: exp }, "PATCH", "/api/expenses/e1", MONEY],
   ["deleteExpense", "e1", "DELETE", "/api/expenses/e1", MONEY],

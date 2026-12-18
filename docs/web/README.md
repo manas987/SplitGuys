@@ -56,9 +56,9 @@ Key `N` (outside inputs, no dialog open) opens `?add=1`. `closeOverlay` nulls ev
 Component and lib tests with `bun test` (`components/*.test.tsx`, `lib/*.test.ts`, `views/*.test.tsx`, `app/contrast.test.ts`, `app/manifest.test.ts`, `proxy.test.ts`, `copy.test.ts`). Playwright e2e in `apps/web/e2e/*.e2e.ts` (test ids in `e2e/TESTIDS.md`). See [../ops/dev-and-testing.md](../ops/dev-and-testing.md).
 
 ## Gotchas
-- `?new=1` / `?invite=1` linger (U-15).
+- `?new=1` / `?invite=1` open once and are then dropped from the URL (`useOnceParam`).
 - Lint: `bun run lint` at the repo root (oxlint).
 - Next APIs differ from older versions: middleware is `proxy.ts` exporting `proxy`.
 
 ## Known issues
-U-15, U-16, U-18, T-08.
+CSP still allows `unsafe-inline` (T-08, skipped by choice).

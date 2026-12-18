@@ -1,7 +1,7 @@
 "use client";
 // /import: bring a Splitwise group over. 1) guide + pick the exported .csv, 2) check the preview
 // against Splitwise's own totals and say who everyone is, 3) import as a new group.
-import { formatMoney } from "@repo/core";
+import { formatMoney, longDate } from "@repo/core";
 import { isApiError } from "@repo/api-client";
 import { useImportSplitwise, usePreviewSplitwise } from "@repo/api-client/react";
 import type { ImportPreview } from "@repo/validator/responses";
@@ -23,7 +23,7 @@ export const groupNameFromFile = (file: string) =>
 const message = (e: unknown) =>
   !e ? null : isApiError(e, "RATE_LIMITED") ? "Too many tries. Wait a bit and try again." : isApiError(e) ? e.message : "Couldn't reach the server. Try again.";
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
-const day = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+const day = longDate;
 
 export function ImportView() {
   const router = useRouter();

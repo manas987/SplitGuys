@@ -4,6 +4,11 @@ import { json } from "../../http/json";
 import type { AuthCtx as C } from "../../http/route";
 import * as svc from "./expensesService";
 
+// Generous per-user caps (T-08): an offline phone syncing a backlog must never hit them.
+/** New expenses and payments share one bucket. */
+export const MONEY_WRITE_LIMIT = { name: "money-write", limit: 600, windowMs: 3_600_000, per: "user" as const };
+export const EDIT_LIMIT = { name: "expense-edit", limit: 600, windowMs: 3_600_000, per: "user" as const };
+
 export const list = ({ user, query }: C<undefined, typeof ExpenseListQuery>) =>
   svc.listExpenses(pool(), user.id, query);
 

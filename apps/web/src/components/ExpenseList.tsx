@@ -1,11 +1,11 @@
 "use client";
 // Infinite expense list grouped under month dividers; rows open the drawer via ?expense=<id>.
+import { monthLabel } from "@repo/core";
 import type { ExpenseFilter } from "@repo/api-client";
 import { retryWrite, type PendingExpense, useExpenses, useGroups, useMe, useWithPending } from "@repo/api-client/react";
 import { useQueryClient } from "@tanstack/react-query";
 import type { Expense } from "@repo/validator/responses";
 import type { ReactNode } from "react";
-import { monthLabel } from "../lib/format";
 import { useQueryParams } from "../lib/useQueryParam";
 import { EmptyState } from "./EmptyState";
 import { ExpenseRow } from "./ExpenseRow";

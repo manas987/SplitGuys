@@ -6,9 +6,8 @@ import {
   useCreateExpense, useFriends, useGroups, useMe, useUpdateExpense, useUploadReceipt,
 } from "@repo/api-client/react";
 import type { ExpenseInputBody } from "@repo/api-client";
-import { formErrorMessage, formFromExpense, newForm } from "@repo/core";
+import { formErrorMessage, formFromExpense, newForm, todayIso } from "@repo/core";
 import { useRef, useState } from "react";
-import { todayIso } from "../lib/format";
 import { toast } from "../lib/toast";
 import { useExpenseMaybe } from "../lib/queries";
 import { ExpenseComposer } from "./ExpenseComposer";

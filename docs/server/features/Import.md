@@ -1,6 +1,6 @@
 # Import (server)
 
-> Import a Splitwise "Export as spreadsheet" CSV as a new group: preview, map people, write in one transaction. Last verified against code: 2026-12-18.
+> Import a Splitwise "Export as spreadsheet" CSV as a new group: preview, map people, write in one transaction. Last verified against code: 2026-12-19.
 
 ## Files
 | Path | Role |
@@ -33,8 +33,8 @@
 ## Rules and invariants
 - Balances must match Splitwise exactly: shares come from the per-person nets (`swShares`); the DB trigger still enforces Σpaid = Σowed = amount.
 - One import per (user, file hash) while the target group exists.
-- Imported rows bypass `computeShares` and `checkEligibility` (everyone is made a member first).
-- Only one activity row and one ping per import, not one per expense.
+- Expense rows are re-checked with `computeShares` (exact split from the nets), so a bad row is a 400 `SplitError`; payments use core `paymentShares`. `checkEligibility` is skipped (everyone is made a member first).
+- Only one activity row and one ping per import: `group_created` with `payload.imported = {expenses, payments}`.
 
 ## Tests
 `Import/handlers.test.ts`: preview suggestions and totals, full import with invites and exact balances, duplicate 409, mapping errors, bad file 400, 401. Parser tests in `packages/core/src/splitwiseCsv.test.ts`. No e2e with a real upload (T-03).
@@ -44,4 +44,4 @@
 - Long files run in one transaction (`ponytail:` note, `maxDuration = 60`).
 
 ## Known issues
-B-34, T-03, T-05 (`importPrompt.test.ts`).
+None.

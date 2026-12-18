@@ -1,16 +1,15 @@
 "use client";
 // My spending: my share of every expense, filtered by period / group / category, in my default currency (≈ when converted).
 import { useFx, useMe, useSpending } from "@repo/api-client/react";
-import { CATEGORIES, formatMoney, periodRange, summarizeSpending, type Period } from "@repo/core";
+import { CATEGORIES, categoryLabel, dayLabel, formatMoney, type Period, periodRange, summarizeSpending, todayIso } from "@repo/core";
 import { useMemo, useState } from "react";
-import { CategoryTile, categoryLabel } from "../components/CategoryTile";
+import { CategoryTile } from "../components/CategoryTile";
 import { EmptyState } from "../components/EmptyState";
 import { Card, PageHeader } from "../components/PageHeader";
 import { MonthBars, RankedBars } from "../components/SpendingCharts";
 import { CardSkeleton, ErrorState } from "../components/States";
 import { Select } from "../components/ui/field";
 import { Segmented } from "../components/ui/segmented";
-import { dayLabel, todayIso } from "../lib/format";
 
 const PERIODS: { value: Period; label: string }[] = [
   { value: "month", label: "This month" }, { value: "lastMonth", label: "Last month" }, { value: "3months", label: "3 months" },

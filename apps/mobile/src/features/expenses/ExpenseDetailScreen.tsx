@@ -1,9 +1,9 @@
+import { shortDate } from "@repo/core";
 import { useDeleteExpense, useDeleteReceipt, useExpense, useMe, useRestoreExpense, useUploadReceipt } from "@repo/api-client/react";
 import { router, useLocalSearchParams } from "expo-router";
 import Pencil from "lucide-react-native/icons/pencil";
 import Trash2 from "lucide-react-native/icons/trash";
 import { View } from "react-native";
-import { shortDate } from "@/features/dates";
 import { errorMessage } from "@/features/format";
 import { BalancePill } from "@/features/shared/BalanceTrail";
 import { haptic, Avatar, Button, Card, Chip, ErrorState, Header, IconButton, ListRow, Loading, Screen, Text, toast, useColors, useConfirm } from "@/ui";
@@ -30,7 +30,7 @@ export function ExpenseDetailScreen() {
   const realName = (uid: string) => e.users.find((u) => u.id === uid)?.name ?? name(uid);
   const err = del.error ?? restore.error ?? upload.error ?? delReceipt.error;
   const rows = (pick: "paidMinor" | "owedMinor") => e.shares.filter((s) => BigInt(s[pick]) > 0n);
-  const net = myNetWords(e);
+  const net = myNetWords(e, me);
   const live = !e.deletedAt;
   const remove = () => ask({
     title: "Delete this expense?", message: "Balances update for everyone. You can restore it from Activity.", confirmLabel: "Delete",
@@ -77,7 +77,7 @@ export function ExpenseDetailScreen() {
             <Button testID="receipt-upload" label={e.receipt ? "Replace receipt" : "Add receipt"} variant="secondary" loading={upload.isPending}
               onPress={async () => { const f = await pickReceipt(); if (f) upload.mutate({ expenseId: id, file: f }); }} />
           </View>
-          {e.receipt ? <View style={{ flex: 1 }}><Button testID="receipt-remove" label="Remove receipt" variant="ghost" onPress={() => delReceipt.mutate(id)} /></View> : null}
+          {e.receipt ? <View style={{ flex: 1 }}><Button testID="receipt-remove" label="Remove receipt" variant="ghost" onPress={() => ask({ title: "Remove receipt?", message: "The photo is deleted. You can add a new one later.", confirmLabel: "Remove", onConfirm: () => delReceipt.mutate(id, { onSuccess: () => toast("Receipt removed") }) })} /></View> : null}
         </View>
       ) : (
         <Button testID="expense-restore" label="Restore expense" variant="secondary" loading={restore.isPending} onPress={() => restore.mutate(id)} />

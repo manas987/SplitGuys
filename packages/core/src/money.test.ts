@@ -19,7 +19,12 @@ describe("parseMoney", () => {
     expect(parseMoney("12.3", "USD")).toBe(1230n);
     expect(parseMoney("0", "USD")).toBe(0n);
   });
-  test.each(["0.005", "1,000", "-1", "1e3", "", " 1", ".5", "5.", "abc", "1.2.3"])(
+  test("forgives what a person types: spaces around, a bare leading or trailing dot", () => {
+    expect(parseMoney(" 12.5 ", "USD")).toBe(1250n);
+    expect(parseMoney(".5", "USD")).toBe(50n);
+    expect(parseMoney("5.", "USD")).toBe(500n);
+  });
+  test.each(["0.005", "1,000", "-1", "1e3", "", " ", ".", "abc", "1.2.3"])(
     "rejects %p for USD",
     (s) => expect(() => parseMoney(s, "USD")).toThrow(),
   );
@@ -89,7 +94,8 @@ describe("parseMoney does maths", () => {
   test.each([
     ["10+20", "USD", 3000n], ["10*2", "USD", 2000n], ["10 x 2", "USD", 2000n], ["100-25.5", "USD", 7450n],
     ["2+3*4", "USD", 1400n], ["(2+3)*4", "USD", 2000n], ["100/3", "USD", 3333n], ["200/3", "USD", 6667n],
-    ["10÷4", "USD", 250n], ["1.5*3", "JPY", 5n], ["0.0005*3", "KWD", 2n],
+    ["10÷4", "USD", 250n], ["1.5*3", "JPY", 5n], ["0.0005*3", "KWD", 2n], ["10.005+0", "USD", 1001n],
+    [".5+1", "USD", 150n], ["5.+1", "USD", 600n],
   ])("%p in %p = %p", (s, c, want) => expect(parseMoney(s, c)).toBe(want));
-  test.each(["1+", "5-10", "1/0", "(1+2", "1+a", "2**3", "1.2.3+1"])("rejects %p", (s) => expect(() => parseMoney(s, "USD")).toThrow());
+  test.each(["1+", "5-10", "1/0", "(1+2", "1+a", "2**3", "1.2.3+1", ".+1", "1..2+1"])("rejects %p", (s) => expect(() => parseMoney(s, "USD")).toThrow());
 });

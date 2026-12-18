@@ -1,10 +1,11 @@
+import { nonZero } from "@repo/core";
 import { useExpenses, useWithPending, useGroup, useMe } from "@repo/api-client/react";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, RefreshControl, SectionList, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ExpenseRow } from "@/features/expenses/ExpenseRow";
-import { balanceWords, errorMessage, groupByMonth, nonZero } from "@/features/format";
+import { balanceWords, errorMessage, groupByMonth } from "@/features/format";
 import { BalancePill } from "@/features/shared/BalanceTrail";
 import { AvatarStack, Button, Empty, ErrorState, Loading, Segmented, Text, radius, space, useColors } from "@/ui";
 import { OfflineBanner, PendingWrites } from "@/ui/SyncStatus";

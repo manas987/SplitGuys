@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { isReadOnly, poolConfig, retryDead } from "./client";
+import { afterCommit, isReadOnly, pool, poolConfig, retryDead, withTx } from "./client";
 
 test("local URL: no ssl; small pool from PG_POOL_MAX; short idle timeout", () => {
   const c = poolConfig("postgres://u:p@localhost:5435/db", 3);
@@ -32,4 +32,20 @@ test("isReadOnly: only plain reads are safe to re-send after a dead connection (
   expect(isReadOnly("INSERT INTO t VALUES (1)")).toBe(false);
   expect(isReadOnly("UPDATE t SET a = 1")).toBe(false);
   expect(isReadOnly("SELECT pg_advisory_xact_lock(1); DELETE FROM t")).toBe(false);
+});
+
+test("afterCommit: runs after COMMIT, never after ROLLBACK; outside a transaction runs at once (B-32)", async () => {
+  const ran: string[] = [];
+  await withTx(async (c) => {
+    afterCommit(c, () => ran.push("ok"));
+    expect(ran).toEqual([]);
+  });
+  expect(ran).toEqual(["ok"]);
+  await withTx(async (c) => {
+    afterCommit(c, () => ran.push("rolled back"));
+    throw new Error("boom");
+  }).catch(() => {});
+  expect(ran).toEqual(["ok"]);
+  afterCommit(pool(), () => ran.push("now"));
+  expect(ran).toEqual(["ok", "now"]);
 });

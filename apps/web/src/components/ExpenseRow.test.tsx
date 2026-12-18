@@ -66,9 +66,9 @@ test("groupByMonth keeps order and buckets by YYYY-MM", async () => {
   expect(g.map(([m, xs]) => [m, xs.map((x) => x.id)])).toEqual([["2026-12", ["1", "2"]], ["2026-11", ["3"]]]);
 });
 
-test("an expense I'm in but owe nothing on (e.g. paid my own share) reads 'no balance', not 'settled'", () => {
+test("an expense I'm in but owe nothing on (e.g. paid my own share) reads 'you are even' wording, not 'settled'", () => {
   const own = html(<ExpenseRow expense={expense({ myNetMinor: "0", shares: [{ userId: "me", paidMinor: "9000", owedMinor: "9000" }] })} meId="me" />);
-  expect(text(own)).toContain("no balance");
+  expect(text(own)).toContain("you’re even");
   expect(text(own)).not.toContain("settled");
 });
 

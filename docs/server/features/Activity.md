@@ -1,6 +1,6 @@
 # Activity (server)
 
-> The activity feed: every logged write, visible to a snapshot of users, with "my effect". Last verified against code: 2026-12-18.
+> The activity feed: every logged write, visible to a snapshot of users, with "my effect". Last verified against code: 2026-12-19.
 
 ## Files
 | Path | Role |
@@ -44,7 +44,8 @@ Activity types and payloads written:
 
 ## Gotchas
 - Comment deletes, receipt changes and profile edits log nothing (no ping).
-- Pings fire even if the tx later rolls back (B-32).
+- Pings wait for COMMIT (`afterCommit`); a rolled-back write pings nobody.
+- A CSV import logs one `group_created` with `payload.imported = {expenses, payments}` ("… imported X from Splitwise · 3 expenses, 1 payment").
 
 ## Known issues
-B-18 (web filter UI), B-29, B-32, C-03, U-11.
+None.

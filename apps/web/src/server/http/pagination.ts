@@ -1,3 +1,4 @@
+import { UUID_RE } from "@repo/validator";
 import type { Page } from "@repo/validator/responses";
 import { badRequest } from "./errors";
 
@@ -6,7 +7,6 @@ import { badRequest } from "./errors";
 export const encodeCursor = (sortKey: string, id: string) =>
   Buffer.from(`${sortKey}|${id}`).toString("base64url");
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // date [time [.frac] [Z | ±hh[[:]mm]]] — every field range-checked so Postgres never sees garbage.
 const STAMP =
   /^(\d{4}-\d{2}-\d{2})(?:[ T](\d{2}):(\d{2}):(\d{2})(?:\.\d{1,6})?(?:Z|[+-](\d{2})(?::?(\d{2}))?)?)?$/;
@@ -27,7 +27,7 @@ export function decodeCursor(cursor: string): { sortKey: string; id: string } {
   const sortKey = raw.slice(0, i);
   const id = raw.slice(i + 1);
   const m = STAMP.exec(sortKey);
-  if (i < 0 || !UUID.test(id) || !m || !validStamp(m))
+  if (i < 0 || !UUID_RE.test(id) || !m || !validStamp(m))
     throw badRequest("Invalid cursor");
   return { sortKey, id };
 }

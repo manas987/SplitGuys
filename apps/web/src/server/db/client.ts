@@ -43,6 +43,16 @@ export function pool(): pg.Pool {
   return (g.__swPool = p);
 }
 
+/** Callbacks waiting for their transaction's COMMIT, keyed by the transaction's client. */
+const onCommit = new WeakMap<object, (() => void)[]>();
+
+/** Runs fn once db's transaction commits (dropped on rollback); outside withTx, runs now. */
+export function afterCommit(db: Db, fn: () => void): void {
+  const q = onCommit.get(db);
+  if (q) q.push(fn);
+  else fn();
+}
+
 /** Runs fn in a transaction. Deferred constraint triggers fire at COMMIT, so their errors reject here. */
 export async function withTx<T>(
   fn: (c: pg.PoolClient) => Promise<T>,
@@ -58,14 +68,19 @@ export async function withTx<T>(
       throw e;
     }
   });
+  const committed: (() => void)[] = [];
+  onCommit.set(c, committed);
   try {
     const result = await fn(c);
     await c.query("COMMIT");
+    onCommit.delete(c);
+    for (const f of committed) f();
     return result;
   } catch (e) {
     await c.query("ROLLBACK").catch(() => {});
     throw e;
   } finally {
+    onCommit.delete(c);
     c.release();
   }
 }

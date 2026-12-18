@@ -1,5 +1,5 @@
 // The workhorse row: [date block] [category tile] [title / meta] [you lent / you borrowed / settled (payments)].
-import { formatMoney } from "@repo/core";
+import { formatMoney, netLabel } from "@repo/core";
 import type { Expense } from "@repo/validator/responses";
 import { dateBlock } from "../lib/format";
 import { Loader2 } from "lucide-react";
@@ -36,7 +36,6 @@ export function ExpenseRow({ expense: e, meId, onOpen, groupName, saving, failed
       data-testid={`expense-row-${e.description}`}
       data-deleted={deleted ? "true" : undefined}
       data-saving={saving || failed ? "true" : undefined}
-      title={failed ? `Couldn't save: ${failed}. Click to try again.` : undefined}
       onClick={onOpen && (() => onOpen(e.id))}
       className={cn(
         "flex w-full items-center gap-2.5 px-4 py-[14px] sm:gap-3 text-left transition-colors duration-150 hover:bg-bg-subtle",
@@ -67,10 +66,10 @@ export function ExpenseRow({ expense: e, meId, onOpen, groupName, saving, failed
             <MoneyText minor={net} currency={e.currencyCode} abs className="font-semibold text-muted" />
           </>
         ) : !involved || net === 0n ? (
-          <span className="w-14 text-[12px] leading-4 text-muted sm:w-auto sm:text-[13px]">{involved ? "no balance" : "not involved"}</span>
+          <span className="w-14 text-[12px] leading-4 text-muted sm:w-auto sm:text-[13px]">{netLabel(net, e.isPayment, involved)}</span>
         ) : (
           <>
-            <span className={cn("micro text-[10px]! tracking-[0.04em]! sm:text-[11px]! sm:tracking-[0.06em]!", net > 0n ? "text-owed" : "text-owe")}>{net > 0n ? "you lent" : "you borrowed"}</span>
+            <span className={cn("micro text-[10px]! tracking-[0.04em]! sm:text-[11px]! sm:tracking-[0.06em]!", net > 0n ? "text-owed" : "text-owe")}>{netLabel(net, e.isPayment, involved)}</span>
             <MoneyText minor={net} currency={e.currencyCode} abs className={cn("font-semibold", net > 0n ? "text-owed" : "text-owe")} />
           </>
         )}
@@ -79,7 +78,7 @@ export function ExpenseRow({ expense: e, meId, onOpen, groupName, saving, failed
             <Loader2 aria-hidden className="size-3 animate-spin" /> Saving
           </span>
         )}
-        {failed && <span className="mt-0.5 text-[11px] text-owe">Couldn&apos;t save</span>}
+        {failed && <span className="mt-0.5 max-w-40 text-right text-[11px] leading-[14px] text-owe">Couldn&apos;t save: {failed} · tap to retry</span>}
       </span>
     </button>
   );
