@@ -1,10 +1,15 @@
-import { userMeta } from "@repo/core";
-import { useAddMember, useDeleteGroup, useFriends, useGroup, useMe, useRemoveMember, useRestoreGroup, useUpdateGroup } from "@repo/api-client/react";
+import { CURRENCIES, userMeta } from "@repo/core";
+import { useAddMember, useDeleteGroup, useFriends, useGroup, useMe, useRemoveGroupCover, useRemoveMember, useRestoreGroup, useUpdateGroup, useUploadGroupCover } from "@repo/api-client/react";
 import { router, useLocalSearchParams } from "expo-router";
+import ChevronRight from "lucide-react-native/icons/chevron-right";
 import X from "lucide-react-native/icons/x";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
+import { CurrencySheet } from "@/features/expenses/PickerSheets";
+import { pickReceipt } from "@/features/expenses/receipt";
+import { AuthImage } from "@/features/shared/AuthImage";
 import { errorMessage } from "@/features/format";
+import { GROUP_TYPES } from "./NewGroupScreen";
 import { useShareInvite } from "./shareInvite";
 import { haptic, Avatar, Button, Card, Chip, ErrorState, Header, Input, ListRow, Loading, Screen, Text, toast, useColors, useConfirm } from "@/ui";
 
@@ -20,15 +25,18 @@ export function GroupSettingsScreen() {
   const restore = useRestoreGroup();
   const rename = useUpdateGroup();
   const invite = useShareInvite();
+  const upCover = useUploadGroupCover();
+  const rmCover = useRemoveGroupCover();
   const [confirm, ask] = useConfirm();
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [title, setTitle] = useState<string | null>(null);
+  const [currencyOpen, setCurrencyOpen] = useState(false);
   if (!g.data) return <Screen><Header title="Group settings" />{g.error ? <ErrorState message={errorMessage(g.error) ?? "Couldn't load this group."} onRetry={() => g.refetch()} /> : <Loading />}</Screen>;
   const group = g.data;
   const memberIds = new Set(group.members.map((m) => m.id));
   const candidates = (friends.data ?? []).filter((f) => !memberIds.has(f.user.id) && f.user.status !== "deleted");
-  const err = add.error ?? remove.error ?? del.error ?? restore.error ?? rename.error;
+  const err = add.error ?? remove.error ?? del.error ?? restore.error ?? rename.error ?? upCover.error ?? rmCover.error;
   const added = (who: string) => toast(`${who} added to ${group.name}`);
   const addEmail = () =>
     add.mutate({ groupId: id, input: { email: email.trim(), ...(name.trim() ? { name: name.trim() } : {}) } }, {
@@ -39,12 +47,41 @@ export function GroupSettingsScreen() {
     if (t && t !== group.name && !rename.isPending) rename.mutate({ groupId: id, input: { name: t } }, { onSuccess: () => { setTitle(null); haptic.success(); toast("Group renamed"); } });
   };
 
+  const cur = CURRENCIES.find((x) => x.code === group.defaultCurrency);
+  const chooseCover = async () => {
+    const file = await pickReceipt("Cover photo");
+    if (file) upCover.mutate({ groupId: id, file }, { onSuccess: () => { haptic.success(); toast("Cover photo updated"); } });
+  };
+  const patch = (input: { type?: typeof group.type; defaultCurrency?: string }, done: string) =>
+    rename.mutate({ groupId: id, input }, { onSuccess: () => { haptic.success(); toast(done); } });
+
   return (
     <Screen testID="group-settings-screen">
       <Header title="Group settings" />
       <Input testID="group-settings-name" label="Group name" value={title ?? group.name} onChangeText={setTitle} onSubmitEditing={saveTitle} returnKeyType="done"
         trailing={title !== null && title.trim() && title.trim() !== group.name
           ? <Button testID="group-settings-name-save" label="Save" size="sm" onPress={saveTitle} loading={rename.isPending} /> : null} />
+      <Text variant="micro" color="textMuted">Type</Text>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+        {GROUP_TYPES.map((t) => <Chip key={t} testID={`group-settings-type-${t}`} label={t[0]!.toUpperCase() + t.slice(1)} selected={group.type === t}
+          onPress={() => t !== group.type && patch({ type: t }, "Group type updated")} />)}
+      </View>
+      <Card>
+        <ListRow testID="group-settings-currency" title="Default currency" meta={cur ? `${cur.symbol.trim()} ${cur.code}` : group.defaultCurrency}
+          trailing={<ChevronRight color={c.textMuted} size={18} />} onPress={() => setCurrencyOpen(true)} />
+      </Card>
+      {!group.deletedAt ? (
+        <>
+          <Text variant="micro" color="textMuted">Cover photo</Text>
+          {group.coverUrl ? <AuthImage testID="group-cover-preview" url={group.coverUrl} style={{ width: "100%", height: 120, borderRadius: 12 }} /> : null}
+          <View style={{ flexDirection: "row", gap: 8 }}>
+            <View style={{ flex: 1 }}><Button testID="group-cover-pick" label={group.coverUrl ? "Replace photo" : "Add a photo"} variant="secondary" onPress={chooseCover} loading={upCover.isPending} /></View>
+            {group.coverUrl ? <View style={{ flex: 1 }}><Button testID="group-cover-remove" label="Remove" variant="ghost" loading={rmCover.isPending}
+              onPress={() => ask({ title: "Remove cover photo?", message: "Everyone in the group sees the default cover again.", confirmLabel: "Remove",
+                onConfirm: () => rmCover.mutate(id, { onSuccess: () => toast("Cover photo removed") }) })} /></View> : null}
+          </View>
+        </>
+      ) : null}
       <Text variant="micro" color="textMuted">Members</Text>
       <Card>
         {group.members.map((m) => (
@@ -100,6 +137,8 @@ export function GroupSettingsScreen() {
               onConfirm: () => del.mutate(id, { onSuccess: () => { toast("Group deleted", { label: "Undo", onPress: () => restore.mutate(id) }); router.dismissTo("/groups"); } }) })} />
         )}
       </Card>
+      <CurrencySheet visible={currencyOpen} onClose={() => setCurrencyOpen(false)} value={group.defaultCurrency}
+        onChange={(code) => code !== group.defaultCurrency && patch({ defaultCurrency: code }, `Default currency is now ${code}`)} />
       {confirm}
     </Screen>
   );

@@ -5,7 +5,8 @@ import Plus from "lucide-react-native/icons/plus";
 import { useState } from "react";
 import { View } from "react-native";
 import { balanceWords, errorMessage } from "@/features/format";
-import { Avatar, AvatarStack, type CardItem, CardList, Chip, Empty, ErrorState, IconButton, ListRow, Loading, Screen, Text, useColors } from "@/ui";
+import { AuthImage } from "@/features/shared/AuthImage";
+import { Avatar, AvatarStack, type CardItem, CardList, Chip, Empty, ErrorState, IconButton, ListRow, Loading, Screen, Text, radius, useColors } from "@/ui";
 
 type Filter = "all" | "outstanding" | "settled";
 
@@ -23,7 +24,7 @@ export function GroupsScreen() {
       <ListRow testID={`group-row-${g.name}`} title={g.name}
         meta={`${g.members.length} members${nz.length ? "" : " · settled up"}`}
         below={<View style={{ marginTop: 4 }}><AvatarStack users={g.members} /></View>}
-        leading={<Avatar id={g.id} name={g.name} size={48} square />}
+        leading={g.coverUrl ? <AuthImage testID={`group-cover-thumb-${g.name}`} url={g.coverUrl} style={{ width: 48, height: 48, borderRadius: radius.md }} /> : <Avatar id={g.id} name={g.name} size={48} square />}
         onPress={() => router.push(`/groups/${g.id}`)}
         trailing={<View style={{ alignItems: "flex-end" }}>{nz.map((m) => (
           <Text key={m.currencyCode} variant="caption" color={BigInt(m.amountMinor) > 0n ? "owed" : "owe"}>{balanceWords(m)}</Text>

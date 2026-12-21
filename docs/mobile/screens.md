@@ -17,7 +17,7 @@
 | `(tabs)/groups.tsx` | `groups/GroupsScreen` | group list; New group, Import; `useGroups` |
 | `(tabs)/add.tsx` | `Redirect` | only rendered on a deep link; redirects to `/expenses/new` |
 | `(tabs)/activity.tsx` | `activity/ActivityScreen` | feed with Restore on deleted expenses; `useActivity`, `useRestoreExpense` |
-| `(tabs)/account.tsx` | `account/AccountScreen` | name, default currency, appearance, Spending/Import links, sign out, delete account; `useUpdateMe`, `useLogout` |
+| `(tabs)/account.tsx` | `account/AccountScreen` | name, default currency, appearance, All expenses/Spending/Import links, sign out, delete account; `useUpdateMe`, `useLogout` |
 | `account/delete.tsx` | `account/DeleteAccountScreen` | mails a code, then `useDeleteAccount`; on success `signOut` with a notice |
 | `expenses/new.tsx` (modal) | `expenses/ExpenseFormScreen` | add; `?groupId` / `?friendId` preselect who |
 | `expenses/[id]/index.tsx` | `expenses/ExpenseDetailScreen` | details, shares, receipt (upload/remove), comments, edit/delete/restore |
@@ -31,6 +31,7 @@
 | `settle.tsx` (modal) | `settle/SettleScreen` | pick a debt (`?groupId|friendId`, optional `from/to/currency`), amount, date → `useCreatePayment().fire` |
 | `join/[code].tsx` | `join/JoinScreen` | invite preview → join → `/groups/<id>` |
 | `import.tsx` | `import/ImportGuideScreen` | explains the Splitwise export; opens `${EXPO_PUBLIC_API_URL}/import` in the browser |
+| `expenses/index.tsx` | `expenses/AllExpensesScreen` | every expense by month with a debounced server search; `useExpenses`, `useWithPending` |
 | `spending.tsx` | `spending/SpendingScreen` | spending by period/group/category in my default currency; `useSpending`, `useFx` |
 | `+native-intent.tsx` | n/a | `redirectSystemPath` remembers join codes from incoming links |
 

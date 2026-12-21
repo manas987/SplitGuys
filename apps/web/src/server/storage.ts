@@ -39,6 +39,8 @@ export async function saveFile(bytes: Uint8Array, ext: Ext): Promise<string> {
   return key;
 }
 
+export const mimeOf = (key: string) => MIME[checked(key).split(".").pop() as Ext];
+
 /** Disk: the bytes. Blob: a stream straight from the store. */
 export async function readFile(key: string): Promise<Uint8Array<ArrayBuffer> | ReadableStream<Uint8Array>> {
   if (!useBlob()) return new Uint8Array(await read(diskPath(key)));

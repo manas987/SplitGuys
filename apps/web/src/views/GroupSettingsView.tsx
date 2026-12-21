@@ -13,6 +13,7 @@ import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
 import { Avatar } from "../components/Avatar";
 import { AddMemberForm } from "../components/AddMemberForm";
+import { GroupCoverPanel } from "../components/GroupCoverPanel";
 import { InviteLinkCard } from "../components/InviteLink";
 import { useConfirm } from "../components/ConfirmDialog";
 import { NotFound } from "../components/NotFound";
@@ -89,6 +90,7 @@ export function GroupSettingsView() {
         title="Group settings"
       />
       <section><SectionLabel>Details</SectionLabel><Details key={g.id + g.name + g.type + g.defaultCurrency} g={g} /></section>
+      {!g.deletedAt && <section><SectionLabel>Cover photo</SectionLabel><Card className="p-5"><GroupCoverPanel g={g} /></Card></section>}
 
       <section>
         <SectionLabel>Debts</SectionLabel>

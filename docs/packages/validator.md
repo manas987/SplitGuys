@@ -54,7 +54,7 @@ Routes pass a schema to `route({ body, query })` (`apps/web/src/server/http/rout
 - `ImportSplitwiseInput {csv, groupName, people 2..50}`.
 
 ### responses.ts (types only)
-`UserStatus`, `User`, `PublicUser` (id, name, email, status), `AuthResponse`, `Money` (signed, + = owed to me), `Debt`, `Friend`, `FriendDetail` (+ per-group balances), `Group`, `GroupDetail` (+ memberBalances, originalDebts, simplifiedDebts), `SplitInputJson`, `Receipt {id, url}`, `Expense` (shares, users, receipt, commentsCount, myNetMinor, audit fields), `Comment`, `ActivityType` (14), `Activity` (with `myEffect`), `Balances {totals, friends, groups}`, `Page<T> {items, nextCursor}`, `Health`, `ErrorCode` (20 codes), `ErrorBody`, `ImportPersonSuggestion`, `ImportPreview`, `ImportResult`, `SpendingRow`, `GroupInvite`, `InvitePreview`.
+`UserStatus`, `User`, `PublicUser` (id, name, email, status), `AuthResponse`, `Money` (signed, + = owed to me), `Debt`, `Friend`, `FriendDetail` (+ per-group balances), `Group`, `GroupDetail` (+ memberBalances, originalDebts, simplifiedDebts, `totals: GroupTotal[]`), `GroupTotal {currencyCode, spentMinor, myShareMinor}`, `SplitInputJson`, `Receipt {id, url}`, `Expense` (shares, users, receipt, commentsCount, myNetMinor, audit fields), `Comment`, `ActivityType` (14), `Activity` (with `myEffect`), `Balances {totals, friends, groups}`, `Page<T> {items, nextCursor}`, `Health`, `ErrorCode` (20 codes), `ErrorBody`, `ImportPersonSuggestion`, `ImportPreview`, `ImportResult`, `SpendingRow`, `GroupInvite`, `InvitePreview`.
 
 ## Rules and invariants
 - Every `*Minor` field on the wire is a decimal-integer string; schemas transform to bigint server-side.

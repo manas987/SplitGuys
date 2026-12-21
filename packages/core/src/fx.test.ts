@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { combineTotals, convertMinor, sumIn } from "./fx";
+import { combineTotals, convertMinor, groupTotalsLine, sumIn } from "./fx";
+import { formatMoney } from "./money";
 
 const rates = { USD: 1, INR: 85, JPY: 150, EUR: 0.9 };
 
@@ -29,4 +30,15 @@ test("combineTotals: several currencies → one row in `to`; null when a rate is
     .toEqual({ currencyCode: "INR", owedToMeMinor: "5983100", iOweMinor: "722500", netMinor: "5260600" });
   expect(combineTotals([t("INR", "100", "0")], "INR", rates)).toBeNull();
   expect(combineTotals([t("USD", "1", "0"), t("ABC", "1", "0")], "INR", rates)).toBeNull();
+});
+
+test("groupTotalsLine: exact for one currency, ≈ in the group currency for several, per-currency list without rates", () => {
+  const usd = { currencyCode: "USD", spentMinor: "1500", myShareMinor: "300" };
+  const eur = { currencyCode: "EUR", spentMinor: "1000", myShareMinor: "0" };
+  const $ = (m: string, c = "USD") => formatMoney(m, c);
+  expect(groupTotalsLine([], "USD")).toBeNull();
+  expect(groupTotalsLine([usd], "INR")).toEqual({ spent: $("1500"), mine: $("300") });
+  expect(groupTotalsLine([usd, eur], "USD", { USD: 1, EUR: 0.5 })).toEqual({ spent: `≈ ${$("3500")}`, mine: `≈ ${$("300")}` });
+  expect(groupTotalsLine([usd, eur], "USD", { USD: 1 })).toEqual({ spent: `${$("1500")} + ${$("1000", "EUR")}`, mine: `${$("300")} + ${$("0", "EUR")}` });
+  expect(groupTotalsLine([usd, eur], "USD")).toEqual({ spent: `${$("1500")} + ${$("1000", "EUR")}`, mine: `${$("300")} + ${$("0", "EUR")}` });
 });

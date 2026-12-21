@@ -14,6 +14,7 @@
 | `.../0007_simplify_off_by_default.sql` | `groups.simplify_debts` default → false |
 | `.../0008_group_invites.sql` | `groups.invite_code` |
 | `.../0009_deleted_users_check.sql` | `users_deleted_email` CHECK (NOT VALID) |
+| `.../0010_group_cover.sql` | `groups.cover_key` (nullable) |
 | `apps/web/src/server/db/migrate.ts` | applies files in name order, one advisory-locked tx each; tracks `schema_migrations(name, applied_at)` |
 | `apps/web/src/server/db/client.ts` | `pool()`, `withTx()`, `retryDead()` |
 | `apps/web/src/server/db/seed.ts` | demo data via the services; refuses when `NODE_ENV=production`; TRUNCATEs every table first |
@@ -62,6 +63,7 @@ One row per unordered pair: `user_low`, `user_high` (both → users ON DELETE CA
 | default_currency | `^[A-Z]{3}$` |
 | created_by | → users |
 | invite_code | uuid UNIQUE, NULL = no join link yet (0008) |
+| cover_key | `<uuid>.<ext>` in the receipts store, NULL = no cover photo (0010). Exposed only as `coverUrl` (`/api/groups/:id/cover?v=<md5 prefix>`) |
 | created_at / updated_at | |
 | deleted_at / deleted_by | soft delete; `CHECK (deleted_at IS NULL) = (deleted_by IS NULL)` |
 

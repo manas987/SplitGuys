@@ -46,6 +46,7 @@ Offline queue and live sync: see [../architecture/offline-and-sync.md](../archit
 - `imports.previewSplitwise(csv)`, `imports.splitwise(body)`
 - `comments.list`, `create`, `remove`
 - `receipts.upload(expenseId, Blob | {uri,name,type})`, `remove`, `url(receiptUrl)` (absolute URL; mobile adds the Bearer header itself)
+- `groups.uploadCover(groupId, Blob | {uri,name,type})` → `GroupDetail`, `groups.removeCover(groupId)`; `expenses.list({q})` searches (`ExpenseFilter` includes `q`, so each search is its own cache entry)
 - `balances.get`, `activity.list(query)`, `realtime.token`, `fx()`, `health()`
 - Input types: `AuthStartInput`, `VerifyCodeInput`, `UpdateMeInput`, `DeleteAccountInput`, `AddFriendInput`, `CreateGroupInput`, `UpdateGroupInput`, `AddMemberInput`, `ExpenseInputBody`, `ExpenseListParams`, `PageParams`, `PaymentInputBody`, `CreateCommentInput`, `ImportSplitwiseBody`, `ReceiptFile`, `Api`.
 
@@ -59,7 +60,7 @@ Offline queue and live sync: see [../architecture/offline-and-sync.md](../archit
 
 ### Mutations (`react/mutations.ts`)
 - `mutations` map of `{fn, after}`; `mutationOptions(name, api, qc)`; type `Mutations`.
-- Hooks: `useAuthStart`, `useVerifyCode` (clears cached reads; keeps queued writes only for the same user; seeds `me`), `useLogout`, `useUpdateMe`, `useDeleteAccount`, `useAddFriend`, `useRemoveFriend`, `useCreateGroup`, `useUpdateGroup`, `useDeleteGroup`, `useRestoreGroup`, `useAddMember`, `useRemoveMember`, `useGroupInvite`, `useJoinGroup`, `useRestoreExpense`, `usePreviewSplitwise`, `useImportSplitwise`, `useDeleteComment`, `useUploadReceipt`, `useDeleteReceipt`.
+- Hooks: `useAuthStart`, `useVerifyCode` (clears cached reads; keeps queued writes only for the same user; seeds `me`), `useLogout`, `useUpdateMe`, `useDeleteAccount`, `useAddFriend`, `useRemoveFriend`, `useCreateGroup`, `useUpdateGroup`, `useUploadGroupCover`, `useRemoveGroupCover` (both invalidate groups + activity), `useDeleteGroup`, `useRestoreGroup`, `useAddMember`, `useRemoveMember`, `useGroupInvite`, `useJoinGroup`, `useRestoreExpense`, `usePreviewSplitwise`, `useImportSplitwise`, `useDeleteComment`, `useUploadReceipt`, `useDeleteReceipt`.
 - Money-moving writes invalidate expenses, balances, groups, friends, activity.
 
 ### Offline (`react/offline.ts`)

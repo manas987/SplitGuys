@@ -70,12 +70,12 @@ export function DashboardView() {
   const me = useMe().data;
   const q = useBalances();
   const fx = useFx();
-  const types = new Map((useGroups().data ?? []).map((g) => [g.id, g.type]));
+  const groups = new Map((useGroups().data ?? []).map((g) => [g.id, g]));
   const { set } = useQueryParams();
   const [tab, setTab] = useState<"friends" | "groups">("friends");
   const rows: Row[] = !q.data ? [] : tab === "friends"
     ? q.data.friends.map((f) => ({ id: f.user.id, href: `/friends/${f.user.id}`, name: f.user.name, balances: f.balances, lead: <Avatar user={f.user} /> }))
-    : q.data.groups.map((g) => ({ id: g.groupId, href: `/groups/${g.groupId}`, name: g.name, balances: g.balances, lead: <GroupTile type={types.get(g.groupId)} /> }));
+    : q.data.groups.map((g) => ({ id: g.groupId, href: `/groups/${g.groupId}`, name: g.name, balances: g.balances, lead: <GroupTile type={groups.get(g.groupId)?.type} cover={groups.get(g.groupId)?.coverUrl} /> }));
   const brandNew = q.data ? q.data.friends.length === 0 && q.data.groups.length === 0 : false;
   const nothingToSettle = q.data?.totals.every((t) => t.netMinor === "0" && t.iOweMinor === "0" && t.owedToMeMinor === "0") ?? false;
 

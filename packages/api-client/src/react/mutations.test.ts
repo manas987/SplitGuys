@@ -25,6 +25,8 @@ const cases: [Name, unknown, string, string, QueryKey[]][] = [
   ["restoreGroup", "g1", "POST", "/api/groups/g1/restore", MONEY],
   ["addMember", { groupId: "g1", input: { userId: "u1" } }, "POST", "/api/groups/g1/members", MONEY],
   ["removeMember", { groupId: "g1", userId: "u1" }, "DELETE", "/api/groups/g1/members/u1", MONEY],
+  ["uploadGroupCover", { groupId: "g1", file }, "POST", "/api/groups/g1/cover", [["groups"], ["activity"]]],
+  ["removeGroupCover", "g1", "DELETE", "/api/groups/g1/cover", [["groups"], ["activity"]]],
   ["groupInvite", { groupId: "g1" }, "POST", "/api/groups/g1/invite", []],
   ["groupInvite", { groupId: "g1", reset: true }, "PATCH", "/api/groups/g1/invite", []],
   ["joinGroup", "c1", "POST", "/api/invites/c1", [["groups"], ["balances"], ["friends"], ["activity"], ["invites"]]],

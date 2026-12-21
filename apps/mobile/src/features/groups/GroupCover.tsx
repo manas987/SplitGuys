@@ -9,6 +9,7 @@ import Share2 from "lucide-react-native/icons/share-2";
 import { useShareInvite } from "./shareInvite";
 import Shapes from "lucide-react-native/icons/shapes";
 import { View } from "react-native";
+import { AuthImage } from "@/features/shared/AuthImage";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Halftone, IconButton, useColors, usePastels } from "@/ui";
 
@@ -16,12 +17,14 @@ const TYPE = { home: [House, 0], trip: [Plane, 2], couple: [Heart, 3], other: [S
 
 export const useCoverColor = (type: Group["type"] | undefined) => usePastels()[TYPE[type ?? "other"][1]]!;
 
-// Cover band: color + icon by group type, halftone hills along the bottom.
-export function GroupCover({ type }: { type: Group["type"] }) {
+// Cover band: the group's photo when set, else color + icon by group type with halftone hills along the bottom.
+export function GroupCover({ type, coverUrl }: { type: Group["type"]; coverUrl?: string | null }) {
   const c = useColors();
+  const color = useCoverColor(type);
   const Icon = TYPE[type][0];
+  if (coverUrl) return <View style={{ height: 150, backgroundColor: color }}><AuthImage testID="group-cover" url={coverUrl} style={{ width: "100%", height: 150 }} /></View>;
   return (
-    <View style={{ height: 150, backgroundColor: useCoverColor(type), justifyContent: "flex-end" }}>
+    <View style={{ height: 150, backgroundColor: color, justifyContent: "flex-end" }}>
       <View style={{ position: "absolute", top: 8, alignSelf: "center", opacity: 0.55 }}><Icon color={c.text} size={28} /></View>
       <Halftone height={96} opacity={0.18} />
     </View>

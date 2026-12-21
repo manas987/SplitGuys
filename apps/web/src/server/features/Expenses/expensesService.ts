@@ -110,6 +110,11 @@ export async function listExpenses(db: Db, me: string, q: ListQuery): Promise<Pa
   }
   // A deleted group's expenses only show inside that group (where it can be restored).
   if (!q.groupId) where += " AND NOT EXISTS (SELECT 1 FROM groups dg WHERE dg.id = e.group_id AND dg.deleted_at IS NOT NULL)";
+  if (q.q) {
+    // ponytail: ILIKE scan, no index; add a pg_trgm GIN index if search gets slow.
+    vals.push(`%${q.q.replace(/[\\%_]/g, "\\$&")}%`);
+    where += ` AND (e.description ILIKE $${vals.length} OR e.details ILIKE $${vals.length})`;
+  }
   if (q.cursor) {
     const c = decodeCursor(q.cursor);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(c.sortKey)) throw badRequest("Invalid cursor");

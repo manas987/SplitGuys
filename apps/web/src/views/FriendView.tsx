@@ -46,7 +46,7 @@ function NotAFriend({ id }: { id: string }) {
 export function FriendView() {
   const { id } = useParams<{ id: string }>();
   const q = useFriend(id);
-  const types = new Map((useGroups().data ?? []).map((g) => [g.id, g.type]));
+  const groups = new Map((useGroups().data ?? []).map((g) => [g.id, g]));
   const remove = useRemoveFriend();
   const router = useRouter();
   const { set } = useQueryParams();
@@ -97,7 +97,7 @@ export function FriendView() {
             {f.groups.map((g) => {
               const inner = (
                 <>
-                  <GroupTile type={g.groupId ? types.get(g.groupId) : undefined} size={32} />
+                  <GroupTile type={g.groupId ? groups.get(g.groupId)?.type : undefined} cover={g.groupId ? groups.get(g.groupId)?.coverUrl : undefined} size={32} />
                   <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
                     <span className="min-w-0 flex-1 basis-full truncate font-semibold sm:basis-auto">{g.groupName ?? "Non-group expenses"}</span>
                     <BalanceBadge balances={g.balances} className="justify-start sm:justify-end" />

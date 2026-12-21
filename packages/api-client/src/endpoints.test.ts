@@ -47,6 +47,7 @@ const cases: [string, (api: Api) => Promise<unknown>, string, string, unknown?][
   ["groups.removeMember", (a) => a.groups.removeMember(G, U), "DELETE", `/groups/${G}/members/${U}`],
   ["expenses.list (all)", (a) => a.expenses.list(), "GET", "/expenses"],
   ["expenses.list (group, paged)", (a) => a.expenses.list({ groupId: G, cursor: "abc", limit: 10 }), "GET", `/expenses?groupId=${G}&cursor=abc&limit=10`],
+  ["expenses.list (search)", (a) => a.expenses.list({ q: "50% pizza" }), "GET", "/expenses?q=50%25%20pizza"],
   ["expenses.create", (a) => a.expenses.create(expense), "POST", "/expenses", expense],
   ["expenses.get", (a) => a.expenses.get(E), "GET", `/expenses/${E}`],
   ["expenses.update", (a) => a.expenses.update(E, expense), "PATCH", `/expenses/${E}`, expense],
@@ -57,6 +58,7 @@ const cases: [string, (api: Api) => Promise<unknown>, string, string, unknown?][
   ["comments.create", (a) => a.comments.create(E, { content: "hi" }), "POST", `/expenses/${E}/comments`, { content: "hi" }],
   ["comments.remove", (a) => a.comments.remove(C), "DELETE", `/comments/${C}`],
   ["receipts.remove", (a) => a.receipts.remove(E), "DELETE", `/expenses/${E}/receipt`],
+  ["groups.removeCover", (a) => a.groups.removeCover(G), "DELETE", `/groups/${G}/cover`],
   ["balances.get", (a) => a.balances.get(), "GET", "/balances"],
   ["activity.list", (a) => a.activity.list({ cursor: "c1" }), "GET", "/activity?cursor=c1"],
   ["health", (a) => a.health(), "GET", "/health"],
@@ -101,6 +103,14 @@ describe("createApi endpoints (spec §5)", () => {
     expect(c.init.body).toBeInstanceOf(FormData);
     expect((c.init.body as FormData).get("file")).toBeInstanceOf(Blob);
     expect(headersOf(c).get("content-type")).toBeNull();
+  });
+
+  test("groups.uploadCover sends multipart field `file` to the group's cover", async () => {
+    const { api, calls } = setup();
+    await api.groups.uploadCover(G, new Blob(["png"], { type: "image/png" }));
+    expect(calls[0]!.init.method).toBe("POST");
+    expect(calls[0]!.url).toBe(`http://h/api/groups/${G}/cover`);
+    expect((calls[0]!.init.body as FormData).get("file")).toBeInstanceOf(Blob);
   });
 
   test("receipts.upload accepts a React Native file descriptor {uri,name,type}", async () => {

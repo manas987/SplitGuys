@@ -55,10 +55,11 @@ export const ExpenseInput = z.object({
   split: Split,
 });
 
-// Neither groupId nor friendId = all my expenses.
+// Neither groupId nor friendId = all my expenses. q: text search over description + details (blank = none).
 export const ExpenseListQuery = PageQuery.extend({
   groupId: Uuid.optional(),
   friendId: Uuid.optional(),
+  q: z.preprocess((v) => (typeof v === "string" ? v.trim() || undefined : v), z.string().max(100).optional()),
 });
 
 export const PaymentInput = z

@@ -1,6 +1,7 @@
 "use client";
 // Group detail: header, Expenses | Balances, right rail with members (≥lg).
-import { useGroup, useMe, useRestoreGroup } from "@repo/api-client/react";
+import { groupTotalsLine } from "@repo/core";
+import { useFx, useGroup, useMe, useRestoreGroup } from "@repo/api-client/react";
 import { isApiError } from "@repo/api-client";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -28,12 +29,14 @@ export function GroupView() {
   const { set } = useQueryParams();
   const [tab, setTab] = useState<"expenses" | "balances">("expenses");
   const restore = useRestoreGroup();
+  const rates = useFx().data?.rates;
 
   if (isApiError(q.error, "NOT_FOUND")) return <NotFound />;
   if (q.error) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
   if (q.isPending || !me) return <div className="space-y-6"><Skeleton className="h-16 w-2/3" /><ListSkeleton rows={6} /></div>;
   const g = q.data;
   const add = () => set({ add: "1", groupId: g.id });
+  const totals = groupTotalsLine(g.totals ?? [], g.defaultCurrency, rates); // ?? []: caches saved before totals existed
 
   return (
     <div className="grid gap-10 xl:grid-cols-[1fr_320px]">
@@ -41,6 +44,8 @@ export function GroupView() {
         <Link href="/groups" aria-label="Back to groups" data-testid="group-back" className={buttonStyles({ size: "icon", variant: "secondary", className: "-mt-1 mb-4 lg:hidden" })}>
           <ArrowLeft className="size-[18px]" />
         </Link>
+        {/* eslint-disable-next-line @next/next/no-img-element -- auth-checked API image, not optimisable */}
+        {g.coverUrl && <img data-testid="group-cover" src={g.coverUrl} alt="" className="mb-5 h-36 w-full rounded-lg border border-border object-cover md:h-48" />}
         <PageHeader
           title={<span data-testid="group-title">{g.name}</span>}
           eyebrow={<span className="flex items-center gap-2"><GroupTile type={g.type} size={32} /><span className="capitalize">{g.type}</span>{g.deletedAt && <span className="micro rounded-full bg-warning-bg px-2 py-0.5 text-text">Deleted</span>}</span>}
@@ -57,6 +62,11 @@ export function GroupView() {
             <AvatarStack users={g.members} size={32} />
             <BalanceBadge balances={g.myBalances} />
           </div>
+          {totals && (
+            <p data-testid="group-totals" className="mt-2 text-[13px] text-muted">
+              Total spent <span className="font-semibold text-text">{totals.spent}</span> · Your share <span className="font-semibold text-text">{totals.mine}</span>
+            </p>
+          )}
         </PageHeader>
         {g.deletedAt && (
           <div role="status" data-testid="group-deleted-banner" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-warning-bg px-4 py-3 text-[14px]">

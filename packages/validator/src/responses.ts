@@ -47,11 +47,16 @@ export type Group = {
   members: PublicUser[];
   myBalances: Money[];
   deletedAt: string | null;
+  /** Same-origin, auth-only image URL; `?v=` changes with every new photo. Null = no cover. */
+  coverUrl: string | null;
 };
+/** Per currency: live expenses only (payments excluded); myShareMinor = what I owe of them. */
+export type GroupTotal = { currencyCode: string; spentMinor: string; myShareMinor: string };
 export type GroupDetail = Group & {
   memberBalances: { userId: string; balances: Money[] }[];
   originalDebts: Debt[];
   simplifiedDebts: Debt[];
+  totals: GroupTotal[];
 };
 
 /** Stored exactly as submitted, i.e. the request (wire) form with money as strings. */

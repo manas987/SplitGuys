@@ -1,12 +1,15 @@
+import { CURRENCIES } from "@repo/core";
 import { useCreateGroup, useFriends, useMe } from "@repo/api-client/react";
 import { router } from "expo-router";
 import Check from "lucide-react-native/icons/check";
+import ChevronRight from "lucide-react-native/icons/chevron-right";
 import { useState } from "react";
 import { View } from "react-native";
+import { CurrencySheet } from "@/features/expenses/PickerSheets";
 import { errorMessage } from "@/features/format";
-import { Avatar, Button, Chip, Header, Input, Screen, Text, toast, useColors } from "@/ui";
+import { Avatar, Button, Card, Chip, Header, Input, ListRow, Screen, Text, toast, useColors } from "@/ui";
 
-const TYPES = ["home", "trip", "couple", "other"] as const;
+export const GROUP_TYPES = ["home", "trip", "couple", "other"] as const;
 
 export function NewGroupScreen() {
   const c = useColors();
@@ -14,11 +17,16 @@ export function NewGroupScreen() {
   const friends = useFriends();
   const create = useCreateGroup();
   const [name, setName] = useState("");
-  const [type, setType] = useState<(typeof TYPES)[number]>("trip");
+  const [type, setType] = useState<(typeof GROUP_TYPES)[number]>("trip");
+  // null = not picked yet: show (and the server applies) my default currency.
+  const [currency, setCurrency] = useState<string | null>(null);
+  const [currencyOpen, setCurrencyOpen] = useState(false);
+  const code = currency ?? me?.defaultCurrency;
+  const cur = CURRENCIES.find((x) => x.code === code);
   const [memberIds, setMemberIds] = useState<string[]>([]);
   const toggle = (id: string) => setMemberIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
   const save = () =>
-    create.mutate({ name: name.trim(), type, memberIds }, { onSuccess: (g) => { toast(`${g.name} created`); router.replace(`/groups/${g.id}`); } });
+    create.mutate({ name: name.trim(), type, memberIds, ...(currency ? { defaultCurrency: currency } : {}) }, { onSuccess: (g) => { toast(`${g.name} created`); router.replace(`/groups/${g.id}`); } });
 
   return (
     <Screen testID="group-new-screen"
@@ -27,8 +35,12 @@ export function NewGroupScreen() {
       <Input testID="group-name" label="Group name" value={name} onChangeText={setName} placeholder="e.g. Goa trip" autoFocus />
       <Text variant="caption" color="textMuted">Type</Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-        {TYPES.map((t) => <Chip key={t} testID={`group-type-${t}`} label={t[0]!.toUpperCase() + t.slice(1)} selected={type === t} onPress={() => setType(t)} />)}
+        {GROUP_TYPES.map((t) => <Chip key={t} testID={`group-type-${t}`} label={t[0]!.toUpperCase() + t.slice(1)} selected={type === t} onPress={() => setType(t)} />)}
       </View>
+      <Card>
+        <ListRow testID="group-currency" title="Default currency" meta={cur ? `${cur.symbol.trim()} ${cur.code}` : code}
+          trailing={<ChevronRight color={c.textMuted} size={18} />} onPress={() => setCurrencyOpen(true)} />
+      </Card>
       <Text variant="caption" color="textMuted">Members (you can add more by email later)</Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         {me ? <Chip testID="group-member-you" label="You" selected icon={<Avatar id={me.id} name={me.name} size={20} />} /> : null}
@@ -42,6 +54,7 @@ export function NewGroupScreen() {
         {friends.data && !friends.data.length ? <Text color="textMuted">No friends yet.</Text> : null}
       </View>
       {create.error ? <Text testID="group-new-error" color="danger">{errorMessage(create.error)}</Text> : null}
+      <CurrencySheet visible={currencyOpen} onClose={() => setCurrencyOpen(false)} value={code ?? ""} onChange={setCurrency} />
     </Screen>
   );
 }

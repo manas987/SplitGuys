@@ -9,7 +9,7 @@ export const RECEIPT_MAX = MAX_RECEIPT_BYTES;
 
 export function receiptProblem(file: File): string | null {
   if (!RECEIPT_TYPES.includes(file.type)) return "Use a JPEG, PNG or WebP image.";
-  if (file.size > RECEIPT_MAX) return "Receipts must be 5 MB or smaller.";
+  if (file.size > RECEIPT_MAX) return "Images must be 5 MB or smaller.";
   return null;
 }
 

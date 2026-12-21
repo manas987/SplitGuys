@@ -1,4 +1,4 @@
-import { activityText, groupByDay, relativeTime, restorableIds } from "@repo/core";
+import { ACTIVITY_FILTERS, type ActivityFilter, activityMatches, activityText, groupByDay, relativeTime, restorableIds } from "@repo/core";
 import type { Activity } from "@repo/api-client";
 import { useActivity, useGroups, useMe, useRestoreExpense } from "@repo/api-client/react";
 import { router } from "expo-router";
@@ -6,9 +6,10 @@ import HandCoins from "lucide-react-native/icons/hand-coins";
 import MessageCircle from "lucide-react-native/icons/message-circle";
 import Receipt from "lucide-react-native/icons/receipt";
 import Users from "lucide-react-native/icons/users";
+import { useEffect, useState } from "react";
 import { ActivityIndicator, RefreshControl, SectionList, View } from "react-native";
 import { effectText, errorMessage } from "@/features/format";
-import { Avatar, Button, Empty, ErrorState, ListRow, Loading, Screen, Text, toast, useColors } from "@/ui";
+import { Avatar, Button, Chip, Empty, ErrorState, ListRow, Loading, Screen, Text, toast, useColors } from "@/ui";
 
 function TypeBadge({ t }: { t: Activity["type"] }) {
   const c = useColors();
@@ -26,13 +27,23 @@ export function ActivityScreen() {
   const q = useActivity();
   const groups = useGroups().data ?? [];
   const restore = useRestoreExpense();
-  const items = q.data?.pages.flatMap((p) => p.items) ?? [];
-  const restorable = restorableIds(items); // newest delete of an expense nothing restored since
+  const [filter, setFilter] = useState<ActivityFilter>("all");
+  const all = q.data?.pages.flatMap((p) => p.items) ?? [];
+  const restorable = restorableIds(all); // newest delete of an expense nothing restored since
   const groupName = (id: string | null) => (id ? groups.find((g) => g.id === id)?.name : undefined);
   const people = new Map(groups.flatMap((g) => g.members.map((m) => [m.id, m.name] as const)));
+  const items = all.filter((a) => activityMatches(filter, a.type));
+  // A filter can match nothing on the loaded pages: keep loading older ones (onEndReached won't fire on an empty list).
+  const starved = !items.length && filter !== "all" && q.hasNextPage && !q.isFetchingNextPage;
+  useEffect(() => { if (starved) void q.fetchNextPage(); }, [starved, q]);
   return (
     <Screen testID="activity-screen" scroll={false}>
       <Text variant="title1">Activity</Text>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+        {(Object.keys(ACTIVITY_FILTERS) as ActivityFilter[]).map((f) => (
+          <Chip key={f} testID={`activity-filter-${f}`} label={ACTIVITY_FILTERS[f]} selected={filter === f} onPress={() => setFilter(f)} />
+        ))}
+      </View>
       {q.isPending ? <Loading rows={5} /> : q.error ? <ErrorState message={errorMessage(q.error)!} onRetry={q.refetch} /> : (
         <SectionList
           testID="activity-list"
@@ -63,7 +74,9 @@ export function ActivityScreen() {
               </View>
             );
           }}
-          ListEmptyComponent={<Empty title="Nothing yet" text="Expenses, payments and comments show up here."
+          ListEmptyComponent={filter !== "all"
+            ? <Empty title={`No ${ACTIVITY_FILTERS[filter].toLowerCase()} ${q.hasNextPage ? "loaded yet" : "yet"}`} text={q.hasNextPage ? "Older activity is still loading." : "Try another filter."} />
+            : <Empty title="Nothing yet" text="Expenses, payments and comments show up here."
             action={{ testID: "activity-empty-add", label: "Add an expense", onPress: () => router.push("/expenses/new") }} />}
           ListFooterComponent={q.isFetchingNextPage ? <ActivityIndicator color={c.textMuted} style={{ padding: 16 }} /> : <View style={{ height: 120 }} />}
         />

@@ -25,12 +25,12 @@
 |---|---|---|---|
 | `/dashboard` | `DashboardView` | `useBalances`, `useFx`, `useGroups`, `useMe` | `BalanceHero`, `BalanceBadge`, `DashboardRail`, `PendingWrites`, `AddFriendDialog`, `NewGroupDialog`, `import/ImportCard` |
 | `/groups` | `GroupsView` | `useGroups` | `NewGroupDialog` (`?new=1`), `BalanceBadge`, `Avatar` |
-| `/groups/[id]` | `GroupView` | `useGroup`, `useMe` | `ExpenseList`, `GroupBalances`, `MyGroupDebts`, `InviteLink`; Expenses / Balances tabs (`Segmented`, local state) |
-| `/groups/[id]/settings` | `GroupSettingsView` | `useGroup`, `useMe`, `useUpdateGroup`, `useAddMember`, `useRemoveMember`, `useDeleteGroup`, `useRestoreGroup` | `AddMemberForm`, `InviteLink`, `Switch` (simplify debts), `ConfirmDialog` |
+| `/groups/[id]` | `GroupView` (cover photo banner when set) | `useGroup`, `useMe`, `useFx` (header "Total spent · Your share" via `groupTotalsLine`) | `ExpenseList`, `GroupBalances`, `MyGroupDebts`, `InviteLink`; Expenses / Balances tabs (`Segmented`, local state) |
+| `/groups/[id]/settings` | `GroupSettingsView` | `useGroup`, `useMe`, `useUpdateGroup`, `useAddMember`, `useRemoveMember`, `useDeleteGroup`, `useRestoreGroup` | `AddMemberForm`, `InviteLink`, `Switch` (simplify debts), `ConfirmDialog`, `GroupCoverPanel` (`useUploadGroupCover`, `useRemoveGroupCover`; reuses `ReceiptUploader`) |
 | `/friends` | `FriendsView` | `useFriends`, `useBalances`, `useAddFriend` | `AddFriendDialog` (`?invite=1`), `BalanceBadge` |
 | `/friends/[id]` | `FriendView` | `useFriend`, `useBalances`, `useGroups`, `useRemoveFriend`, `useAddFriend` | `ExpenseList` (friend filter), `ConfirmDialog`, `NotFound` |
-| `/expenses` | `AllExpensesView` | `useGroups` | `ExpenseList` with a group filter |
-| `/activity` | `ActivityView` | `useActivity`, `useGroups`, `useMe`, `useRestoreExpense` | `InfiniteSentinel`, `MoneyText`, `Segmented` filter |
+| `/expenses` | `AllExpensesView` | `useGroups` | `ExpenseList` with a group filter and a debounced search box (server `q`, kept in `?q=` via `replaceState`; results skip pending rows; offline says search needs a connection) |
+| `/activity` | `ActivityView` | `useActivity`, `useGroups`, `useMe`, `useRestoreExpense` | `InfiniteSentinel`, `MoneyText`, `Segmented` filter (`ACTIVITY_FILTERS` from core) |
 | `/spending` | `SpendingView` | `useSpending`, `useFx`, `useMe` | `SpendingCharts` (`RankedBars`, `MonthBars`), `CategoryTile`; core `summarizeSpending`, `periodRange` |
 | `/import` | `ImportView` | `usePreviewSplitwise`, `useImportSplitwise` | `import/ImportGuide`, `import/ImportPeople` |
 | `/join/[code]` | `JoinView` | `useInvitePreview`, `useJoinGroup` | `EmptyState`, `States` |

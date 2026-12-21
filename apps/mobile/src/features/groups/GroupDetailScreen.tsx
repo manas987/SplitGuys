@@ -1,5 +1,5 @@
-import { nonZero } from "@repo/core";
-import { useExpenses, useWithPending, useGroup, useMe } from "@repo/api-client/react";
+import { groupTotalsLine, nonZero } from "@repo/core";
+import { useExpenses, useFx, useWithPending, useGroup, useMe } from "@repo/api-client/react";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, RefreshControl, SectionList, View } from "react-native";
@@ -24,6 +24,8 @@ export function GroupDetailScreen() {
   const cover = useCoverColor(group?.type);
   const items = useWithPending(ex.data?.pages.flatMap((p) => p.items) ?? [], { groupId: id });
   const mine = group ? nonZero(group.myBalances) : [];
+  const rates = useFx().data?.rates;
+  const totals = group ? groupTotalsLine(group.totals ?? [], group.defaultCurrency, rates) : null; // ?? []: caches saved before totals existed
   const addExpense = () => router.push({ pathname: "/expenses/new", params: { groupId: id } });
 
   const sheet = (body: React.ReactNode) => (
@@ -31,7 +33,7 @@ export function GroupDetailScreen() {
   );
   const head = !group ? undefined : (
     <View>
-      <GroupCover type={group.type} />
+      <GroupCover type={group.type} coverUrl={group.coverUrl} />
       {sheet(<>
         <Text variant="title1" testID="group-name-title">{group.name}{group.deletedAt ? " (deleted)" : ""}</Text>
         <AvatarStack users={group.members} size={32} max={6} />
@@ -39,6 +41,7 @@ export function GroupDetailScreen() {
           {mine.map((m) => <BalancePill key={m.currencyCode} m={m} testID={`group-my-balance-${m.currencyCode}`} text={`${balanceWords(m)} overall`} />)}
         </View>
         {!mine.length ? <Text color="settled" testID="group-my-balance">You are settled up</Text> : null}
+        {totals ? <Text variant="caption" color="textMuted" testID="group-totals">Total spent {totals.spent} · Your share {totals.mine}</Text> : null}
         <View style={{ flexDirection: "row", gap: 8 }}>
           <View style={{ flex: 1 }}><Button testID="group-settle" label="Settle up" variant="secondary" disabled={!mine.length}
             onPress={() => router.push({ pathname: "/settle", params: { groupId: id } })} /></View>

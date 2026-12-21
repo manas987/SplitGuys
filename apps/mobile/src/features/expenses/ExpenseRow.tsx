@@ -12,7 +12,8 @@ import { expenseMeta, myNetWords } from "./expenseText";
 
 export { categoryLabel } from "./CategoryTile";
 
-export function ExpenseRow({ e, me }: { e: Expense; me: string }) {
+/** groupName: set on cross-group lists (All expenses) so each row names its group. */
+export function ExpenseRow({ e, me, groupName }: { e: Expense; me: string; groupName?: string }) {
   const net = myNetWords(e, me);
   const qc = useQueryClient();
   const p = "pendingKey" in e ? (e as PendingExpense) : null;
@@ -28,7 +29,7 @@ export function ExpenseRow({ e, me }: { e: Expense; me: string }) {
     <ListRow
       testID={`expense-row-${e.description}`}
       title={e.isPayment ? "Payment" : e.description}
-      meta={`${shortDate(e.date)} · ${expenseMeta(e, me)}${e.deletedAt ? " · deleted" : ""}`}
+      meta={`${shortDate(e.date)}${groupName ? ` · ${groupName}` : ""} · ${expenseMeta(e, me)}${e.deletedAt ? " · deleted" : ""}`}
       onPress={onPress}
       leading={<View style={{ opacity: e.isPayment ? 0.7 : 1 }}><CategoryTile category={e.category} payment={e.isPayment} /></View>}
       trailing={

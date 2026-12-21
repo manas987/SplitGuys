@@ -10,7 +10,7 @@ import { visibleTo } from "../shared/access";
 export { MAX_RECEIPT_BYTES };
 const EXT = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" } as const;
 
-export const tooLarge = () => new HttpError(413, "PAYLOAD_TOO_LARGE", "Receipt must be 5 MB or smaller");
+export const tooLarge = (what = "Receipt") => new HttpError(413, "PAYLOAD_TOO_LARGE", `${what} must be 5 MB or smaller`);
 
 /** Type comes from magic bytes only. Replaces any existing receipt (row + file). */
 export async function uploadReceipt(db: Db, me: string, expenseId: string, bytes: Uint8Array): Promise<Receipt> {

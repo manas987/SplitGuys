@@ -114,3 +114,46 @@ test("closing a deep-linked drawer after Back/Back never leaves the app", async 
   await expect(drawer).toBeHidden();
   await expect(page).toHaveURL(new RegExp(`/groups/${g.id}$`));
 });
+
+test("search: All expenses finds by text, keeps ?q= across a refresh, and says when nothing matches", async ({ page }) => {
+  const g = await makeGroup(page, 1);
+  const ids = [g.me.id, g.members[0]!.id];
+  const [hit, miss] = [uniq("Zebra pizza"), uniq("Plain rent")];
+  await addExpenseApi(page, g.id, hit, "1000", g.me.id, ids);
+  await addExpenseApi(page, g.id, miss, "1000", g.me.id, ids);
+  await page.goto(`${BASE_URL}/expenses`);
+  await page.getByTestId("expense-search").fill(hit);
+  await expect(page.getByTestId(`expense-row-${hit}`)).toBeVisible();
+  await expect(page.getByTestId(`expense-row-${miss}`)).toHaveCount(0);
+  await expect(page).toHaveURL(/\?q=/);
+  await page.reload();
+  await expect(page.getByTestId("expense-search")).toHaveValue(hit);
+  await expect(page.getByTestId(`expense-row-${hit}`)).toBeVisible();
+  await page.getByTestId("expense-search").fill(uniq("nothing-like-this"));
+  await expect(page.getByText("No matches")).toBeVisible();
+});
+
+test("group totals: the group page shows total spent and my share (payments left out)", async ({ page }) => {
+  const g = await makeGroup(page, 1);
+  const ids = [g.me.id, g.members[0]!.id];
+  await addExpenseApi(page, g.id, uniq("Dinner"), "100000", g.me.id, ids);
+  await api(page, "POST", "/payments", { groupId: g.id, fromUserId: ids[1], toUserId: ids[0], amountMinor: "20000", currencyCode: "INR", date: "2026-12-01" });
+  await page.goto(`${BASE_URL}/groups/${g.id}`);
+  await expect(page.getByTestId("group-totals")).toHaveText(/Total spent ₹1,000(\.00)? · Your share ₹500(\.00)?/);
+});
+
+test("cover photo: a member adds one in settings; it shows on the group page and in the groups list, then can be removed", async ({ page }) => {
+  const g = await makeGroup(page, 1);
+  await page.goto(`${BASE_URL}/groups/${g.id}/settings`);
+  await page.getByTestId("receipt-input").setInputFiles(new URL("../src/server/db/fixtures/receipt.jpg", import.meta.url).pathname);
+  await expect(page.getByTestId("group-cover-preview")).toBeVisible();
+  await page.goto(`${BASE_URL}/groups/${g.id}`);
+  await expect(page.getByTestId("group-cover")).toHaveJSProperty("complete", true);
+  expect(await page.getByTestId("group-cover").evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+  await page.goto(`${BASE_URL}/groups`);
+  await expect(page.getByTestId("group-cover-thumb").first()).toBeVisible();
+  await page.goto(`${BASE_URL}/groups/${g.id}/settings`);
+  await page.getByTestId("group-cover-remove").click();
+  await page.getByRole("button", { name: "Remove" }).last().click();
+  await expect(page.getByTestId("group-cover-preview")).toHaveCount(0);
+});

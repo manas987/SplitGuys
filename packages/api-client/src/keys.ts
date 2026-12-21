@@ -2,7 +2,7 @@
 // ['expenses'] covers lists, details and comments; ['groups'] covers list + details; same for friends.
 import type { ExpenseListParams } from "./endpoints.ts";
 
-export type ExpenseFilter = Pick<ExpenseListParams, "groupId" | "friendId">;
+export type ExpenseFilter = Pick<ExpenseListParams, "groupId" | "friendId" | "q">;
 
 export const keys = {
   me: () => ["me"] as const,

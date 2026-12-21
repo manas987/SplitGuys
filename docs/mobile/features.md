@@ -27,7 +27,7 @@
 - `formState.ts`: only `sanitizeAmount` (C-02).
 
 ### Expense detail, rows, comments
-- `ExpenseDetailScreen`: shares, `ReceiptImage` (Bearer header via `receiptHeaders`), upload/remove receipt, `Comments` (`CommentComposer` pinned in the Screen footer, long-press delete), edit/delete/restore.
+- `ExpenseDetailScreen`: shares, `ReceiptImage` (wraps `shared/AuthImage`: expo-image with the Bearer header from `receiptHeaders`; group covers use it too), upload/remove receipt, `Comments` (`CommentComposer` pinned in the Screen footer, long-press delete), edit/delete/restore.
 - `ExpenseRow`: pending rows show "Saving"; tapping a failed one calls `retryWrite`. `expenseText.ts`: `nameIn`, `expenseMeta`, `myNetWords` (payments read "settled").
 - `CategoryTile`, `categoryLabel` (bare "Other" names its group).
 
@@ -36,13 +36,14 @@
 - `settle.ts`: `paymentBody` (core `settleAmount`: valid, > 0, ≤ owed; returns `rest`), `pickDebt`.
 
 ### Groups (`groups/`)
-`GroupsScreen` (list), `NewGroupScreen` (name, type, friends), `GroupDetailScreen` (`GroupCover` colour/icon by type with halftone hills, expenses with `useWithPending`, `GroupBalances`), `GroupSettingsScreen` (rename, add from friends or by email, remove/leave, invite via `useShareInvite` → OS share sheet, reset link, delete/restore). No simplify toggle, type or currency editing on mobile (F-01).
+`GroupsScreen` (list; cover photo thumbnail when set), `NewGroupScreen` (name, type, default currency via `CurrencySheet` (blank = my default), friends), `GroupDetailScreen` (`GroupCover`: the cover photo when set, else colour/icon by type with halftone hills, "Total spent · Your share" via `groupTotalsLine` + `useFx`, expenses with `useWithPending`, `GroupBalances`), `GroupSettingsScreen` (rename, cover photo via `pickReceipt("Cover photo")` + replace/remove, type chips and default currency (each saves on tap), add from friends or by email, remove/leave, invite via `useShareInvite` → OS share sheet, reset link, delete/restore). The simplify toggle lives in `GroupBalances`.
 
 ### Friends, home, activity, account
 - `FriendsScreen`, `AddFriendScreen`, `FriendDetailScreen` (per-group balances, expenses with friend filter, Add expense, Settle, Remove).
 - `HomeScreen`: totals (`combineTotals` with fx), `shared/BalanceTrail` (`BalanceTrail`, `BalancePill`), empty states linking to `/import`.
-- `ActivityScreen`: infinite feed, Restore for deleted expenses.
-- `AccountScreen`: name, default currency, Appearance (`Appearance.setColorScheme`), Spending, Import, sign out; `DeleteAccountScreen` with `deleteAccountError` mapping (wrong code stays on screen; `DELETED_NOTICE` after success).
+- `ActivityScreen`: infinite feed, filter chips (`ACTIVITY_FILTERS`/`activityMatches` from core, shared with web; an empty filter keeps loading older pages), Restore for deleted expenses.
+- `AllExpensesScreen` (`/expenses`, from Account → All expenses): every expense across groups and friends by month, rows name their group (`ExpenseRow groupName`).
+- `AccountScreen`: name, default currency, All expenses, Appearance (`Appearance.setColorScheme`), Spending, Import, sign out; `DeleteAccountScreen` with `deleteAccountError` mapping (wrong code stays on screen; `DELETED_NOTICE` after success).
 
 ### Join, import, spending
 - `JoinScreen` (`/join/<code>` App Link): `useInvitePreview`, join → toast → `router.replace("/groups/<id>")`. Signed-out links are replayed after sign-in (`state/pendingJoin.ts`).

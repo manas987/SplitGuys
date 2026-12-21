@@ -51,7 +51,7 @@ export function GroupsView() {
             <li key={g.id}>
               <Link href={`/groups/${g.id}`} data-testid="group-card" className="flex h-full flex-col gap-4 rounded-lg border border-border bg-surface p-5 transition duration-150 hover:shadow-1">
                 <div className="flex items-start gap-3">
-                  <GroupTile type={g.type} size={56} />
+                  <GroupTile type={g.type} size={56} cover={g.coverUrl} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[17px] font-semibold leading-[22px] tracking-[-0.01em]">{g.name}</p>
                     <p className="text-[13px] capitalize text-muted">{g.type} · {g.members.length} {g.members.length === 1 ? "member" : "members"}</p>

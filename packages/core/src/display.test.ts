@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { activityEffect, activityText, restorableIds } from "./activity";
+import { ACTIVITY_FILTERS, activityEffect, activityMatches, activityText, restorableIds } from "./activity";
 import { balanceTone, initials, netLabel, nonZero, tintIndex, userMeta } from "./display";
 import { categoryLabel } from "./categories";
 
@@ -79,4 +79,14 @@ test("restorableIds: only the newest delete of each expense, and only if nothing
   // newest first, like the feed
   const feed = [a("5", "expense_restored", "e1"), a("4", "expense_deleted", "e2"), a("3", "expense_deleted", "e1"), a("2", "expense_created", "e3"), a("1", "expense_deleted", "e2")];
   expect([...restorableIds(feed)]).toEqual(["4"]);
+});
+
+test("activity filters: each chip keeps only its types; all keeps everything", () => {
+  const types = ["expense_created", "expense_deleted", "payment_created", "comment_created", "group_created"];
+  const kept = (f: keyof typeof ACTIVITY_FILTERS) => types.filter((t) => activityMatches(f, t));
+  expect(kept("all")).toEqual(types);
+  expect(kept("expenses")).toEqual(["expense_created", "expense_deleted"]);
+  expect(kept("payments")).toEqual(["payment_created"]);
+  expect(kept("comments")).toEqual(["comment_created"]);
+  expect(Object.values(ACTIVITY_FILTERS)).toEqual(["All", "Expenses", "Payments", "Comments"]);
 });

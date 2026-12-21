@@ -15,7 +15,7 @@
 ## How it works
 - **List**: my non-deleted groups by name; each built with `detailOf` then `summary` (N queries per group, `ponytail:`).
 - **Create**: other `memberIds` must all be my friends (else 422); in a tx insert group (currency = input or my `default_currency`), insert me + others as members, log `group_created`. Returns `GroupDetail` (201).
-- **Detail**: `requireMember` (deleted groups included) → members, `loadLedger({groupId})` → `groupBalances(ledger, memberIds, simplifyDebts)` → `memberBalances`, `originalDebts`, `simplifiedDebts`, `myBalances`. A deleted group's ledger is empty, so it shows no balances.
+- **Detail**: `requireMember` (deleted groups included) → members, `loadLedger({groupId})` → `groupBalances(ledger, memberIds, simplifyDebts)` → `memberBalances`, `originalDebts`, `simplifiedDebts`, `myBalances`. A deleted group's ledger is empty, so it shows no balances. `totals` (F-08, detail only, not in `listGroups`): one SQL aggregate per currency over live non-payment expenses: `spentMinor` = Σ amount, `myShareMinor` = Σ my `owed_minor`; `[]` for a deleted group.
 - **Update**: in a tx, `requireMember(lock)`, COALESCE patch of name/type/simplifyDebts/defaultCurrency, log `group_updated {changes}`.
 - **Delete / restore**: any member; sets/clears `deleted_at/by`, logs `group_deleted` / `group_restored`. No balance check (the group's debts just leave every balance until restored).
 - **Add member** (`membersService.ts`): tx with `requireMember(lock)`. By `userId` → must be me or my friend (422). By email → `findOrInvite` (unknown → `invited` placeholder, name required) and befriend me. Duplicate → 409 `ALREADY_MEMBER`. Logs `member_added`. After commit `sendInvites` mails new placeholders (capped per inviter).
@@ -33,6 +33,9 @@
 | POST | `/api/groups/:id/restore` | → `GroupDetail` | 404 |
 | POST | `/api/groups/:id/members` | `AddMember` → 201 `GroupDetail` (rate 60/h/user) | 400 name required, 404, 409 `ALREADY_MEMBER`, 422 |
 | DELETE | `/api/groups/:id/members/:userId` | → 204 | 404, 409 `BALANCE_NOT_ZERO` |
+| POST | `/api/groups/:id/cover` | multipart `file` (≤5 MB, JPEG/PNG/WebP by magic bytes) → 201 `GroupDetail` (rate 30/h/user) | 404 not member or deleted group, 413, 415 |
+| DELETE | `/api/groups/:id/cover` | → 204 | 404 |
+| GET | `/api/groups/:id/cover` | → image bytes, `private, max-age=31536000, immutable` (the `?v=` in `coverUrl` changes with each photo) | 404 no cover / not member |
 | POST / PATCH | `/api/groups/:id/invite` | → `GroupInvite {code, url}` | 404 |
 | GET | `/api/invites/:code` | → `InvitePreview` | 404 |
 | POST | `/api/invites/:code` | → `{groupId}` (rate 30/h/user) | 404 |
@@ -42,7 +45,8 @@ All need auth. Invite codes are uuids, so `route()`'s uuid param check applies.
 ## Rules and invariants
 - Every write runs `requireMember(..., lock=true)` inside its tx, so membership is checked without a TOCTOU gap (`shared/access.ts`).
 - Removal requires zero group balance per currency and no in-flight expense holding the row (`membersService.ts`); the target is locked with `lockUsers` first.
-- Delete requires every member's balance to be zero (409 `BALANCE_NOT_ZERO`); any member can then delete. Rename and add-member 404 on a deleted group.
+- Delete requires every member's balance to be zero (409 `BALANCE_NOT_ZERO`); any member can then delete. Rename, add-member and cover changes 404 on a deleted group.
+- Cover photo (`coverService.ts`, F-13): any member. Same storage, size/type rules and save → swap in tx → delete old file after commit order as receipts (`Receipts/receiptsService.ts`, multipart via `readImageUpload`). Each change logs `group_updated` (`payload.changes.cover`) so members refresh; `coverUrl` is in `GROUP_COLS`, so lists and detail both carry it.
 - Ex-members with a balance stay in `memberBalances` (core `groupBalances`).
 - Invite `url` = `${APP_ORIGIN}/join/<code>`.
 

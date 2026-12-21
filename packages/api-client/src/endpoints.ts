@@ -73,6 +73,13 @@ export function createApi(opts: ClientOptions) {
         r<GroupDetail>("POST", `/groups/${id(groupId)}/members`, { body }),
       removeMember: (groupId: string, userId: string) =>
         r<void>("DELETE", `/groups/${id(groupId)}/members/${id(userId)}`),
+      /** Group cover photo (any member). Same file shapes as receipts. */
+      uploadCover: (groupId: string, file: ReceiptFile) => {
+        const body = new FormData();
+        body.append("file", file as Blob); // RN: {uri,name,type} descriptor
+        return r<GroupDetail>("POST", `/groups/${id(groupId)}/cover`, { body });
+      },
+      removeCover: (groupId: string) => r<void>("DELETE", `/groups/${id(groupId)}/cover`),
       /** The group's join link, made on first ask. `reset` replaces it so old links stop working. */
       invite: (groupId: string, reset = false) => r<GroupInvite>(reset ? "PATCH" : "POST", `/groups/${id(groupId)}/invite`),
     },

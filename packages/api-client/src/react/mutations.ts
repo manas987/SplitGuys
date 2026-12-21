@@ -47,6 +47,11 @@ export const mutations = {
     (api, v: { groupId: string; input: UpdateGroupInput }) => api.groups.update(v.groupId, v.input),
     money, // simplifyDebts changes debts shown on friend/group views
   ),
+  uploadGroupCover: def(
+    (api, v: { groupId: string; file: ReceiptFile }) => api.groups.uploadCover(v.groupId, v.file),
+    invalidate(keys.groups(), keys.activity()),
+  ),
+  removeGroupCover: def((api, groupId: string) => api.groups.removeCover(groupId), invalidate(keys.groups(), keys.activity())),
   deleteGroup: def((api, groupId: string) => api.groups.remove(groupId), money),
   restoreGroup: def((api, groupId: string) => api.groups.restore(groupId), money),
   addMember: def(
@@ -111,6 +116,8 @@ export const useAddFriend = () => useNamed("addFriend");
 export const useRemoveFriend = () => useNamed("removeFriend");
 export const useCreateGroup = () => useNamed("createGroup");
 export const useUpdateGroup = () => useNamed("updateGroup");
+export const useUploadGroupCover = () => useNamed("uploadGroupCover");
+export const useRemoveGroupCover = () => useNamed("removeGroupCover");
 export const useDeleteGroup = () => useNamed("deleteGroup");
 export const useRestoreGroup = () => useNamed("restoreGroup");
 export const useAddMember = () => useNamed("addMember");

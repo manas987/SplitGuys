@@ -65,6 +65,7 @@ See [../architecture/money-and-splits.md](../architecture/money-and-splits.md) f
 - `convertMinor(minor, from, to, rates)` → minor or null (float maths, display only).
 - `sumIn(items, to, rates)` → `{minor, missing, mixed}`.
 - `combineTotals(totals, to, rates)` → one ≈ totals row or null.
+- `groupTotalsLine(totals, to, rates?)` → `{spent, mine}` strings for the group page: exact for one currency, `≈` in `to` for several, `A + B` when a rate is missing; null for no expenses.
 
 ### Spending (`spending.ts`)
 - `SpendRow`, `SpendFilter {from?, to?, groupIds?, categories?}`, `Period` (`month | lastMonth | 3months | year | all`).

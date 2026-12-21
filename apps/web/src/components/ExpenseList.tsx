@@ -39,7 +39,10 @@ function Expenses({ filter, empty, showGroup }: { filter?: ExpenseFilter; empty?
   const groupNames = new Map((useGroups().data ?? []).map((g) => [g.id, g.name]));
   const { set } = useQueryParams();
   const qc = useQueryClient();
-  const items = useWithPending(q.data?.pages.flatMap((p) => p.items) ?? [], filter);
+  const saved = q.data?.pages.flatMap((p) => p.items) ?? [];
+  const merged = useWithPending(saved, filter);
+  const items = filter?.q ? saved : merged; // search results are the server's; unsaved rows can't be matched
+  if (filter?.q && q.isPending && q.fetchStatus === "paused") return <EmptyState title="You're offline" body="Search needs a connection." />;
   if (q.isPending || !me) return <ListSkeleton rows={5} />;
   if (q.error) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
   if (items.length === 0) return <>{empty ?? <EmptyState title="Nothing to split yet" body="Add an expense and it will show up here." />}</>;

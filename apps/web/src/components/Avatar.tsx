@@ -45,8 +45,11 @@ const GROUP_TINTS: Record<string, string> = { home: "#E8EEDB", trip: "#F6E3D3", 
 const GROUP_EMOJI: Record<string, string> = { home: "🏠", trip: "✈️", couple: "♥" };
 
 /** Groups are rounded squares so they read differently from people. */
-export function GroupTile({ type = "other", size = 40 }: { type?: string; size?: 32 | 40 | 56 }) {
+/** `cover`: the group's photo URL (auth-checked same-origin API image); falls back to the type emoji. */
+export function GroupTile({ type = "other", size = 40, cover }: { type?: string; size?: 32 | 40 | 56; cover?: string | null }) {
   const s = size === 56 ? "size-14 text-2xl rounded-[14px]" : size === 40 ? "size-10 text-lg rounded-md" : "size-8 text-sm rounded-[10px]";
+  // eslint-disable-next-line @next/next/no-img-element -- auth-checked API image, not optimisable
+  if (cover) return <img src={cover} alt="" data-testid="group-cover-thumb" className={cn("shrink-0 object-cover", s)} />;
   return (
     <span className={cn("tinted inline-flex shrink-0 items-center justify-center", s)} style={tint(GROUP_TINTS[type] ?? GROUP_TINTS.other!)}>
       {GROUP_EMOJI[type] ?? <Users className={size === 56 ? "size-6" : "size-[18px]"} strokeWidth={1.75} />}

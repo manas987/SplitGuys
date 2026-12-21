@@ -13,10 +13,12 @@ export type GroupRow = {
   simplifyDebts: boolean;
   defaultCurrency: string;
   deletedAt: string | null;
+  coverUrl: string | null;
 };
 
 export const GROUP_COLS = `g.id, g.name, g.type, g.simplify_debts AS "simplifyDebts",
-  g.default_currency AS "defaultCurrency", to_json(g.deleted_at)#>>'{}' AS "deletedAt"`;
+  g.default_currency AS "defaultCurrency", to_json(g.deleted_at)#>>'{}' AS "deletedAt",
+  CASE WHEN g.cover_key IS NULL THEN NULL ELSE '/api/groups/' || g.id || '/cover?v=' || left(md5(g.cover_key), 8) END AS "coverUrl"`;
 
 /**
  * The group if `userId` is a current member (deleted groups included), else 404.

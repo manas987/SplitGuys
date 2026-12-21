@@ -1,6 +1,7 @@
 // Display-only currency conversion. Rates are "units per 1 base" (any base; only ratios matter).
 // ponytail: floats here are fine, converted totals are shown as "≈", never stored or settled.
 import { getCurrency } from "./currencies";
+import { formatMoney } from "./money";
 import type { Minor } from "./types";
 
 export type Rates = Record<string, number>;
@@ -35,4 +36,18 @@ export function combineTotals(totals: Total[], to: string, rates: Rates): Total 
   const owe = sumIn(totals.map((t) => ({ minor: t.iOweMinor, currency: t.currencyCode })), to, rates);
   if (owed.missing.length || owe.missing.length) return null;
   return { currencyCode: to, owedToMeMinor: String(owed.minor), iOweMinor: String(owe.minor), netMinor: String(owed.minor - owe.minor) };
+}
+
+type GroupTotal = { currencyCode: string; spentMinor: string; myShareMinor: string };
+
+/** Group page "Total spent · Your share": exact for one currency; several fold into one ≈ figure in `to`,
+ *  or list each currency when a rate is missing. Null when the group has no expenses. */
+export function groupTotalsLine(totals: GroupTotal[], to: string, rates?: Rates): { spent: string; mine: string } | null {
+  if (!totals.length) return null;
+  if (totals.length === 1) return { spent: formatMoney(totals[0]!.spentMinor, totals[0]!.currencyCode), mine: formatMoney(totals[0]!.myShareMinor, totals[0]!.currencyCode) };
+  const pick = (k: "spentMinor" | "myShareMinor") => {
+    const s = rates ? sumIn(totals.map((t) => ({ minor: t[k], currency: t.currencyCode })), to, rates) : null;
+    return s && !s.missing.length ? `≈ ${formatMoney(s.minor, to)}` : totals.map((t) => formatMoney(t[k], t.currencyCode)).join(" + ");
+  };
+  return { spent: pick("spentMinor"), mine: pick("myShareMinor") };
 }

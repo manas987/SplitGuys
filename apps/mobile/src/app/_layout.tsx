@@ -23,7 +23,7 @@ void loadScheme(); // the saved Light/Dark choice, applied while the splash is s
 
 const SIGNED_IN = [
   "(tabs)", "groups/new", "groups/[id]/index", "groups/[id]/settings", "friends/index", "friends/add",
-  "friends/[id]", "expenses/[id]/index", "expenses/[id]/edit", "account/delete", "import", "spending", "join/[code]",
+  "friends/[id]", "expenses/index", "expenses/[id]/index", "expenses/[id]/edit", "account/delete", "import", "spending", "join/[code]",
 ];
 const MODALS = ["expenses/new", "settle"];
 

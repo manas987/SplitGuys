@@ -50,6 +50,8 @@ export function AccountScreen() {
           <Card>
             <ListRow testID="account-currency" title="Default currency" meta={cur ? `${cur.symbol.trim()} ${cur.code}` : u.defaultCurrency}
               trailing={<ChevronRight color={c.textMuted} size={18} />} onPress={() => setCurrencyOpen(true)} />
+            <ListRow testID="account-all-expenses" title="All expenses" meta="Every expense across groups and friends"
+              trailing={<ChevronRight color={c.textMuted} size={18} />} onPress={() => router.push("/expenses")} />
             <ListRow testID="account-spending" title="My spending" meta="Where your money goes, by month, category and group"
               trailing={<ChevronRight color={c.textMuted} size={18} />} onPress={() => router.push("/spending")} />
             <ListRow testID="account-import" title="Import from Splitwise" trailing={<ChevronRight color={c.textMuted} size={18} />}

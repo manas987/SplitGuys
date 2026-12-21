@@ -1,6 +1,6 @@
 "use client";
 // Reverse-chronological feed under day headers; infinite scroll; deleted-expense entries have Restore.
-import { activityEffect, activityText, dayLabel, relativeTime, restorableIds } from "@repo/core";
+import { ACTIVITY_FILTERS as FILTERS, type ActivityFilter as Filter, activityEffect, activityMatches as matches, activityText, dayLabel, relativeTime, restorableIds } from "@repo/core";
 import { toast } from "../lib/toast";
 import { useActivity, useGroups, useMe, useRestoreExpense } from "@repo/api-client/react";
 import type { Activity } from "@repo/validator/responses";
@@ -17,10 +17,6 @@ import { Chip } from "../components/ui/segmented";
 import { cn } from "../lib/cn";
 import { useQueryParams } from "../lib/useQueryParam";
 
-const FILTERS = { all: "All", expenses: "Expenses", payments: "Payments", comments: "Comments" } as const;
-type Filter = keyof typeof FILTERS;
-const matches = (f: Filter, t: Activity["type"]) =>
-  f === "all" || (f === "expenses" && t.startsWith("expense_")) || (f === "payments" && t === "payment_created") || (f === "comments" && t === "comment_created");
 const badge = (t: Activity["type"]) =>
   t === "payment_created" ? ArrowRightLeft : t === "comment_created" ? MessageCircle : t.startsWith("expense_") ? Receipt : Users;
 

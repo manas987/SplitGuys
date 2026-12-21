@@ -25,6 +25,9 @@ test("expense routes: create 201 (money as strings), get, patch, list, delete 20
   expect((await call(patchRoute, { method: "PATCH", body: { ...body, description: "Cab" }, params, as })).status).toBe(200);
   const list = await call(listRoute, { path: "/api/expenses?limit=1", as });
   expect(((await list.json()) as { items: unknown[] }).items).toHaveLength(1);
+  const found = await call(listRoute, { path: "/api/expenses?q=cab", as });
+  expect(((await found.json()) as { items: { description: string }[] }).items.map((x) => x.description)).toEqual(["Cab"]);
+  expect((await call(listRoute, { path: `/api/expenses?q=${"x".repeat(101)}`, as })).status).toBe(400);
   expect((await call(delRoute, { method: "DELETE", params, as })).status).toBe(204);
   expect((await call(restoreRoute, { method: "POST", params, as })).status).toBe(200);
   expect((await call(getRoute, { params, as: await authed(await makeUser()) })).status).toBe(404);

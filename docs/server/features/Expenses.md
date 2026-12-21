@@ -28,14 +28,14 @@ Full replace. `requireWritable` first; payments → 400. In the tx: `prepare` ag
 - Restore: `requireWritable`, re-run `checkEligibility` on the stored share holders (someone who left → 422), clear `deleted_at`, log `expense_restored`.
 
 ### List (`listExpenses`)
-- `groupId` → must be a member (deleted groups allowed); `friendId` → must be friends (else 404), expenses where both have a share; neither → `visibleTo(me)`.
+- `groupId` → must be a member (deleted groups allowed); `friendId` → must be friends (else 404), expenses where both have a share; neither → `visibleTo(me)`. `q` (trimmed, ≤100, blank = none): `description ILIKE` or `details ILIKE`, with `%`/`_`/`\` escaped so they match literally (no index; F-05).
 - Outside the group filter, expenses of soft-deleted groups are hidden. Deleted expenses are included (UI shows them struck through).
 - Order `date DESC, created_at DESC, id DESC`; cursor = base64url(`date|id`); the cursor row's own `(date, created_at, id)` is the boundary. `limit` 1..50, default 20.
 
 ## API / interface
 | Method | Path | Auth | Input → Output | Errors |
 |---|---|---|---|---|
-| GET | `/api/expenses` | yes | `ExpenseListQuery {limit, cursor?, groupId?, friendId?}` → `Page<Expense>` | 400 bad cursor, 404 not member/not friend |
+| GET | `/api/expenses` | yes | `ExpenseListQuery {limit, cursor?, groupId?, friendId?, q?}` → `Page<Expense>` | 400 bad cursor, 404 not member/not friend |
 | POST | `/api/expenses` | yes | `ExpenseInput` → 201 `Expense` | 400, 404 not member, 409 `ID_TAKEN`, 422 `NOT_PARTICIPANT_ELIGIBLE` / `SPLIT_INVALID` |
 | GET | `/api/expenses/:id` | yes | → `Expense` | 404 not visible |
 | PATCH | `/api/expenses/:id` | yes | `ExpenseInput` → `Expense` | 400 payment, 404, 422 |

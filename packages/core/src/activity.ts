@@ -61,3 +61,9 @@ export function restorableIds(items: { id: string; type: string; expenseId: stri
   }
   return out;
 }
+
+/** Activity feed filter chips (web + mobile). */
+export const ACTIVITY_FILTERS = { all: "All", expenses: "Expenses", payments: "Payments", comments: "Comments" } as const;
+export type ActivityFilter = keyof typeof ACTIVITY_FILTERS;
+export const activityMatches = (f: ActivityFilter, t: string) =>
+  f === "all" || (f === "expenses" && t.startsWith("expense_")) || (f === "payments" && t === "payment_created") || (f === "comments" && t === "comment_created");

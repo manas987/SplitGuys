@@ -73,19 +73,19 @@
 
 | ID | Effort | Feature |
 |---|---|---|
-| F-01 | S | Mobile: simplify-debts toggle, edit group type and currency, currency at group create (backend exists) |
+| F-01 | S | ✅ **Done** (simplify toggle was already in `GroupBalances`) · Mobile: simplify-debts toggle, edit group type and currency, currency at group create (backend exists) |
 | F-02 | S | Export CSV (per group and all data) |
 | F-03 | S/M | Remind / nudge a friend (email first, push later) |
 | F-04 | S/M | UPI pay deep links plus a saved UPI ID |
-| F-05 | M | Search expenses |
-| F-06 | M | Push notifications (`expo-notifications`) |
-| F-07 | S | Mobile parity: All expenses screen, activity filters, friend search |
-| F-08 | S | Group totals (total spent, your share) on the group screen |
+| F-05 | M | ✅ **Done** (`?q=` ILIKE over description + details; web All expenses + mobile All expenses) · Search expenses |
+| F-06 | M | Push notifications (`expo-notifications`). **Deferred** (2026-12-19): needs a Firebase + EAS project first. Decided: Expo push service; notify on every activity that involves me except my own; global switch + per-group mute |
+| F-07 | S | ✅ **Done** (friend search already existed) · Mobile parity: All expenses screen, activity filters, friend search |
+| F-08 | S | ✅ **Done** (expenses only, ≈ in the group currency) · Group totals (total spent, your share) on the group screen |
 | F-09 | M | Default split per group |
 | F-10 | M | Settle in another currency / convert group balances |
 | F-11 | M/L | Recurring expenses |
 | F-12 | L | Itemized bill split; receipt OCR |
-| F-13 | S | Biometric lock; group cover photo; multiple attachments |
+| F-13 | S | Group cover photo ✅ **done** (0010, any member; web + mobile). Still open: biometric lock; multiple attachments |
 
 ## C: Code quality and duplication
 

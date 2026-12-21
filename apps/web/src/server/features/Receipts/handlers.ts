@@ -7,15 +7,18 @@ import * as svc from "./receiptsService";
 export const UPLOAD_LIMIT = { name: "receipt", limit: 30, windowMs: 3_600_000, per: "user" as const };
 const MAX_BODY = svc.MAX_RECEIPT_BYTES + 64 * 1024; // multipart overhead
 
-/** Rejects by Content-Length before formData() buffers anything, then re-checks the file size. */
-export async function upload({ req, user, params }: C) {
+/** Multipart field `file` (≤5 MB). Rejects by Content-Length before formData() buffers anything, then re-checks the file size. */
+export async function readImageUpload(req: Request, what = "Receipt"): Promise<Uint8Array> {
   const len = Number(req.headers.get("content-length"));
-  if (!len || len > MAX_BODY) throw svc.tooLarge();
+  if (!len || len > MAX_BODY) throw svc.tooLarge(what);
   const file = (await req.formData().catch(() => null))?.get("file");
   if (!(file instanceof Blob)) throw badRequest("Multipart field 'file' is required");
-  if (file.size > svc.MAX_RECEIPT_BYTES) throw svc.tooLarge();
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  return json(await svc.uploadReceipt(pool(), user.id, params.id!, bytes), { status: 201 });
+  if (file.size > svc.MAX_RECEIPT_BYTES) throw svc.tooLarge(what);
+  return new Uint8Array(await file.arrayBuffer());
+}
+
+export async function upload({ req, user, params }: C) {
+  return json(await svc.uploadReceipt(pool(), user.id, params.id!, await readImageUpload(req)), { status: 201 });
 }
 
 export const remove = ({ user, params }: C) => svc.removeReceipt(pool(), user.id, params.id!);
