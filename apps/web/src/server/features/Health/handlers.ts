@@ -1,7 +1,6 @@
 import type { Health } from "@repo/validator/responses";
-import { pool } from "../../db/client";
 
+/** Public and unauthenticated: answers without touching the DB, so it can't be used to load it (hunt #84). */
 export async function get(): Promise<Health> {
-  await pool().query("SELECT 1");
   return { ok: true };
 }

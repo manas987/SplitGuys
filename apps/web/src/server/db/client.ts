@@ -19,9 +19,12 @@ export function poolConfig(url: string, max: number): pg.PoolConfig {
   return { connectionString: url, max, idleTimeoutMillis: 10_000, connectionTimeoutMillis: 10_000, ssl };
 }
 
-/** A socket the server closed while this instance was frozen (Vercel) or idle: the query never ran. */
-const isDead = (e: unknown) =>
-  /Connection terminated|connection error|ECONNRESET|EPIPE/i.test(`${(e as Error)?.message} ${(e as { code?: string })?.code}`);
+/** A socket the server closed while this instance was frozen (Vercel) or idle: the query never ran. A connect timeout
+ *  isn't: the DB is unreachable, and a retry would only double the wait (hunt #84). */
+const isDead = (e: unknown) => {
+  const m = `${(e as Error)?.message} ${(e as { code?: string })?.code}`;
+  return /Connection terminated|connection error|ECONNRESET|EPIPE/i.test(m) && !/timeout/i.test(m);
+};
 
 /** Runs fn again once if it failed on a dead pooled connection (pg drops that client, so the retry gets a fresh one). */
 export const retryDead = <T>(fn: () => Promise<T>): Promise<T> => fn().catch((e) => (isDead(e) ? fn() : Promise.reject(e)));

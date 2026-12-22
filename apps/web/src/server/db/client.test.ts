@@ -57,3 +57,10 @@ test("audit: a throwing after-commit callback doesn't fail the committed write",
   });
   expect(r).toBe(42);
 });
+
+test("hunt #84: a connect timeout is not retried (fails at 10 s, not 20 s)", async () => {
+  let n = 0;
+  const slow = async () => { n++; throw new Error("Connection terminated due to connection timeout"); };
+  await expect(retryDead(slow)).rejects.toThrow("timeout");
+  expect(n).toBe(1);
+});

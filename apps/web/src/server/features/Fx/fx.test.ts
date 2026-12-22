@@ -15,14 +15,14 @@ test("fetches once, then serves the cache", async () => {
 test("a failed refresh keeps the last good rates; no rates at all is a 503", async () => {
   fxIO.fetch = (async () => { throw new Error("down"); }) as unknown as typeof fetch;
   await expect(getRates()).rejects.toMatchObject({ status: 503 });
-  fxIO.fetch = ok({ USD: 1 });
+  fxIO.fetch = ok({ USD: 1, EUR: 0.9 });
   await getRates();
   fxIO.fetch = (async () => { throw new Error("down"); }) as unknown as typeof fetch;
-  expect((await getRates({ force: true })).rates).toEqual({ USD: 1 });
+  expect((await getRates({ force: true })).rates).toEqual({ USD: 1, EUR: 0.9 });
 });
 
 test("audit: while the provider is down, requests don't each wait on it again (retry in a few minutes)", async () => {
-  fxIO.fetch = ok({ USD: 1 });
+  fxIO.fetch = ok({ USD: 1, EUR: 0.9 });
   await getRates();
   let downCalls = 0;
   fxIO.fetch = (async () => { downCalls++; throw new Error("down"); }) as unknown as typeof fetch;
@@ -38,4 +38,11 @@ test("audit: concurrent cold calls share one fetch; junk rates are dropped", asy
   expect(calls).toBe(1);
   expect(x.rates).toEqual({ USD: 1, INR: 85 });
   expect(y).toBe(x);
+});
+
+test("hunt #86: a 'success' reply with empty or junk rates keeps the last good copy", async () => {
+  fxIO.fetch = ok({ USD: 1, INR: 85 });
+  await getRates();
+  fxIO.fetch = ok({ USD: "x", INR: -1 } as never);
+  expect((await getRates({ force: true })).rates).toEqual({ USD: 1, INR: 85 });
 });

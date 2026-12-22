@@ -79,6 +79,8 @@
 | B-69 | ✅ | **Fixed** (hunt #63) · A restored group listed deleted accounts as members, so web and mobile preselected them and every new expense failed; group detail now leaves them out of `members` (works for old APKs too) | `Groups/groupView.ts` |
 | B-70 | ✅ | **Fixed** (hunt #64) · Deleted expenses/groups offered writes that always fail. Web drawer and mobile detail go read-only when the expense is deleted or its group is gone (no comment box, receipt upload, edit; a note says why); delete/restore/undo failures toast the reason; mobile settings of a deleted group show only members + Restore (with its error) | web `ExpenseDrawer.tsx`, `Comments.tsx`, `ReceiptPanel.tsx`; mobile `ExpenseDetailScreen.tsx`, `GroupSettingsScreen.tsx` |
 | B-71 | ✅ | **Fixed** (hunt #73) · Activity read "You removed you" / "removed someone" for leaving and "X added <your name> as a friend"; core now says "left" and "added you", member add/remove payloads carry `memberName` (scrubbed on account deletion), web dashboard resolves names, mobile "1 member" | core `activity.ts`, `membersService.ts`, `deleteAccount.ts`, web `DashboardRail.tsx`, mobile `GroupsScreen.tsx` |
+| B-72 | ✅ | **Fixed** (hunt #84) · Public health check ran a DB query per request; it no longer touches the DB. A DB connect timeout was retried (20 s instead of 10 s) | `Health/handlers.ts`, `db/client.ts` `isDead` |
+| B-73 | ✅ | **Fixed** (hunt #86, server) · A "success" FX reply with no usable rates replaced the last good copy for 12 h; now treated as a failed refresh. UI parts (stale-rate label, mobile partial total) in Phase 5/6 | `Fx/fx.ts` |
 
 ## U: UX and UI
 

@@ -28,7 +28,10 @@ async function refresh(): Promise<FxRates> {
     const r = await fxIO.fetch("https://open.er-api.com/v6/latest/USD", { signal: AbortSignal.timeout(5000) });
     const j = (await r.json()) as { result?: string; time_last_update_unix?: number; rates?: Record<string, unknown> };
     if (!r.ok || j.result !== "success" || !j.rates) throw new Error(`fx ${r.status}`);
-    cache = { at: Date.now(), value: { base: "USD", rates: clean(j.rates), updatedAt: new Date((j.time_last_update_unix ?? 0) * 1000).toISOString() } };
+    const rates = clean(j.rates);
+    // A "success" with no usable rates must not replace the last good copy for 12 h (hunt #86).
+    if (rates.USD !== 1 || Object.keys(rates).length < 2) throw new Error("fx: no usable rates");
+    cache = { at: Date.now(), value: { base: "USD", rates, updatedAt: new Date((j.time_last_update_unix ?? 0) * 1000).toISOString() } };
   } catch (e) {
     console.error("[fx] refresh failed", e);
     if (!cache) throw new HttpError(503, "FX_UNAVAILABLE", "Exchange rates are unavailable right now");
