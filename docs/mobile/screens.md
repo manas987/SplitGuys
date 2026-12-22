@@ -1,6 +1,6 @@
 # Mobile screens
 
-> Every expo-router route in `apps/mobile/src/app` → the screen in `src/features` → what it does. Last verified against code: 2026-12-22.
+> Every expo-router route in `apps/mobile/src/app` → the screen in `src/features` → what it does. Last verified against code: 2026-12-23.
 
 ## Files
 | Path | Role |

@@ -29,8 +29,9 @@ export function AuthForm() {
 
   // On the code step a failed resend (start) must show too, not only verify's errors.
   const err = m.error ?? (sent ? start.error : null);
-  // Rate limited: disable submit until Retry-After passes.
-  const limited = isApiError(err, "RATE_LIMITED") ? err : null;
+  // Rate limited: disable submit until Retry-After passes. Only when submit itself was limited: a limited
+  // resend must not lock "Sign in" with a code already in hand (hunt #50).
+  const limited = isApiError(m.error, "RATE_LIMITED") ? m.error : null;
   useEffect(() => {
     if (!limited) return;
     const ms = (limited.retryAfterSec ?? 300) * 1000;
@@ -41,6 +42,7 @@ export function AuthForm() {
   }, [limited]);
 
   const send = () => {
+    if (start.isPending || verify.isPending) return; // a resend mid sign-in would drop the sign-in
     verify.reset();
     setCode("");
     const resend = !!sent;
@@ -48,6 +50,8 @@ export function AuthForm() {
   };
   const valid = !sent ? validEmail(addr) : /^\d{6}$/.test(code) && (!newUser || name.trim().length > 0);
   const submit = () => {
+    // Keyboard "done" + button: only the last call's callbacks run, so a second one would lose the session (hunt #48).
+    if (verify.isPending || start.isPending) return;
     if (!sent) return send();
     verify.mutate(
       { email: addr, code, name: newUser ? name.trim() : undefined, client: "mobile" },
@@ -95,7 +99,7 @@ export function AuthForm() {
       ) : (
         <>
           <Input testID="auth-code" label="Code" value={code} onChangeText={(t) => setCode(t.replace(/\D/g, "").slice(0, 6))}
-            keyboardType="number-pad" autoComplete="one-time-code" maxLength={6} error={m.error ? (msg ?? undefined) : undefined}
+            keyboardType="number-pad" autoComplete="one-time-code" maxLength={6} error={err ? (msg ?? undefined) : undefined}
             onSubmitEditing={valid ? submit : undefined} />
           {newUser ? (
             <Input testID="auth-name" label="Your name" hint="New here: this is how friends will see you." value={name} onChangeText={setName} autoComplete="name" />

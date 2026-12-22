@@ -29,7 +29,7 @@ function AddPerson({ onAdded }: { onAdded: (id: string) => void }) {
   const [error, setError] = useState<string | null>(null);
   if (!open) return <Chip data-testid="expense-add-person" onClick={() => setOpen(true)}><Plus className="size-3.5" /> Add person</Chip>;
   const submit = () =>
-    add.mutate(
+    !add.isPending && add.mutate(
       { email: email.trim(), ...(name.trim() ? { name: name.trim() } : {}) },
       {
         onSuccess: (f) => (onAdded(f.user.id), setOpen(false), setEmail(""), setName("")),

@@ -1,6 +1,6 @@
 # Friends (server)
 
-> Friendships (unordered pairs), per-friend balances and the friend detail breakdown. Last verified against code: 2026-12-19.
+> Friendships (unordered pairs), per-friend balances and the friend detail breakdown. Last verified against code: 2026-12-23.
 
 ## Files
 | Path | Role |
@@ -42,3 +42,5 @@
 
 ## Known issues
 F-03, F-07.
+
+- `GET /friends/:id` also returns `isFriend` (optional; false for a co-member or deleted account). Web and mobile then offer "Add as friend" instead of friend-only actions.

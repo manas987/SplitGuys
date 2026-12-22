@@ -6,7 +6,7 @@ import { isApiError } from "@repo/api-client";
 import { useAddFriend, useBalances, useFriend, useGroups, useRemoveFriend } from "@repo/api-client/react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { MoreHorizontal, Plus, UserMinus } from "lucide-react";
+import { MoreHorizontal, Plus, UserMinus, UserPlus } from "lucide-react";
 import { DropdownMenu as M } from "radix-ui";
 import { Avatar, GroupTile } from "../components/Avatar";
 import { BalanceBadge } from "../components/BalanceBadge";
@@ -48,6 +48,7 @@ export function FriendView() {
   const q = useFriend(id);
   const groups = new Map((useGroups().data ?? []).map((g) => [g.id, g]));
   const remove = useRemoveFriend();
+  const befriend = useAddFriend();
   const router = useRouter();
   const { set } = useQueryParams();
   const { ask, dialog } = useConfirm();
@@ -73,6 +74,14 @@ export function FriendView() {
         </div>
         <div className="flex items-center gap-2">
           <Button variant="secondary" data-testid="friend-settle" onClick={() => set({ settle: "1", friendId: f.user.id })}>Settle up</Button>
+          {/* Not a friend (only a co-member) or deleted: friend-only actions would just fail (hunt #92). */}
+          {f.isFriend === false ? (
+            f.user.status !== "deleted" && <Button data-testid="friend-befriend" loading={befriend.isPending}
+              onClick={() => befriend.mutate({ userId: f.user.id }, { onSuccess: () => toast(`${f.user.name} added as a friend`) })}>
+              <UserPlus className="size-4" /> Add as friend
+            </Button>
+          ) : (
+          <>
           <Button data-testid="friend-add-expense" onClick={() => set({ add: "1", friendId: f.user.id })}><Plus className="size-4" /> Add expense</Button>
           <M.Root modal={false}>
             <M.Trigger aria-label="More actions" data-testid="friend-more" className="hit inline-flex size-10 items-center justify-center rounded-full border border-border bg-surface hover:bg-bg-subtle">
@@ -86,6 +95,8 @@ export function FriendView() {
               </M.Content>
             </M.Portal>
           </M.Root>
+          </>
+          )}
         </div>
       </header>
       <FormError>{remove.error && (isApiError(remove.error, "BALANCE_NOT_ZERO") ? "Settle up before removing this friend." : remove.error.message)}</FormError>

@@ -76,7 +76,7 @@ export async function getFriend(db: Db, me: string, friendId: string): Promise<F
   }));
   const nonGroup = of(null);
   if (nonGroup.length) groups.push({ groupId: null, groupName: null, balances: nonGroup });
-  return { user, balances: (debtBalances(debts, me).get(friendId) ?? []).map(money), groups };
+  return { user, isFriend: await areFriends(db, me, friendId), balances: (debtBalances(debts, me).get(friendId) ?? []).map(money), groups };
 }
 
 export async function removeFriend(db: Db, me: string, friendId: string): Promise<void> {

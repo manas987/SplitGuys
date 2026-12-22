@@ -31,6 +31,8 @@ export type Debt = {
 
 export type Friend = { user: PublicUser; balances: Money[] };
 export type FriendDetail = Friend & {
+  /** False for someone I only share a group or expense with (or a deleted account): no friend actions. Old servers omit it. */
+  isFriend?: boolean;
   groups: {
     groupId: string | null;
     groupName: string | null;

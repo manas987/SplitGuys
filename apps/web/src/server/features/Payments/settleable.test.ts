@@ -60,3 +60,9 @@ test("restoring a deleted payment can't pay a debt that was settled meanwhile", 
   await pay(g.id, b, a, "500");
   expect(await fail(restoreExpense(pool(), b.id, first.id))).toBe("OVERPAYMENT");
 });
+
+test("hunt #92: the friend page says whether we are friends", async () => {
+  const { a, b, x } = await middle();
+  expect((await getFriend(pool(), a.id, x.id)).isFriend).toBe(true);
+  expect((await getFriend(pool(), a.id, b.id)).isFriend).toBe(false); // co-member only
+});

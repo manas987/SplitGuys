@@ -1,5 +1,5 @@
 import { nonZero, userMeta } from "@repo/core";
-import { useExpenses, useWithPending, useFriend, useMe, useRemoveFriend } from "@repo/api-client/react";
+import { useExpenses, useWithPending, useFriend, useMe, useRemoveFriend, useAddFriend } from "@repo/api-client/react";
 import { router, useLocalSearchParams, useNavigation } from "expo-router";
 import UserMinus from "lucide-react-native/icons/user-minus";
 import { ActivityIndicator, FlatList, RefreshControl, View } from "react-native";
@@ -20,13 +20,14 @@ export function FriendDetailScreen() {
   const pull = usePullRefresh(f.refetch, ex.refetch);
   const items = useWithPending(ex.data?.pages.flatMap((p) => p.items) ?? [], { friendId: id });
   const remove = useRemoveFriend();
+  const befriend = useAddFriend();
   const [confirm, ask] = useConfirm();
   const user = f.data?.user;
 
   // Fixed header: never scrolls under the status bar; destructive action lives here, not at the end of the feed.
   const top = (
     <View style={{ paddingHorizontal: space.xl, paddingTop: space.xl, paddingBottom: space.sm }}>
-      <Header right={user && user.status !== "deleted" ? (
+      <Header right={user && user.status !== "deleted" && f.data?.isFriend !== false ? (
         <IconButton testID="friend-remove" label="Remove friend" onPress={() => ask({
           title: `Remove ${user.name}?`, message: "Shared expenses stay. You can add them again later.", confirmLabel: "Remove",
           onConfirm: () => remove.mutate(id, { onSuccess: () => { toast(`${user.name} removed`); if (nav.isFocused()) router.back(); } }),
@@ -63,8 +64,14 @@ export function FriendDetailScreen() {
       {user!.status === "deleted" ? null : <View style={{ flexDirection: "row", gap: 8 }}>
         <View style={{ flex: 1 }}><Button testID="friend-settle" label="Settle up" variant="secondary" disabled={!nz.length}
           onPress={() => router.push({ pathname: "/settle", params: { friendId: id } })} /></View>
-        <View style={{ flex: 1 }}><Button testID="friend-add-expense" label="Add expense"
-          onPress={() => router.push({ pathname: "/expenses/new", params: { friendId: id } })} /></View>
+        {/* Only a co-member (not a friend): friend-only actions would fail; offer to add them instead (hunt #92). */}
+        {f.data?.isFriend === false ? (
+          <View style={{ flex: 1 }}><Button testID="friend-befriend" label="Add as friend" loading={befriend.isPending}
+            onPress={() => befriend.mutate({ userId: id }, { onSuccess: () => toast(`${user!.name} added as a friend`) })} /></View>
+        ) : (
+          <View style={{ flex: 1 }}><Button testID="friend-add-expense" label="Add expense"
+            onPress={() => router.push({ pathname: "/expenses/new", params: { friendId: id } })} /></View>
+        )}
       </View>}
       {remove.error ? <Text color="danger" testID="friend-remove-error">{errorMessage(remove.error)}</Text> : null}
       {groups.length ? (

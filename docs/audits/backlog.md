@@ -69,6 +69,11 @@
 | B-59 | ✅ | **Fixed** (hunt #28, #30, #31) · Queued writes record their owner, so the same person signing back in keeps them even without `me`; reads with data are persisted after a failed refetch; a failed refetch/"load more" over data on screen no longer replaces it with an error (except 403/404) | `offline.ts`, `mutations.ts`, `queries.ts` `held` |
 | B-60 | ✅ | **Fixed** (hunt #29, #33) · A write retrying after sign-out could go out as the next user; non-queued actions paused offline and ran later (delete account, settings, create group…), now they fail at once; web sign-out/deletion wipe the stored cache, a dead session counts as signed out | `offline.ts`, `mutations.ts` `useNamed`, `AccountView.tsx`, `DeleteAccountDialog.tsx` |
 | B-61 | ✅ | **Fixed** (hunt #27) · A second edit made before the first synced opened on the server copy and silently reverted the first; edit forms now open on `useWithQueuedEdit` (my latest queued edit applied) | `api-client/react/pending.ts`, mobile `edit.tsx`, web `AddExpenseModal.tsx` |
+| B-62 | ✅ | **Fixed** (hunt #13) · Mobile new expense: picking a group that hadn't loaded kept the old group's people/currency while Save stayed on; Save now waits until the form matches the pick | mobile `ExpenseFormScreen.tsx` |
+| B-63 | ✅ | **Fixed** (hunt #14) · Web composer: a friend added via "Add person" while another chip was toggled ended hidden but still charged; toggles are functional; Add can't double-submit | web `ExpenseComposer.tsx`, `ComposerContext.tsx` |
+| B-64 | ✅ | **Fixed** (hunt #89) · Landing: the faded ledger layer swallowed clicks on the hero CTA; now `pointer-events-none` | web `landing/ReceiptPile.tsx` |
+| B-65 | ✅ | **Fixed** (hunt #92) · Friend page for a co-member/deleted account offered friend-only actions that failed; `GET /friends/:id` adds optional `isFriend`, pages show "Add as friend" instead (old apps ignore it) | `friendsService.ts`, validator `FriendDetail`, web `FriendView.tsx`, mobile `FriendDetailScreen.tsx` |
+| B-66 | ✅ | **Fixed** (hunt #48, #50) · Mobile login: a double submit (keyboard + button) lost the session; a failed/limited resend was invisible or locked "Sign in" | mobile `AuthForm.tsx` |
 
 ## U: UX and UI
 

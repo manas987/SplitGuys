@@ -68,7 +68,8 @@ export function ReceiptPile({ children }: { children: ReactNode }) {
           ))}
         </div>
 
-        <div className="absolute inset-0 z-20 flex items-center justify-center px-5 motion-reduce:static motion-reduce:mt-14 motion-reduce:transform-none! motion-reduce:opacity-100!"
+        {/* pointer-events-none: while faded out it sits over the hero and swallowed "Start a group" clicks (hunt #89). */}
+        <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center px-5 motion-reduce:static motion-reduce:mt-14 motion-reduce:transform-none! motion-reduce:opacity-100!"
           style={css({ "--l": "clamp(0, calc((var(--p) - 0.3) / 0.45), 1)", opacity: "var(--l)", transform: "translateY(calc((1 - var(--l)) * 40vh)) scale(calc(0.94 + 0.06 * var(--l)))" })}>
           <LedgerPreview className="w-full max-w-2xl" />
         </div>

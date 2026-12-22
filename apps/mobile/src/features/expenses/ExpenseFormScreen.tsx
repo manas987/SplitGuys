@@ -74,6 +74,8 @@ export function ExpenseFormScreen({ initial, expense }: { initial: With; expense
   const set = (p: Partial<ExpenseForm>) => setMade((b) => b && { ...b, form: { ...b.form, ...p } });
   const gone = [...(left ?? [])].filter((id) => form.payer === id || form.included.includes(id));
   const built = buildExpenseInput(form);
+  // The picked group/friends haven't loaded yet: the form still holds the previous pick (hunt #13).
+  const behind = made?.builtFor !== withKey;
   const nameOf = (id: string) => people.find((p) => p.id === id)?.name ?? "Someone";
   const pending = create.isPending || update.isPending || upload.isPending;
   const mutErr = create.error ?? update.error ?? upload.error;
@@ -91,7 +93,7 @@ export function ExpenseFormScreen({ initial, expense }: { initial: With; expense
   const grow = { flexGrow: 1, flexShrink: 1, paddingHorizontal: 10 };
 
   const save = () => {
-    if (!built.ok || gone.length || sent.current) return;
+    if (!built.ok || gone.length || behind || sent.current) return;
     sent.current = true;
     haptic.success();
     const body = { ...built.body, id: draftId(built.body) };
@@ -130,7 +132,7 @@ export function ExpenseFormScreen({ initial, expense }: { initial: With; expense
   return (
     <Screen testID="expense-form-screen">
       <Header close title={title} testID="expense-close"
-        right={<Button testID="expense-save" label="Save" size="sm" onPress={save} disabled={!built.ok || gone.length > 0} loading={pending} />} />
+        right={<Button testID="expense-save" label="Save" size="sm" onPress={save} disabled={!built.ok || gone.length > 0 || behind} loading={pending || behind} />} />
       <WhoField value={w} chips={chips} autoFocus={askWho} onGroup={pickGroup} onFriend={toggleFriend}
         onRemove={(id) => (w.groupId ? setW({ groupId: null, friendIds: [] }) : toggleFriend(id))} />
       <Card style={{ padding: 16, gap: 12, borderRadius: radius.xl }}>

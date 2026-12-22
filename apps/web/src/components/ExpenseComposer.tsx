@@ -60,14 +60,18 @@ export function ExpenseComposer(p: Props) {
     // Through switchSplit, so Shares mode gets its default 1 each instead of blank rows.
     setForm(switchSplit({ ...form, groupId, people: ids, included: ids, payer: me.id, currencyCode: g?.defaultCurrency ?? form.currencyCode }, form.splitType));
   };
+  // Functional updates, deciding on/off from the current state: an "Add person" that lands later calls this from
+  // an older render, and must not undo a chip tapped meanwhile (hunt #14: hidden but still charged).
   const toggleFriend = (id: string) => {
-    const on = friendIds.includes(id);
-    setFriendIds(on ? friendIds.filter((x) => x !== id) : [...friendIds, id]);
-    const drop = (xs: string[]) => (on ? xs.filter((x) => x !== id) : [...xs, id]);
-    setForm((f) => ({
-      ...f, people: drop(f.people), included: drop(f.included), payer: on && f.payer === id ? me.id : f.payer,
-      values: f.splitType === "shares" && !on ? { ...f.values, [id]: "1" } : f.values, // a new person gets 1 share
-    }));
+    setFriendIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
+    setForm((f) => {
+      const on = f.people.includes(id);
+      const drop = (xs: string[]) => (on ? xs.filter((x) => x !== id) : [...xs, id]);
+      return {
+        ...f, people: drop(f.people), included: drop(f.included), payer: on && f.payer === id ? me.id : f.payer,
+        values: f.splitType === "shares" && !on ? { ...f.values, [id]: "1" } : f.values, // a new person gets 1 share
+      };
+    });
   };
 
   const result = buildExpenseInput(form);
