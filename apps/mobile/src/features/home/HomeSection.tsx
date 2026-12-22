@@ -5,6 +5,7 @@ import ChevronDown from "lucide-react-native/icons/chevron-down";
 import ChevronUp from "lucide-react-native/icons/chevron-up";
 import { useState } from "react";
 import { FlatList, Pressable, RefreshControl, View } from "react-native";
+import Animated, { FadeInDown } from "react-native-reanimated";
 import { BalanceTrail } from "@/features/shared/BalanceTrail";
 import { Avatar, ListRow, Text, useColors } from "@/ui";
 import { radius } from "@/ui/theme";
@@ -45,7 +46,7 @@ export function HomeSection({ id, title, rows, empty, refresh }: {
   );
 
   return (
-    <View style={{ flexShrink: 1, gap: 8 }}>
+    <Animated.View entering={FadeInDown.delay(id === "groups" ? 80 : 160).springify().damping(16)} style={{ flexShrink: 1, gap: 8 }}>
       <Text variant="micro" color="textMuted">{title}</Text>
       <View style={{ flexShrink: 1, backgroundColor: c.surface, borderColor: c.border, borderWidth: 1, borderRadius: radius.lg, overflow: "hidden" }}>
         <FlatList testID={`home-${id}-list`} style={{ flexGrow: 0 }} data={shown} keyExtractor={(r) => r.id}
@@ -56,6 +57,6 @@ export function HomeSection({ id, title, rows, empty, refresh }: {
               trailing={<BalanceTrail balances={r.balances} />} onPress={() => router.push(r.href as never)} />
           )} />
       </View>
-    </View>
+    </Animated.View>
   );
 }

@@ -44,7 +44,7 @@ export function SpendingScreen() {
         <>
           <Card style={{ padding: 20, gap: 4 }}>
             <Text variant="micro" color="textMuted">You spent</Text>
-            <Text variant="display" testID="spending-total">{converted ? "≈ " : ""}{formatMoney(s.total, cur)}</Text>
+            <Text variant="money" testID="spending-total">{converted ? "≈ " : ""}{formatMoney(s.total, cur)}</Text>
             <Text variant="caption" color="textMuted">
               {s.count} expense{s.count === 1 ? "" : "s"}{converted ? " · converted at today’s rates" : ""}
               {s.missing.length ? ` · ${s.missing.join(", ")} not included` : ""}

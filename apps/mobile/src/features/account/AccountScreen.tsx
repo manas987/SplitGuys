@@ -37,7 +37,7 @@ export function AccountScreen() {
 
   return (
     <Screen testID="account-screen">
-      <Text variant="title1">Account</Text>
+      <Text variant="title1">Your <Text variant="title1" color="textFaint">account</Text></Text>
       {u ? (
         <>
           <View style={{ alignItems: "center", gap: 8 }}>

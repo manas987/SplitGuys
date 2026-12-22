@@ -6,7 +6,9 @@
 | Path | Exports | Props |
 |---|---|---|
 | `ui/Text.tsx` | `Text` | `TextProps & {variant?: TypeVariant = "body", color?: keyof Colors = "text"}` |
-| `ui/Button.tsx` | `Button` | `{label, onPress, testID, variant?: "primary"\|"secondary"\|"ghost"\|"danger", size?: "md"\|"sm", disabled?, loading?}` |
+| `ui/Button.tsx` | `Button` | `{label, onPress, testID, variant?: "primary"\|"secondary"\|"ghost"\|"danger", size?: "md"\|"sm", disabled?, loading?, arrow?}`: spring press (`Press`); `arrow` adds a trailing circle arrow |
+| `ui/Press.tsx` | `Press` | Pressable that springs to `to` (default 0.96) on the UI thread; used by Button, Chip, IconButton, TabBar |
+| `ui/TabBar.tsx` | `TabBar` | dark floating pill, icons only; active tab = light circle; the `add` route is a bigger white + circle that pushes `/expenses/new` |
 | `ui/Card.tsx` | `Card` | `{children, style?, testID?}` |
 | `ui/Chip.tsx` | `Chip` | `{label, onPress?, testID, selected?, icon?, error?}` |
 | `ui/Input.tsx` | `Input` | `TextInputProps & {label, testID, error?, hint?, hideLabel?, leading?, trailing?}` |
@@ -30,7 +32,9 @@
 ## How it works
 - Colours come from `useColors()` (light/dark by system scheme). Tokens: `bg`, `bgSubtle`, `surface`, `surfaceRaised`, `border`, `borderStrong`, `text`, `textMuted`, `textFaint`, `ink`, `onInk`, `owed`, `owedBg`, `owe`, `oweBg`, `settled`, `accent`, `danger`, `warningBg`.
 - Type scale `type.*`: display 40, title1 28, title2 20, title3 17, body 15, bodyStrong, caption 13, micro 11 uppercase.
-- Spacing `space` xs 4 … section 32; `radius` sm 8, md 12, lg 20, xl 28, full.
+- Spacing `space` xs 4 … section 32; `radius` sm 8, md 14, lg 24, xl 32, full.
+- Fonts: `fonts.display` Bricolage Grotesque 600 (headings), `fonts.dots` Doto 900 (dot-matrix; the `money` type variant for hero amounts and the Home greeting name), Inter for body. `<Text variant="money">` sets `.` and `,` in the display face because Doto draws them as crosses. Amount inputs stay `display`.
+- `CardList` rows and Home sections enter with a staggered `FadeInDown` spring.
 
 ## Rules and invariants
 - Every interactive kit component takes a required `testID` (used by `e2e/smoke.ts`).

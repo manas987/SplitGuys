@@ -49,7 +49,7 @@ export function ExpenseDetailScreen() {
       ) : null} />
       <CategoryTile category={e.category} payment={e.isPayment} size={56} />
       <Text variant="title1" testID="expense-title">{e.isPayment ? "Payment" : e.description}</Text>
-      <Text variant="display" testID="expense-detail-amount" style={{ fontVariant: ["tabular-nums"] }}>{amountText(e.amountMinor, e.currencyCode)}</Text>
+      <Text variant="money" testID="expense-detail-amount" style={{ fontVariant: ["tabular-nums"] }}>{amountText(e.amountMinor, e.currencyCode)}</Text>
       {net.minor !== "0" && !e.isPayment ? (
         <View style={{ flexDirection: "row" }}><BalancePill m={{ currencyCode: e.currencyCode, amountMinor: net.minor }} text={`${net.label} ${amountText(net.minor, e.currencyCode)}`} /></View>
       ) : null}

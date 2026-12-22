@@ -6,7 +6,7 @@ import { useState } from "react";
 import { View } from "react-native";
 import { balanceWords, errorMessage } from "@/features/format";
 import { AuthImage } from "@/features/shared/AuthImage";
-import { Avatar, AvatarStack, type CardItem, CardList, Chip, Empty, ErrorState, IconButton, ListRow, Loading, Screen, Text, radius, useColors } from "@/ui";
+import { Avatar, type CardItem, CardList, Chip, Empty, ErrorState, IconButton, ListRow, Loading, Screen, Text, radius, useColors } from "@/ui";
 
 type Filter = "all" | "outstanding" | "settled";
 
@@ -23,7 +23,6 @@ export function GroupsScreen() {
     return (
       <ListRow testID={`group-row-${g.name}`} title={g.name}
         meta={`${g.members.length} members${nz.length ? "" : " · settled up"}`}
-        below={<View style={{ marginTop: 4 }}><AvatarStack users={g.members} /></View>}
         leading={g.coverUrl ? <AuthImage testID={`group-cover-thumb-${g.name}`} url={g.coverUrl} style={{ width: 48, height: 48, borderRadius: radius.md }} /> : <Avatar id={g.id} name={g.name} size={48} square />}
         onPress={() => router.push(`/groups/${g.id}`)}
         trailing={<View style={{ alignItems: "flex-end" }}>{nz.map((m) => (
@@ -41,7 +40,7 @@ export function GroupsScreen() {
     <Screen testID="groups-screen" scroll={false}>
       <CardList items={rows} refresh={{ refreshing: q.isRefetching, onRefresh: () => void q.refetch() }} header={<>
         <View style={{ flexDirection: "row", alignItems: "center" }}>
-          <Text variant="title1" style={{ flex: 1 }}>Groups</Text>
+          <Text variant="title1" style={{ flex: 1 }}>Your <Text variant="title1" color="textFaint">groups</Text></Text>
           <IconButton testID="groups-new" label="New group" onPress={() => router.push("/groups/new")}><Plus color={c.text} size={20} /></IconButton>
         </View>
         <View style={{ flexDirection: "row", gap: 8 }}>

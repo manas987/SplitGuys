@@ -1,5 +1,5 @@
-import { InterTight_500Medium } from "@expo-google-fonts/inter-tight/500Medium";
-import { Lora_400Regular_Italic } from "@expo-google-fonts/lora/400Regular_Italic";
+import { Doto_900Black } from "@expo-google-fonts/doto/900Black";
+import { BricolageGrotesque_600SemiBold } from "@expo-google-fonts/bricolage-grotesque/600SemiBold";
 import { Inter_400Regular } from "@expo-google-fonts/inter/400Regular";
 import { Inter_600SemiBold } from "@expo-google-fonts/inter/600SemiBold";
 import { ApiProvider, onRestored, registerQueue, useLiveSync, useMe } from "@repo/api-client/react";
@@ -30,7 +30,7 @@ const MODALS = ["expenses/new", "settle"];
 function RootStack() {
   const { status } = useAuth();
   const c = useColors();
-  const [fontsLoaded, fontError] = useFonts({ InterTight_500Medium, Lora_400Regular_Italic, Inter_400Regular, Inter_600SemiBold });
+  const [fontsLoaded, fontError] = useFonts({ BricolageGrotesque_600SemiBold, Doto_900Black, Inter_400Regular, Inter_600SemiBold });
   const ready = status !== "loading" && (fontsLoaded || !!fontError);
 
   useEffect(() => {

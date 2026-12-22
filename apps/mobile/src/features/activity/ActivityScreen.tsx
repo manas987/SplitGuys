@@ -40,7 +40,7 @@ export function ActivityScreen() {
   useEffect(() => { if (starved) void fetchNextPage(); }, [starved, fetchNextPage]);
   return (
     <Screen testID="activity-screen" scroll={false}>
-      <Text variant="title1">Activity</Text>
+      <Text variant="title1">Recent <Text variant="title1" color="textFaint">activity</Text></Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         {(Object.keys(ACTIVITY_FILTERS) as ActivityFilter[]).map((f) => (
           <Chip key={f} testID={`activity-filter-${f}`} label={ACTIVITY_FILTERS[f]} selected={filter === f} onPress={() => setFilter(f)} />

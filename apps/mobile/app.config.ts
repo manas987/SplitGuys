@@ -82,7 +82,7 @@ const withReleaseSigning: ConfigPlugin = (config) =>
 const config: ExpoConfig = {
   name: "SplitGuys",
   slug: "splitguys",
-  version: "1.0.0",
+  version: "2.0.0",
   orientation: "portrait",
   scheme: "splitguys",
   userInterfaceStyle: "automatic",
@@ -92,7 +92,7 @@ const config: ExpoConfig = {
     adaptiveIcon: { foregroundImage: "./assets/adaptive-icon.png", backgroundColor: "#F7F5F0" },
     package: "dev.splitguys.app",
     // Google Play: bump on EVERY upload (Play rejects a reused versionCode). See docs/ops/play-store.md.
-    versionCode: 1,
+    versionCode: 2,
     // Android App Links: https://<web host>/join/<code> opens the app. Verified against the web's
     // /.well-known/assetlinks.json (apps/web/public), which must list this signing key's SHA-256.
     intentFilters: [{

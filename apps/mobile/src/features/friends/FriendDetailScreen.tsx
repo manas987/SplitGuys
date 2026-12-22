@@ -6,7 +6,7 @@ import { ActivityIndicator, FlatList, RefreshControl, View } from "react-native"
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ExpenseRow } from "@/features/expenses/ExpenseRow";
 import { balanceWords, errorMessage } from "@/features/format";
-import { BalancePill } from "@/features/shared/BalanceTrail";
+import { BalanceHero } from "@/features/shared/BalanceTrail";
 import { Avatar, Button, Card, Empty, ErrorState, Header, IconButton, ListRow, Loading, Text, space, toast, useColors, useConfirm } from "@/ui";
 import { OfflineBanner, PendingWrites } from "@/ui/SyncStatus";
 
@@ -51,10 +51,10 @@ export function FriendDetailScreen() {
         <Avatar id={user!.id} name={user!.name} size={88} />
         <Text variant="title1" testID="friend-name">{user!.name}</Text>
         <Text variant="caption" color="textMuted">{userMeta(user!)}</Text>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 6 }}>
+        <View style={{ alignItems: "center", gap: 6 }}>
           {nz.map((m) => (
-            <BalancePill key={m.currencyCode} m={m} testID={`friend-balance-${m.currencyCode}`}
-              text={balanceWords(m).replace("you are owed", `${user!.name} owes you`).replace("you owe", `you owe ${user!.name}`)} />
+            <BalanceHero center key={m.currencyCode} m={m} testID={`friend-balance-${m.currencyCode}`}
+              label={BigInt(m.amountMinor) > 0n ? `${user!.name} owes you` : `you owe ${user!.name}`} />
           ))}
         </View>
         {!nz.length ? <Text color="settled" testID="friend-balance">All settled up</Text> : null}

@@ -93,7 +93,7 @@ Rules:
 
 | Role | Family | Notes |
 |---|---|---|
-| Display / amounts | **Inter Tight 500** (Google Fonts) | Page titles, the balance hero, amounts on detail screens. Tight negative tracking at large sizes. CSS class `font-display` |
+| Display / amounts | **Inter Tight 500** on web; **Bricolage Grotesque 600** on mobile (v2), with **Doto 900** for hero amounts | Page titles, the balance hero, amounts on detail screens. Tight negative tracking at large sizes. CSS class `font-display` |
 | Accent | **Lora Italic 400** | Only the single emphasised word in a marketing/auth headline ("Who owes what, *sorted.*"). Class `font-accent` |
 | Handwriting | **Beth Ellen** | Only handwritten props on the landing page (sticky note, polaroid caption). Never for the logo, headings or numbers: it is not readable at small sizes. Class `font-script` |
 | UI / body | **Inter** (web: `next/font`; RN: `@expo-google-fonts/inter`) | Everything else. Use `font-variant-numeric: tabular-nums` for amounts in lists |
@@ -323,7 +323,7 @@ A pill at the bottom center (above the nav on mobile), `ink` bg, `on-ink` text, 
 - Touch targets ≥ 44. Haptics: light on chip select, success on save/settle.
 - Amount entry uses `keyboardType="decimal-pad"` with the amount field autofocused on open.
 - Dark mode follows `useColorScheme()`, with an override in Settings.
-- Fonts: load Inter Tight, Lora Italic and Inter via `expo-font`. Fall back to the system sans while loading so the UI never blocks.
+- Fonts (mobile v2): load Bricolage Grotesque, Doto and Inter via `expo-font`; no serif accent on mobile. Fall back to the system sans while loading so the UI never blocks.
 
 ---
 

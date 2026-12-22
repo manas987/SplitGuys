@@ -5,7 +5,7 @@ import { Pressable, View } from "react-native";
 import { retryText } from "@/features/dates";
 import { errorMessage } from "@/features/format";
 import { useAuth } from "@/state/AuthProvider";
-import { Button, Halftone, Input, Screen, Text, fonts, radius, toast, useColors } from "@/ui";
+import { Button, Halftone, Input, Screen, Text, radius, toast, useColors } from "@/ui";
 import { Email } from "@repo/validator";
 
 // The server's own schema: a looser regex let through addresses the API then rejects with a generic error.
@@ -72,7 +72,7 @@ export function AuthForm() {
       <Halftone height={sent ? 120 : 240} opacity={0.75} />
       {!sent ? (
         <>
-          <Text variant="display">Who owes what, <Text variant="display" style={{ fontFamily: fonts.accent }}>sorted.</Text></Text>
+          <Text variant="display">Who owes what, <Text variant="display" color="textFaint">sorted.</Text></Text>
           <Text color="textMuted">Sign in or create your account with just your email. No passwords.</Text>
         </>
       ) : (

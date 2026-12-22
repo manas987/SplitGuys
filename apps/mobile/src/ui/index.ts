@@ -7,6 +7,7 @@ export { Chip } from "./Chip";
 export { useConfirm } from "./Confirm";
 export { Halftone } from "./Halftone";
 export { Header, IconButton } from "./Header";
+export { Press } from "./Press";
 export { Input } from "./Input";
 export { ListRow } from "./ListRow";
 export { SwipeToDelete } from "./SwipeToDelete";

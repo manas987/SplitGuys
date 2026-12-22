@@ -36,7 +36,7 @@ The SHA-256 that apps installed from Play are signed with is listed under Play C
 
 ## Versioning
 
-- `version` (`versionName`, which users see) is `1.0.0` in `app.config.ts`. Keep it in sync with `package.json`.
+- `version` (`versionName`, which users see) is `2.0.0` in `app.config.ts`. Keep it in sync with `package.json`.
 - `android.versionCode` in `app.config.ts` must be **bumped by 1 for every AAB uploaded to Play**, on any track. Play rejects a versionCode that it has already seen. Bump it, prebuild, then build.
 
 ## Play upload build (AAB)

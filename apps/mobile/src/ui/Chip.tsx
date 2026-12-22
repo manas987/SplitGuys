@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet } from "react-native";
+import { StyleSheet } from "react-native";
+import { Press } from "./Press";
 import { haptic } from "./haptics";
 import { Text } from "./Text";
 import { radius, useColors } from "./theme";
@@ -11,7 +12,7 @@ type Props = { label: string; onPress?: () => void; testID: string; selected?: b
 export function Chip({ label, onPress, testID, selected, icon, error }: Props) {
   const c = useColors();
   return (
-    <Pressable
+    <Press
       testID={testID}
       accessibilityRole={onPress ? "button" : undefined}
       accessibilityState={onPress ? { selected: !!selected } : undefined}
@@ -25,7 +26,7 @@ export function Chip({ label, onPress, testID, selected, icon, error }: Props) {
     >
       {icon}
       <Text variant="caption" style={{ color: selected ? c.onInk : error ? c.danger : c.text, fontWeight: "600" }} numberOfLines={1}>{label}</Text>
-    </Pressable>
+    </Press>
   );
 }
 

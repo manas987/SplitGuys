@@ -2,7 +2,8 @@ import { router } from "expo-router";
 import ArrowLeft from "lucide-react-native/icons/arrow-left";
 import X from "lucide-react-native/icons/x";
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { Press } from "./Press";
 import { Text } from "./Text";
 import { radius, useColors } from "./theme";
 
@@ -27,10 +28,10 @@ export function Header({ title, right, close, testID = "header-back", onBack }: 
 export function IconButton({ onPress, testID, label, children }: { onPress: () => void; testID: string; label: string; children: ReactNode }) {
   const c = useColors();
   return (
-    <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
-      style={({ pressed }) => [styles.icon, { backgroundColor: pressed ? c.bgSubtle : c.surface, borderColor: c.border }]}>
+    <Press testID={testID} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} to={0.88}
+      style={[styles.icon, { backgroundColor: c.surface, borderColor: c.border }]}>
       {children}
-    </Pressable>
+    </Press>
   );
 }
 

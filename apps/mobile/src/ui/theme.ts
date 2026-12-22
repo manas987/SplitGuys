@@ -25,14 +25,15 @@ export const pastels = ["#E8EEDB", "#F6E3D3", "#E1E7F5", "#F1E1EC", "#EFE8D2", "
 const pastelsDark = ["#2A3123", "#3A2C22", "#232A3A", "#352632", "#34301F", "#20332F"];
 
 export const fonts = {
-  display: "InterTight_500Medium", // headings + amounts
-  accent: "Lora_400Regular_Italic", // the one emphasised headline word
+  display: "BricolageGrotesque_600SemiBold", // headings + amounts
+  dots: "Doto_900Black", // dot-matrix accent: greeting name + hero balance
   sans: "Inter_400Regular",
   sansSemi: "Inter_600SemiBold",
 };
 
 export const type = {
   display: { fontFamily: fonts.display, fontSize: 40, lineHeight: 44, letterSpacing: -1.2 },
+  money: { fontFamily: fonts.dots, fontSize: 44, lineHeight: 52 }, // hero amounts (dot-matrix)
   title1: { fontFamily: fonts.display, fontSize: 28, lineHeight: 34, letterSpacing: -0.56 },
   title2: { fontFamily: fonts.sansSemi, fontSize: 20, lineHeight: 26, letterSpacing: -0.2 },
   title3: { fontFamily: fonts.sansSemi, fontSize: 17, lineHeight: 22, letterSpacing: -0.17 },
@@ -44,7 +45,7 @@ export const type = {
 export type TypeVariant = keyof typeof type;
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, section: 32 };
-export const radius = { sm: 8, md: 12, lg: 20, xl: 28, full: 9999 };
+export const radius = { sm: 8, md: 14, lg: 24, xl: 32, full: 9999 };
 
 export function useColors(): Colors {
   return useColorScheme() === "dark" ? dark : light;

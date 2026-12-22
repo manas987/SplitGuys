@@ -2,7 +2,7 @@ import { nonZero } from "@repo/core";
 import type { Money } from "@repo/api-client";
 import { View } from "react-native";
 import { balanceWords } from "@/features/format";
-import { Text, useColors } from "@/ui";
+import { Amount, Text, useColors } from "@/ui";
 
 // Every non-zero currency, right-aligned, word + color. Shared by Home and Friends so they agree.
 export function BalanceTrail({ balances }: { balances: Money[] }) {
@@ -24,6 +24,16 @@ export function BalancePill({ m, text, testID }: { m: Money; text: string; testI
   return (
     <View testID={testID} style={{ backgroundColor: owed ? c.owedBg : c.oweBg, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 }}>
       <Text variant="bodyStrong" color={owed ? "owed" : "owe"}>{text}</Text>
+    </View>
+  );
+}
+
+// Detail-screen hero: a small label ("you owe overall") over the amount in the dot-matrix money face.
+export function BalanceHero({ m, label, testID, center }: { m: Money; label: string; testID?: string; center?: boolean }) {
+  return (
+    <View testID={testID} style={{ alignItems: center ? "center" : "flex-start" }}>
+      <Text variant="bodyStrong" color={BigInt(m.amountMinor) > 0n ? "owed" : "owe"}>{label}</Text>
+      <Amount minor={m.amountMinor} currencyCode={m.currencyCode} variant="money" />
     </View>
   );
 }

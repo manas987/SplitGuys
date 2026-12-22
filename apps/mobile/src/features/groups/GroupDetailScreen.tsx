@@ -6,8 +6,8 @@ import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Expense } from "@repo/api-client";
 import { ExpenseRow } from "@/features/expenses/ExpenseRow";
-import { balanceWords, errorMessage, groupByMonth } from "@/features/format";
-import { BalancePill } from "@/features/shared/BalanceTrail";
+import { errorMessage, groupByMonth } from "@/features/format";
+import { BalanceHero } from "@/features/shared/BalanceTrail";
 import { Empty, ErrorState, Loading, Text, radius, space, useColors } from "@/ui";
 import { amountText } from "@/ui/amountFormat";
 import { OfflineBanner, PendingWrites } from "@/ui/SyncStatus";
@@ -43,8 +43,8 @@ export function GroupDetailScreen() {
       <GroupCover type={group.type} coverUrl={group.coverUrl} />
       {sheet(<>
         <Text variant="title1" testID="group-name-title">{group.name}{group.deletedAt ? " (deleted)" : ""}</Text>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-          {mine.map((m) => <BalancePill key={m.currencyCode} m={m} testID={`group-my-balance-${m.currencyCode}`} text={`${balanceWords(m)} overall`} />)}
+        <View style={{ gap: 6 }}>
+          {mine.map((m) => <BalanceHero key={m.currencyCode} m={m} testID={`group-my-balance-${m.currencyCode}`} label={`${BigInt(m.amountMinor) > 0n ? "you are owed" : "you owe"} overall`} />)}
         </View>
         {!mine.length ? <Text color="settled" testID="group-my-balance">You are settled up</Text> : null}
         {myDebts.length ? (

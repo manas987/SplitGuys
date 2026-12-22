@@ -12,8 +12,8 @@
 | Route (file) | Screen | What it does / hooks |
 |---|---|---|
 | `(auth)/login.tsx` | `auth/AuthForm` | email → code (+ name if new) → `signIn(token)`; `useAuthStart`, `useVerifyCode` |
-| `(tabs)/_layout.tsx` | tabs | floating pill tab bar: Home, Groups, + FAB, Activity, Account; FAB intercepts `tabPress` → `/expenses/new` |
-| `(tabs)/index.tsx` | `home/HomeScreen` | balance hero (≈ total via `combineTotals` when rates known), then a Groups section above a Friends section (`home/HomeSection`: each card shrinks to its rows and scrolls inside itself when long); onboarding + import prompt when both are empty; `useBalances`, `useFx`, `useMe` |
+| `(tabs)/_layout.tsx` | tabs | dark floating icon-only pill tab bar (`ui/TabBar`): Home, Groups, + FAB, Activity, Account; FAB intercepts `tabPress` → `/expenses/new` |
+| `(tabs)/index.tsx` | `home/HomeScreen` | "Hi, {name}" (name in Doto), tinted balance hero card `home/HomeHero` (owe/owed/settled tint, glow, halftone strip, Doto amount, "You owe / Owed to you" tiles; ≈ total via `combineTotals` when rates known), then a Groups section above a Friends section (`home/HomeSection`: each card shrinks to its rows and scrolls inside itself when long); onboarding + import prompt when both are empty; `useBalances`, `useFx`, `useMe` |
 | `(tabs)/groups.tsx` | `groups/GroupsScreen` | group list; New group, Import; `useGroups` |
 | `(tabs)/add.tsx` | `Redirect` | only rendered on a deep link; redirects to `/expenses/new` |
 | `(tabs)/activity.tsx` | `activity/ActivityScreen` | feed with Restore on deleted expenses; `useActivity`, `useRestoreExpense` |
@@ -26,7 +26,7 @@
 | `friends/add.tsx` | `friends/AddFriendScreen` | add by email (+ name); then `router.replace` to the friend |
 | `friends/[id].tsx` | `friends/FriendDetailScreen` | balance per group, shared expenses (`useExpenses({friendId})` + `useWithPending`), Add expense, Settle, Remove |
 | `groups/new.tsx` | `groups/NewGroupScreen` | name, type, members from friends; `useCreateGroup` |
-| `groups/[id]/index.tsx` | `groups/GroupDetailScreen` | cover band, name (no member avatars), my balance pill + "You owe X / X owes you" lines (my rows of `simplifiedDebts`), expenses only (`useWithPending`); Add expense + Settle up are floating buttons bottom right (`GroupFabs`: labelled at rest, round icons while scrolling down). Balances detail + simplify toggle live in group settings |
+| `groups/[id]/index.tsx` | `groups/GroupDetailScreen` | cover band, name (no member avatars), my balance as a Doto hero (`BalanceHero`) + "You owe X / X owes you" lines (my rows of `simplifiedDebts`), expenses only (`useWithPending`); Add expense + Settle up are floating buttons bottom right (`GroupFabs`: labelled at rest, round icons while scrolling down). Balances detail + simplify toggle live in group settings |
 | `groups/[id]/settings.tsx` | `groups/GroupSettingsScreen` | rename, type, currency, Balances (`GroupBalances`: simplify toggle, suggested payments, member balances), cover photo, members (add/remove), share invite link, leave, delete/restore |
 | `settle.tsx` (modal) | `settle/SettleScreen` | pick a debt (`?groupId|friendId`, optional `from/to/currency`), amount, date → `useCreatePayment().fire` |
 | `join/[code].tsx` | `join/JoinScreen` | invite preview → join → `/groups/<id>` |

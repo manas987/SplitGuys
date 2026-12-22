@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { FlatList, RefreshControl, View, type ViewStyle } from "react-native";
+import Animated, { FadeInDown } from "react-native-reanimated";
 import { radius, space, useColors } from "./theme";
 
 export type CardItem = { key: string; render: () => ReactNode };
@@ -25,7 +26,8 @@ export function CardList({ items, header, refresh, testID }: {
       testID={testID}
       data={items}
       keyExtractor={(i) => i.key}
-      renderItem={({ item, index }) => <View style={slice(index === 0, index === items.length - 1)}>{item.render()}</View>}
+      // First rows slide in one after another; later ones (scrolled to) just appear.
+      renderItem={({ item, index }) => <Animated.View entering={index < 10 ? FadeInDown.delay(index * 45).springify().damping(16) : undefined} style={slice(index === 0, index === items.length - 1)}>{item.render()}</Animated.View>}
       ListHeaderComponent={<View style={{ gap: space.lg, paddingBottom: items.length ? space.lg : 0 }}>{header}</View>}
       contentContainerStyle={{ paddingBottom: 120 }}
       keyboardShouldPersistTaps="handled"
