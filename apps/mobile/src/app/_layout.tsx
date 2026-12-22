@@ -16,6 +16,7 @@ import { takeJoin } from "@/state/pendingJoin";
 import { persist, queryClient } from "@/state/queryClient";
 import { loadScheme } from "@/state/theme";
 import { ToastHost } from "@/ui/Toast";
+import { ActionSheetHost } from "@/ui/ActionSheet";
 import { useColors } from "@/ui/theme";
 
 SplashScreen.preventAutoHideAsync();
@@ -58,6 +59,7 @@ function RootStack() {
       </Stack>
       {status === "signedIn" ? <LiveSync /> : null}
       <ToastHost />
+      <ActionSheetHost />
     </>
   );
 }

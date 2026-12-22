@@ -7,19 +7,20 @@ import { useState } from "react";
 import { FlatList, Pressable, RefreshControl, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { BalanceTrail } from "@/features/shared/BalanceTrail";
-import { Avatar, ListRow, Text, useColors } from "@/ui";
+import { Avatar, ListRow, Text, useColors, usePullRefresh } from "@/ui";
 import { radius } from "@/ui/theme";
 
 export type HomeRow = { id: string; name: string; balances: Money[]; square?: boolean; testID: string; href: string };
 
 /** One titled card on Home. Shrinks to its rows; when space runs out, the list scrolls inside the card. */
-export function HomeSection({ id, title, rows, empty, refresh }: {
+export function HomeSection({ id, title, rows, empty, refetch }: {
   id: "groups" | "friends";
   title: string;
   rows: HomeRow[];
   empty: { text: string; href: string };
-  refresh: { refreshing: boolean; onRefresh: () => void };
+  refetch: () => Promise<unknown>;
 }) {
+  const pull = usePullRefresh(refetch); // per section: only the pulled card spins
   const c = useColors();
   const [showSettled, setShowSettled] = useState(false);
   const open = rows.filter((r) => nonZero(r.balances).length);
@@ -51,7 +52,7 @@ export function HomeSection({ id, title, rows, empty, refresh }: {
       <View style={{ flexShrink: 1, backgroundColor: c.surface, borderColor: c.border, borderWidth: 1, borderRadius: radius.lg, overflow: "hidden" }}>
         <FlatList testID={`home-${id}-list`} style={{ flexGrow: 0 }} data={shown} keyExtractor={(r) => r.id}
           ItemSeparatorComponent={() => <View style={line} />} ListFooterComponent={footer} nestedScrollEnabled
-          refreshControl={<RefreshControl refreshing={refresh.refreshing} onRefresh={refresh.onRefresh} tintColor={c.textMuted} colors={[c.text]} progressBackgroundColor={c.surface} />}
+          refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} tintColor={c.textMuted} colors={[c.text]} progressBackgroundColor={c.surface} />}
           renderItem={({ item: r }) => (
             <ListRow testID={r.testID} title={r.name} leading={<Avatar id={r.id} name={r.name} square={r.square} />}
               trailing={<BalanceTrail balances={r.balances} />} onPress={() => router.push(r.href as never)} />

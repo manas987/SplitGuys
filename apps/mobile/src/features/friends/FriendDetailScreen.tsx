@@ -7,7 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { ExpenseRow } from "@/features/expenses/ExpenseRow";
 import { balanceWords, errorMessage } from "@/features/format";
 import { BalanceHero } from "@/features/shared/BalanceTrail";
-import { Avatar, Button, Card, Empty, ErrorState, Header, IconButton, ListRow, Loading, Text, space, toast, useColors, useConfirm } from "@/ui";
+import { Avatar, Button, Card, Empty, ErrorState, Header, IconButton, ListRow, Loading, Text, space, toast, useColors, useConfirm, usePullRefresh } from "@/ui";
 import { OfflineBanner, PendingWrites } from "@/ui/SyncStatus";
 
 export function FriendDetailScreen() {
@@ -17,6 +17,7 @@ export function FriendDetailScreen() {
   const me = useMe().data?.id ?? "";
   const f = useFriend(id);
   const ex = useExpenses({ friendId: id });
+  const pull = usePullRefresh(f.refetch, ex.refetch);
   const items = useWithPending(ex.data?.pages.flatMap((p) => p.items) ?? [], { friendId: id });
   const remove = useRemoveFriend();
   const [confirm, ask] = useConfirm();
@@ -24,7 +25,7 @@ export function FriendDetailScreen() {
 
   // Fixed header: never scrolls under the status bar; destructive action lives here, not at the end of the feed.
   const top = (
-    <View style={{ paddingHorizontal: space.xl, paddingBottom: space.sm }}>
+    <View style={{ paddingHorizontal: space.xl, paddingTop: space.xl, paddingBottom: space.sm }}>
       <Header right={user && user.status !== "deleted" ? (
         <IconButton testID="friend-remove" label="Remove friend" onPress={() => ask({
           title: `Remove ${user.name}?`, message: "Shared expenses stay. You can add them again later.", confirmLabel: "Remove",
@@ -77,7 +78,7 @@ export function FriendDetailScreen() {
       ) : null}
       <OfflineBanner />
       <PendingWrites only={{ friendId: id }} />
-      <Text variant="micro" color="textMuted" style={{ paddingHorizontal: 4 }}>Shared expenses</Text>
+      <Text variant="micro" color="textMuted">Shared expenses</Text>
     </View>
   );
 
@@ -90,7 +91,7 @@ export function FriendDetailScreen() {
         keyExtractor={(e) => e.id}
         ListHeaderComponent={head}
         contentContainerStyle={{ paddingHorizontal: 4 }}
-        refreshControl={<RefreshControl refreshing={f.isRefetching || ex.isRefetching} onRefresh={() => { void f.refetch(); void ex.refetch(); }} tintColor={c.textMuted} />}
+        refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} tintColor={c.textMuted} />}
         renderItem={({ item }) => <ExpenseRow e={item} me={me} />}
         onEndReached={() => ex.hasNextPage && !ex.isFetchingNextPage && ex.fetchNextPage()}
         ListEmptyComponent={ex.isPending ? <Loading /> : <Empty text="No shared expenses yet." action={{ testID: "friend-empty-add", label: "Add an expense", onPress: () => router.push({ pathname: "/expenses/new", params: { friendId: id } }) }} />}

@@ -42,8 +42,8 @@ export function DateSheet({ value, onChange, visible, onClose }: { visible: bool
               <View key={di} style={{ flex: 1, alignItems: "center" }}>
                 {day ? (
                   <Pressable testID={`date-day-${iso}`} accessibilityRole="button" accessibilityLabel={iso} accessibilityState={{ selected: on }} onPress={() => pick(iso)}
-                    style={{ width: 40, height: 40, borderRadius: radius.full, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.ink : "transparent", borderWidth: iso === today && !on ? 1 : 0, borderColor: c.borderStrong }}>
-                    <Text style={{ color: on ? c.onInk : c.text }}>{day}</Text>
+                    style={{ width: 40, height: 40, borderRadius: radius.full, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.sel : "transparent", borderWidth: iso === today && !on ? 1 : 0, borderColor: c.borderStrong }}>
+                    <Text style={{ color: on ? c.onSel : c.text }}>{day}</Text>
                   </Pressable>
                 ) : null}
               </View>

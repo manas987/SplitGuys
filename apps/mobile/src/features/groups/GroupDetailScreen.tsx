@@ -8,7 +8,7 @@ import type { Expense } from "@repo/api-client";
 import { ExpenseRow } from "@/features/expenses/ExpenseRow";
 import { errorMessage, groupByMonth } from "@/features/format";
 import { BalanceHero } from "@/features/shared/BalanceTrail";
-import { Empty, ErrorState, Loading, Text, radius, space, useColors } from "@/ui";
+import { Empty, ErrorState, Loading, Text, radius, space, useColors, usePullRefresh } from "@/ui";
 import { amountText } from "@/ui/amountFormat";
 import { OfflineBanner, PendingWrites } from "@/ui/SyncStatus";
 import { CoverButtons, GroupCover, useCoverColor } from "./GroupCover";
@@ -24,6 +24,7 @@ export function GroupDetailScreen() {
   const me = useMe().data?.id ?? "";
   const g = useGroup(id);
   const ex = useExpenses({ groupId: id });
+  const pull = usePullRefresh(g.refetch, ex.refetch);
   const group = g.data;
   const cover = useCoverColor(group?.type);
   const items = useWithPending(ex.data?.pages.flatMap((p) => p.items) ?? [], { groupId: id });
@@ -89,7 +90,7 @@ export function GroupDetailScreen() {
           stickySectionHeadersEnabled={false}
           onScroll={onScroll}
           scrollEventThrottle={16}
-          refreshControl={<RefreshControl refreshing={g.isRefetching || ex.isRefetching} onRefresh={() => { void g.refetch(); void ex.refetch(); }} tintColor={c.textMuted} />}
+          refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} tintColor={c.textMuted} />}
           renderSectionHeader={({ section }) => (
             <Text variant="micro" color="textMuted" style={{ paddingHorizontal: space.xl, paddingVertical: 8, backgroundColor: c.bg }}>{section.title}</Text>
           )}

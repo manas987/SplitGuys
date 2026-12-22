@@ -1,6 +1,7 @@
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
-import { Alert, Linking } from "react-native";
+import { Linking } from "react-native";
+import { actionSheet } from "@/ui/ActionSheet";
 
 export type PickedReceipt = { uri: string; name: string; type: string };
 
@@ -17,10 +18,8 @@ async function shrink(a: ImagePicker.ImagePickerAsset): Promise<PickedReceipt> {
 // Camera or library, shrunk; the server checks magic bytes (jpeg/png/webp) and the 4 MB cap.
 async function launch(camera: boolean): Promise<PickedReceipt | null> {
   if (camera && !(await ImagePicker.requestCameraPermissionsAsync()).granted) {
-    Alert.alert("Camera access is off", "Turn on camera access for SplitGuys in Settings to take a photo.", [
-      { text: "Not now", style: "cancel" },
-      { text: "Open settings", onPress: () => void Linking.openSettings() },
-    ]);
+    actionSheet({ title: "Camera access is off", message: "Turn on camera access for SplitGuys in Settings to take a photo.",
+      options: [{ label: "Open settings", onPress: () => void Linking.openSettings() }] });
     return null;
   }
   const opts = { mediaTypes: ["images"] as ImagePicker.MediaType[], quality: 0.7 };
@@ -36,10 +35,9 @@ async function launch(camera: boolean): Promise<PickedReceipt | null> {
 /** Camera or library sheet; also used for group cover photos (title "Cover photo"). */
 export function pickReceipt(title = "Add receipt"): Promise<PickedReceipt | null> {
   return new Promise((resolve) =>
-    Alert.alert(title, undefined, [
-      { text: "Take photo", onPress: () => void launch(true).then(resolve, () => resolve(null)) },
-      { text: "Choose from library", onPress: () => void launch(false).then(resolve, () => resolve(null)) },
-      { text: "Cancel", style: "cancel", onPress: () => resolve(null) },
-    ], { cancelable: true, onDismiss: () => resolve(null) }),
+    actionSheet({ title, onCancel: () => resolve(null), options: [
+      { label: "Take photo", onPress: () => void launch(true).then(resolve, () => resolve(null)) },
+      { label: "Choose from library", onPress: () => void launch(false).then(resolve, () => resolve(null)) },
+    ] }),
   );
 }

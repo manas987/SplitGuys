@@ -9,7 +9,7 @@ import Users from "lucide-react-native/icons/users";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, RefreshControl, SectionList, View } from "react-native";
 import { effectText, errorMessage } from "@/features/format";
-import { Avatar, Button, Chip, Empty, ErrorState, ListRow, Loading, Screen, Text, toast, useColors } from "@/ui";
+import { Avatar, Button, Chip, Empty, ErrorState, ListRow, Loading, Screen, Text, toast, useColors, usePullRefresh } from "@/ui";
 
 function TypeBadge({ t }: { t: Activity["type"] }) {
   const c = useColors();
@@ -25,6 +25,7 @@ export function ActivityScreen() {
   const c = useColors();
   const me = useMe().data?.id ?? "";
   const q = useActivity();
+  const pull = usePullRefresh(q.refetch);
   const groups = useGroups().data ?? [];
   const restore = useRestoreExpense();
   const [filter, setFilter] = useState<ActivityFilter>("all");
@@ -54,7 +55,7 @@ export function ActivityScreen() {
           showsVerticalScrollIndicator={false}
           stickySectionHeadersEnabled={false}
           style={{ marginHorizontal: -16 }} // rows pad 16, so text lines up with the screen's 20
-          refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => void q.refetch()} tintColor={c.textMuted} />}
+          refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} tintColor={c.textMuted} />}
           onEndReachedThreshold={0.5}
           onEndReached={() => q.hasNextPage && !q.isFetchingNextPage && q.fetchNextPage()}
           renderSectionHeader={({ section }) => <Text variant="micro" color="textMuted" style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4 }}>{section.title}</Text>}

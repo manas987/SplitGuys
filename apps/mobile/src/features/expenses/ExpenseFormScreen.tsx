@@ -7,7 +7,6 @@ import { Image } from "expo-image";
 import { router, useNavigation, usePreventRemove } from "expo-router";
 import Calendar from "lucide-react-native/icons/calendar";
 import Divide from "lucide-react-native/icons/divide";
-import NotebookPen from "lucide-react-native/icons/notebook-pen";
 import Paperclip from "lucide-react-native/icons/paperclip";
 import Wallet from "lucide-react-native/icons/wallet";
 import X from "lucide-react-native/icons/x";
@@ -15,12 +14,12 @@ import { type ComponentRef, useEffect, useRef, useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { errorMessage, payerSummary } from "@/features/format";
-import { haptic, Button, Card, Chip, Header, Input, Loading, Screen, Text, radius, toast, type, useColors, useConfirm } from "@/ui";
+import { haptic, Button, Card, Chip, Header, Input, ListRow, Loading, Screen, Text, radius, toast, type, useColors, useConfirm } from "@/ui";
 import { CategoryTile, categoryLabel } from "./CategoryTile";
 import { PayerSheet } from "./PayerSheet";
 import { CategorySheet, CurrencySheet, DateSheet } from "./PickerSheets";
 import { pickReceipt, type PickedReceipt } from "./receipt";
-import { SPLIT_LABEL, SplitSheet } from "./SplitSheet";
+import { SPLIT_CHIP, SplitSheet } from "./SplitSheet";
 import { usePeople, type With } from "./usePeople";
 import { WhoField } from "./WhoField";
 
@@ -34,7 +33,6 @@ export function ExpenseFormScreen({ initial, expense }: { initial: With; expense
   const descRef = useRef<ComponentRef<typeof TextInput>>(null);
   const amountRef = useRef<ComponentRef<typeof TextInput>>(null);
   const [categoryPicked, setCategoryPicked] = useState(!!expense);
-  const [showNotes, setShowNotes] = useState(!!expense?.details);
   // Editing: people on the expense stay nameable (non-friends) and, in its own group, kept even if they left.
   const { me, people, ready, defaultCurrency, groupName, left } =
     usePeople(w, expense && (!w.groupId || w.groupId === expense.groupId) ? expense.users : []);
@@ -92,6 +90,7 @@ export function ExpenseFormScreen({ initial, expense }: { initial: With; expense
     set({ description, ...(guess ? { category: guess } : {}) });
   };
   const optIcon = (I: typeof Wallet) => <I color={c.text} size={14} />;
+  const grow = { flexGrow: 1, flexShrink: 1, paddingHorizontal: 10 };
 
   const save = () => {
     if (!built.ok || gone.length || sent.current) return;
@@ -154,27 +153,29 @@ export function ExpenseFormScreen({ initial, expense }: { initial: With; expense
         </View>
         {summary ? <Animated.View entering={FadeIn}><Text testID="expense-preview" variant="caption" color="textMuted">{summary}</Text></Animated.View> : null}
       </Card>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-        <Chip testID="expense-payer" icon={optIcon(Wallet)} label={`${payerSummary(form.payer, me.id, nameOf)} ▾`} onPress={() => setSheet("payer")} />
-        <Chip testID="expense-split" icon={optIcon(Divide)} label={`${SPLIT_LABEL[form.splitType]} ▾`} error={splitErr} onPress={() => setSheet("split")} />
-        <Chip testID="expense-date" icon={optIcon(Calendar)} label={form.date === todayIso() ? "Today" : shortDate(form.date)} onPress={() => setSheet("date")} />
-        <Chip testID="expense-receipt" label="Receipt"
-          icon={receipt ? <Image source={{ uri: receipt.uri }} style={{ width: 22, height: 22, borderRadius: 4 }} /> : optIcon(Paperclip)}
-          onPress={async () => setReceipt((await pickReceipt()) ?? receipt)} />
-        {receipt ? <Chip testID="expense-receipt-remove" icon={optIcon(X)} label="Remove receipt" onPress={() => setReceipt(null)} /> : null}
-        {showNotes ? null : <Chip testID="expense-add-note" icon={optIcon(NotebookPen)} label="Note" onPress={() => setShowNotes(true)} />}
+      {/* The three choices every expense has, on one line; each shrinks (label truncates) before wrapping. */}
+      <View style={{ flexDirection: "row", gap: 8 }}>
+        <Chip testID="expense-payer" style={grow} icon={optIcon(Wallet)} label={`${payerSummary(form.payer, me.id, nameOf)} ▾`} onPress={() => setSheet("payer")} />
+        <Chip testID="expense-split" style={grow} icon={optIcon(Divide)} label={`${SPLIT_CHIP[form.splitType]} ▾`} error={splitErr} onPress={() => setSheet("split")} />
+        <Chip testID="expense-date" style={[grow, { flexShrink: 0 }]} icon={optIcon(Calendar)} label={form.date === todayIso() ? "Today" : shortDate(form.date)} onPress={() => setSheet("date")} />
       </View>
       {splitErr ? <Text testID="expense-error" color="danger">{built.error}</Text> : null}
       {hint ? <Text testID="expense-hint" variant="caption" color="textMuted">{hint}</Text> : null}
-      {showNotes ? (
-        <Animated.View entering={FadeIn}>
-          <Input testID="expense-notes" maxLength={2000} label="Notes" value={form.details} onChangeText={(details) => set({ details })} multiline autoFocus={!expense?.details} style={{ minHeight: 80 }} />
-        </Animated.View>
-      ) : null}
+      <Input testID="expense-notes" maxLength={2000} label="Notes" placeholder="Add a note (optional)" value={form.details} onChangeText={(details) => set({ details })} multiline style={{ minHeight: 80 }} />
+      <View style={{ gap: 6 }}>
+        <Text variant="caption" color="textMuted">Receipt</Text>
+        <Card>
+          <ListRow testID="expense-receipt" title={receipt ? "Receipt attached" : "Add a receipt"} meta={receipt ? "Tap to replace" : "Photo of the bill"}
+            leading={receipt ? <Image source={{ uri: receipt.uri }} style={{ width: 40, height: 40, borderRadius: radius.sm }} />
+              : <View style={{ width: 40, height: 40, borderRadius: radius.sm, backgroundColor: c.bgSubtle, alignItems: "center", justifyContent: "center" }}><Paperclip color={c.text} size={18} /></View>}
+            trailing={receipt ? <Chip testID="expense-receipt-remove" icon={optIcon(X)} label="Remove" onPress={() => setReceipt(null)} /> : undefined}
+            onPress={async () => setReceipt((await pickReceipt()) ?? receipt)} />
+        </Card>
+      </View>
       {mutErr ? <Text testID="expense-save-error" color="danger">{errorMessage(mutErr)}</Text> : null}
 
       <PayerSheet visible={sheet === "payer"} onClose={() => setSheet(null)} form={form} set={set} people={people} me={me.id} />
-      <SplitSheet visible={sheet === "split"} onClose={() => setSheet(null)} form={form} set={set} people={people} />
+      <SplitSheet visible={sheet === "split"} onClose={() => setSheet(null)} form={form} set={set} people={people} me={me.id} />
       <CurrencySheet visible={sheet === "currency"} onClose={() => setSheet(null)} value={form.currencyCode} onChange={(currencyCode) => set({ currencyCode })} />
       <CategorySheet visible={sheet === "category"} onClose={() => setSheet(null)} value={form.category} onChange={(category) => { setCategoryPicked(true); set({ category }); }} />
       <DateSheet visible={sheet === "date"} onClose={() => setSheet(null)} value={form.date} onChange={(date) => set({ date })} />

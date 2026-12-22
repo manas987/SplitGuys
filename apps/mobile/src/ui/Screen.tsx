@@ -6,12 +6,13 @@ import { space, useColors } from "./theme";
 type Refresh = { refreshing: boolean; onRefresh: () => void };
 
 // scroll={false}: the child owns scrolling (FlatList/SectionList screens).
+// keyboard={false}: screens without inputs (Home) keep their layout when some other field has the keyboard up.
 // KeyboardAvoidingView keeps focused fields and the footer above the keyboard (edge-to-edge Android too).
-export function Screen({ children, testID, scroll = true, footer, refresh }: { children: ReactNode; testID?: string; scroll?: boolean; footer?: ReactNode; refresh?: Refresh }) {
+export function Screen({ children, testID, scroll = true, footer, refresh, keyboard = true }: { children: ReactNode; testID?: string; scroll?: boolean; keyboard?: boolean; footer?: ReactNode; refresh?: Refresh }) {
   const c = useColors();
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: c.bg }]} edges={["top", "bottom"]}>
-      <KeyboardAvoidingView behavior="padding" style={styles.root}>
+      <KeyboardAvoidingView behavior="padding" enabled={keyboard} style={styles.root}>
         {scroll ? (
           <ScrollView testID={testID} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled"
             refreshControl={refresh ? <RefreshControl refreshing={refresh.refreshing} onRefresh={refresh.onRefresh} tintColor={c.textMuted} colors={[c.text]} progressBackgroundColor={c.surface} /> : undefined}>

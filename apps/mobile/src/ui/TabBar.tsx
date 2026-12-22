@@ -6,20 +6,26 @@ import { haptic } from "./haptics";
 import { Press } from "./Press";
 import { radius, useColors } from "./theme";
 
-// Dark floating pill, icons only. The active tab sits in a light circle.
+// Floating pill, icons only, no active circle: the active icon is full strength, others dimmed.
+// Light: white bar + black "+". Dark: near-black bar + white "+". Both get a hairline border.
 // The `add` route is a round button that pushes the expense form instead of switching tabs.
 export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: BottomTabBarProps) {
   const c = useColors();
+  const isDark = c.bg !== "#FFFFFF";
+  const bar = isDark ? c.surface : "#FFFFFF";
+  const ink = "#141413", on = "#FFFFFF";
+  const fg = isDark ? on : ink; // icons
+  const fab = isDark ? on : ink; // "+" circle
   return (
-    <View style={[styles.bar, { bottom: 12 + insets.bottom, backgroundColor: c.ink }]}>
+    <View style={[styles.bar, { bottom: 12 + insets.bottom, backgroundColor: bar, borderWidth: 1, borderColor: isDark ? c.borderStrong : c.border }]}>
       {state.routes.map((route, i) => {
         const { options } = descriptors[route.key]!;
         const focused = i === state.index;
         if (route.name === "add") {
           return (
             <Press key={route.key} testID="fab-add" accessibilityRole="button" accessibilityLabel="Add expense" to={0.86}
-              onPress={() => { haptic.tap(); router.push("/expenses/new"); }} style={[styles.add, { backgroundColor: c.onInk }]}>
-              <Plus color={c.ink} size={26} strokeWidth={2.5} />
+              onPress={() => { haptic.tap(); router.push("/expenses/new"); }} style={[styles.add, { backgroundColor: fab }]}>
+              <Plus color={isDark ? ink : on} size={26} strokeWidth={2.5} />
             </Press>
           );
         }
@@ -27,12 +33,11 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
           const e = emitter.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
           if (!focused && !e.defaultPrevented) navigateToTab(route.key);
         };
-        const fg = focused ? c.ink : c.onInk;
         return (
           <Press key={route.key} testID={options.tabBarButtonTestID} accessibilityRole="tab" accessibilityLabel={options.title}
             accessibilityState={{ selected: focused }} onPress={onPress} to={0.86}
-            style={[styles.item, focused && { backgroundColor: c.onInk }]}>
-            <View style={{ opacity: focused ? 1 : 0.62 }}>{options.tabBarIcon?.({ focused, color: fg, size: 22 })}</View>
+            style={styles.item}>
+            <View style={{ opacity: focused ? 1 : 0.45 }}>{options.tabBarIcon?.({ focused, color: fg, size: 22 })}</View>
           </Press>
         );
       })}

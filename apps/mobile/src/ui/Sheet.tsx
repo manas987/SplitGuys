@@ -15,9 +15,9 @@ export function Sheet({ visible, title, onClose, children, footer, testID, done 
   // Edge-to-edge on purpose (same on every Android), then pad past the system nav bar / home indicator.
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
-      <KeyboardAvoidingView behavior="padding" style={styles.backdrop}>
+      <KeyboardAvoidingView behavior="padding" style={[styles.backdrop, { backgroundColor: c.scrim }]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close" />
-        <View testID={testID} style={[styles.sheet, { backgroundColor: c.surface, paddingBottom: space.xl + insets.bottom }]}>
+        <View testID={testID} style={[styles.sheet, { backgroundColor: c.surfaceRaised, borderWidth: 1, borderColor: c.border, paddingBottom: space.xl + insets.bottom }]}>
           <View style={[styles.grabber, { backgroundColor: c.borderStrong }]} />
           <Text variant="title3" style={{ textAlign: "center" }}>{title}</Text>
           <ScrollView contentContainerStyle={{ gap: space.md }} keyboardShouldPersistTaps="handled">{children}</ScrollView>
@@ -30,7 +30,7 @@ export function Sheet({ visible, title, onClose, children, footer, testID, done 
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(20,20,19,0.4)" },
+  backdrop: { flex: 1, justifyContent: "flex-end" },
   sheet: { maxHeight: "85%", borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, padding: space.xl, gap: space.md },
   grabber: { alignSelf: "center", width: 36, height: 4, borderRadius: 2 },
 });

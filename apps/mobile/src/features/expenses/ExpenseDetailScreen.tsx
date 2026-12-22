@@ -53,7 +53,7 @@ export function ExpenseDetailScreen() {
       {net.minor !== "0" && !e.isPayment ? (
         <View style={{ flexDirection: "row" }}><BalancePill m={{ currencyCode: e.currencyCode, amountMinor: net.minor }} text={`${net.label} ${amountText(net.minor, e.currencyCode)}`} /></View>
       ) : null}
-      <Text variant="caption" color="textMuted">Added by {name(e.createdBy)} on {shortDate(e.createdAt)}{e.deletedAt ? " · deleted" : ""}</Text>
+      <Text variant="caption" color="textMuted">Added by {e.createdBy === me ? "you" : name(e.createdBy)} on {shortDate(e.createdAt)}{e.deletedAt ? " · deleted" : ""}</Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         <Chip testID="expense-chip-date" label={shortDate(e.date)} />
         <Chip testID="expense-chip-category" label={categoryLabel(e.category)} />

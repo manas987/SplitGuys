@@ -116,6 +116,11 @@ const config: ExpoConfig = {
   plugins: [
     "expo-router",
     "expo-secure-store",
+    // Without this prebuild ships Expo's placeholder grid on a white splash, even in dark mode.
+    ["expo-splash-screen", {
+      image: "./assets/adaptive-icon.png", imageWidth: 200, backgroundColor: "#FFFFFF",
+      dark: { image: "./assets/splash-dark.png", backgroundColor: "#0B0B0B" },
+    }],
     [
       "expo-image-picker",
       {

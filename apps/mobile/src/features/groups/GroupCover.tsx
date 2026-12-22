@@ -17,7 +17,11 @@ const TYPE = { home: [House, 0], trip: [Plane, 2], couple: [Heart, 3], other: [S
 
 // A type this build doesn't know (newer server) falls back to "other" instead of crashing.
 const typeOf = (type: Group["type"] | undefined) => TYPE[type ?? "other"] ?? TYPE.other;
-export const useCoverColor = (type: Group["type"] | undefined) => usePastels()[typeOf(type)[1]]!;
+const EMBER = "#3A1C10"; // dark mode: one warm cover for every group type (picked over the per-type tints)
+export const useCoverColor = (type: Group["type"] | undefined) => {
+  const tint = usePastels()[typeOf(type)[1]]!;
+  return useColors().bg === "#FFFFFF" ? tint : EMBER;
+};
 
 // Cover band: the group's photo when set, else color + icon by group type with halftone hills along the bottom.
 export function GroupCover({ type, coverUrl }: { type: Group["type"]; coverUrl?: string | null }) {

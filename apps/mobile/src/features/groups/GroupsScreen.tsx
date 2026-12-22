@@ -6,12 +6,13 @@ import { useState } from "react";
 import { View } from "react-native";
 import { balanceWords, errorMessage } from "@/features/format";
 import { AuthImage } from "@/features/shared/AuthImage";
-import { Avatar, type CardItem, CardList, Chip, Empty, ErrorState, IconButton, ListRow, Loading, Screen, Text, radius, useColors } from "@/ui";
+import { Avatar, type CardItem, CardList, Chip, Empty, ErrorState, IconButton, ListRow, Loading, Screen, Text, radius, useColors, usePullRefresh } from "@/ui";
 
 type Filter = "all" | "outstanding" | "settled";
 
 export function GroupsScreen() {
   const q = useGroups();
+  const pull = usePullRefresh(q.refetch);
   const c = useColors();
   const [filter, setFilter] = useState<Filter>("all");
   const groups = (q.data ?? []).filter((g) => {
@@ -38,7 +39,7 @@ export function GroupsScreen() {
   )) });
   return (
     <Screen testID="groups-screen" scroll={false}>
-      <CardList items={rows} refresh={{ refreshing: q.isRefetching, onRefresh: () => void q.refetch() }} header={<>
+      <CardList items={rows} refresh={pull} header={<>
         <View style={{ flexDirection: "row", alignItems: "center" }}>
           <Text variant="title1" style={{ flex: 1 }}>Your <Text variant="title1" color="textFaint">groups</Text></Text>
           <IconButton testID="groups-new" label="New group" onPress={() => router.push("/groups/new")}><Plus color={c.text} size={20} /></IconButton>

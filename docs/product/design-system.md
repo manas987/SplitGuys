@@ -29,7 +29,7 @@ the *visual language*.
 
 **Paper ledger:** a warm off-white canvas, ink-black type and pill buttons, a
 serif for the numbers and headings that matter, and green/orange used *only*
-for money direction. Dark mode is warm near-black with the same structure.
+for money direction. Dark mode is warm near-black with the same structure (mobile: neutral near-black, white text, dark primary fills; the tab bar stays dark).
 
 What makes the references work is that each one is *specific*: a real scene
 (camels, a lone tree, riders) or the real product UI with real numbers. Copying
@@ -64,17 +64,19 @@ light/dark values sit behind them.
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `bg` | `#F7F5F0` (mobile: `#FFFFFF`) | `#0C0C0B` | App canvas (web: paper; mobile: pure white since 2026-12-22) |
+| `bg` | `#F7F5F0` (mobile: `#FFFFFF`) | `#0C0C0B` (mobile: `#0B0B0B`) | App canvas (web: paper; mobile: pure white since 2026-12-22) |
 | `bg-subtle` | `#EFECE5` (mobile: `#F4F4F5`) | `#141413` | Sidebar, grouped-list background, input fill |
 | `surface` | `#FFFFFF` | `#1A1A18` | Cards, sheets, modals |
 | `surface-raised` | `#FFFFFF` | `#22221F` | Popovers, menus |
 | `border` | `#E4E0D7` (mobile: `#E6E6E8`) | `#2A2A27` | Hairlines, card borders |
 | `border-strong` | `#CFCAC0` (mobile: `#D1D1D6`) | `#3A3A36` | Input borders, focus base |
-| `text` | `#141413` | `#F3F0E8` | Primary text |
+| `text` | `#141413` | `#F3F0E8` (mobile: `#FFFFFF`) | Primary text |
 | `text-muted` | `#6B675F` | `#A39F96` | Secondary text, meta |
 | `text-faint` | `#9C978D` | `#6E6A63` | Placeholders, disabled |
-| `ink` | `#141413` | `#F3F0E8` | Primary button background |
+| `ink` | `#141413` | `#F3F0E8` (mobile: `#333333`, white label; no cream) | Primary button background |
 | `on-ink` | `#FFFFFF` | `#141413` | Text on primary button |
+| `sel` / `on-sel` (mobile) | `#141413` / `#FFFFFF` | `#FFFFFF` / `#0B0B0B` | Checked marks: checkbox, radio, picked date, switch track, selected-chip outline. Dark `ink` sits too close to the borders for these |
+| `scrim` (mobile) | `rgba(20,20,19,.4)` | `rgba(0,0,0,.7)` | Backdrop behind sheets and dialogs; these sit on `surface-raised` with a 1px `border` |
 | `owed` (you get back) | `#1F8A5B` | `#4CC38A` | Positive balances |
 | `owed-bg` | `#E3F3EA` | `#12301F` | Positive badge fill |
 | `owe` (you owe) | `#E0592A` | `#FF7A4D` | Negative balances (Ringfall/Stillpage orange) |
@@ -245,7 +247,7 @@ A pill at the bottom center (above the nav on mobile), `ink` bg, `on-ink` text, 
 
 ### Group detail (expenses + balances)
 **Inspired by:** SS 11-17 5.43.15 (hero image + overlapping sheet), Recline 10.14.53 (dense list), SS 11-12 8.41.14 (chart cards for totals).
-- Mobile: a 200px cover (a halftone pattern, or a color generated from the group name) with the back/settings icon buttons, then a `surface` sheet that overlaps it by 24 with the group name in `title-1` serif, an avatar stack and your balance badge.
+- Mobile: a 200px cover (a halftone pattern on a pastel by group type; dark mode uses ember `#3A1C10` for every type) with the back/settings icon buttons, then a `surface` sheet that overlaps it by 24 with the group name in `title-1` serif, an avatar stack and your balance badge.
 - Action row of pills: Settle up · Balances · Totals · Export.
 - Segmented: `Expenses | Balances`.
   - Expenses: rows grouped by month with `micro` dividers ("DECEMBER 2026"). Settlement rows are visually lighter, with an icon and the text "Priya paid you $40".

@@ -5,13 +5,14 @@ import { useMemo, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { CategoryTile, categoryLabel } from "@/features/expenses/CategoryTile";
 import { errorMessage } from "@/features/format";
-import { Card, Chip, Empty, ErrorState, Header, ListRow, Loading, Screen, Sheet, Text } from "@/ui";
+import { Card, Chip, Empty, ErrorState, Header, ListRow, Loading, Screen, Sheet, space, Text, usePullRefresh } from "@/ui";
 import { MonthBars, RankedBars } from "./SpendingCharts";
 
 
 export function SpendingScreen() {
   const me = useMe().data;
   const q = useSpending();
+  const pull = usePullRefresh(q.refetch);
   const fx = useFx();
   const [period, setPeriod] = useState<Period>("month");
   const [group, setGroup] = useState("");
@@ -27,9 +28,9 @@ export function SpendingScreen() {
   const groupLabel = !group ? "All groups" : group === NON_GROUP ? "Non-group" : groups.find(([id]) => id === group)?.[1] ?? "Group";
 
   return (
-    <Screen testID="spending-screen" refresh={{ refreshing: q.isRefetching, onRefresh: () => void q.refetch() }}>
+    <Screen testID="spending-screen" refresh={pull}>
       <Header title="Spending" />
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -space.xl }} contentContainerStyle={{ gap: 8, paddingHorizontal: space.xl }}>{/* bleeds to the screen edge */}
         {PERIODS.map(([p, label]) => <Chip key={p} testID={`spending-period-${p}`} label={label} selected={period === p} onPress={() => setPeriod(p)} />)}
       </ScrollView>
       <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>

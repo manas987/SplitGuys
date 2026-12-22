@@ -13,11 +13,13 @@ const MODES: { value: SplitType; label: string; a11y: string }[] = [
 export const SPLIT_LABEL: Record<SplitType, string> = {
   equal: "Split equally", exact: "Split by amounts", percent: "Split by %", shares: "Split by shares", adjustment: "Split with adjustments",
 };
+// Short form for the form's chip row, which shares one line with payer + date.
+export const SPLIT_CHIP: Record<SplitType, string> = { equal: "Split equally", exact: "By amounts", percent: "By %", shares: "By shares", adjustment: "Adjusted" };
 
-type Props = { visible: boolean; onClose: () => void; form: ExpenseForm; set: (p: Partial<ExpenseForm>) => void; people: PublicUser[] };
+type Props = { visible: boolean; onClose: () => void; form: ExpenseForm; set: (p: Partial<ExpenseForm>) => void; people: PublicUser[]; me: string };
 
 // One row layout for every mode: avatar · name · (computed amount) · trailing input with the unit as suffix.
-export function SplitSheet({ visible, onClose, form, set, people }: Props) {
+export function SplitSheet({ visible, onClose, form, set, people, me }: Props) {
   const c = useColors();
   const left = leftover(form);
   const preview = new Map(previewShares(form)?.map((x) => [x.userId, x.owedMinor]) ?? []);
@@ -37,13 +39,13 @@ export function SplitSheet({ visible, onClose, form, set, people }: Props) {
           <View key={p.id} style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48 }}>
             {checkable ? (
               <Pressable testID={`split-include-${p.id}`} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={p.name} onPress={() => toggle(p.id)} hitSlop={10} // 24px box → 44px target
-                style={{ width: 24, height: 24, borderRadius: radius.sm, borderWidth: 2, borderColor: on ? c.ink : c.borderStrong, backgroundColor: on ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>
-                {on ? <Check color={c.onInk} size={16} /> : null}
+                style={{ width: 24, height: 24, borderRadius: radius.sm, borderWidth: 2, borderColor: on ? c.sel : c.borderStrong, backgroundColor: on ? c.sel : "transparent", alignItems: "center", justifyContent: "center" }}>
+                {on ? <Check color={c.onSel} size={16} /> : null}
               </Pressable>
             ) : null}
             <Avatar id={p.id} name={p.name} size={32} />
             <View style={{ flex: 1 }}>
-              <Text numberOfLines={1}>{p.name}</Text>
+              <Text numberOfLines={1}>{p.id === me ? "You" : p.name}</Text>
               {mode !== "equal" && mode !== "exact" && owed !== undefined ? <Text variant="caption" color="textMuted">{amountText(owed, form.currencyCode)}</Text> : null}
             </View>
             {mode === "equal" ? (

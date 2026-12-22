@@ -8,8 +8,8 @@ type Props = { visible: boolean; onClose: () => void; form: ExpenseForm; set: (p
 function Radio({ on }: { on: boolean }) {
   const c = useColors();
   return (
-    <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: on ? c.ink : c.borderStrong, alignItems: "center", justifyContent: "center" }}>
-      {on ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: c.ink }} /> : null}
+    <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: on ? c.text : c.borderStrong, alignItems: "center", justifyContent: "center" }}>
+      {on ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: c.text }} /> : null}
     </View>
   );
 }

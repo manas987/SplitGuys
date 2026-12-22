@@ -5,7 +5,9 @@ type Props = TextProps & { variant?: TypeVariant; color?: keyof Colors };
 
 export function Text({ variant = "body", color = "text", style, children, ...rest }: Props) {
   const c = useColors();
-  return <RNText {...rest} style={[type[variant], { color: c[color] }, style]}>{variant === "money" ? dotSafe(children) : children}</RNText>;
+  // Hero amounts stay on one line and shrink to fit rather than wrap mid-number.
+  const fit = variant === "money" ? { numberOfLines: 1, adjustsFontSizeToFit: true } : null;
+  return <RNText {...fit} {...rest} style={[type[variant], { color: c[color] }, style]}>{variant === "money" ? dotSafe(children) : children}</RNText>;
 }
 
 // Doto draws "." and "," as dot crosses that read like "+": set just those in the heading face.

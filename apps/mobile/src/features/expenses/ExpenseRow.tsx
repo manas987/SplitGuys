@@ -31,10 +31,10 @@ export function ExpenseRow({ e, me, groupName }: { e: Expense; me: string; group
       title={e.isPayment ? "Payment" : e.description}
       meta={`${shortDate(e.date)}${groupName ? ` · ${groupName}` : ""} · ${expenseMeta(e, me)}${e.deletedAt ? " · deleted" : ""}`}
       onPress={onPress}
-      leading={<View style={{ opacity: e.isPayment ? 0.7 : 1 }}><CategoryTile category={e.category} payment={e.isPayment} /></View>}
+      leading={<View style={{ opacity: e.deletedAt ? 0.4 : e.isPayment ? 0.7 : 1 }}><CategoryTile category={e.category} payment={e.isPayment} /></View>}
       trailing={
         e.isPayment && net.minor === "0" ? null : (
-          <View style={{ alignItems: "flex-end" }}>
+          <View style={{ alignItems: "flex-end", opacity: e.deletedAt ? 0.4 : 1 }}>{/* deleted: no longer counts */}
             <Text variant="caption" color="textMuted">{net.label}</Text>
             {net.minor === "0" ? null : e.isPayment
               ? <Text variant="caption" color="settled">{amountText(net.minor.replace("-", ""), e.currencyCode)}</Text>

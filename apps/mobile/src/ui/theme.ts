@@ -5,17 +5,18 @@ const light = {
   bg: "#FFFFFF", bgSubtle: "#F4F4F5", surface: "#FFFFFF", surfaceRaised: "#FFFFFF",
   border: "#E6E6E8", borderStrong: "#D1D1D6",
   text: "#141413", textMuted: "#6B675F", textFaint: "#767167",
-  ink: "#141413", onInk: "#FFFFFF",
+  ink: "#141413", onInk: "#FFFFFF", sel: "#141413", onSel: "#FFFFFF", scrim: "rgba(20,20,19,0.4)",
   owed: "#17784D", owedBg: "#E3F3EA", owe: "#BA3E0B", oweBg: "#FCEAE1", settled: "#6B675F",
   accent: "#2F5BEA", danger: "#C8322B", warningBg: "#FFF4D6",
 };
 export type Colors = typeof light;
 const dark: Colors = {
-  bg: "#0C0C0B", bgSubtle: "#141413", surface: "#1A1A18", surfaceRaised: "#22221F",
-  border: "#2A2A27", borderStrong: "#3A3A36",
-  text: "#F3F0E8", textMuted: "#A39F96", textFaint: "#8A857C",
-  ink: "#F3F0E8", onInk: "#141413",
-  owed: "#4CC38A", owedBg: "#12301F", owe: "#FF7A4D", oweBg: "#3A1C10", settled: "#A39F96",
+  bg: "#0B0B0B", bgSubtle: "#141414", surface: "#1A1A1A", surfaceRaised: "#232323",
+  border: "#2A2A2A", borderStrong: "#3A3A3A",
+  text: "#FFFFFF", textMuted: "#A1A1A6", textFaint: "#8A8A8F",
+  ink: "#333333", onInk: "#FFFFFF", // primary fills stay dark in dark mode
+  sel: "#FFFFFF", onSel: "#0B0B0B", scrim: "rgba(0,0,0,0.7)", // checked/selected marks must pop; ink is too close to the borders
+  owed: "#4CC38A", owedBg: "#12301F", owe: "#FF7A4D", oweBg: "#3A1C10", settled: "#A1A1A6",
   accent: "#6E8BFF", danger: "#FF6B62", warningBg: "#3A2E0E",
 };
 

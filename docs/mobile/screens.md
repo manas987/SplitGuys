@@ -12,14 +12,14 @@
 | Route (file) | Screen | What it does / hooks |
 |---|---|---|
 | `(auth)/login.tsx` | `auth/AuthForm` | email → code (+ name if new) → `signIn(token)`; `useAuthStart`, `useVerifyCode` |
-| `(tabs)/_layout.tsx` | tabs | dark floating icon-only pill tab bar (`ui/TabBar`): Home, Groups, + FAB, Activity, Account; FAB intercepts `tabPress` → `/expenses/new` |
+| `(tabs)/_layout.tsx` | tabs | floating pill tab bar, icons only (light: white bar + black +; dark: near-black bar + white +) (`ui/TabBar`): Home, Groups, + FAB, Activity, Account; FAB intercepts `tabPress` → `/expenses/new` |
 | `(tabs)/index.tsx` | `home/HomeScreen` | "Hi, {name}" (name in Doto), tinted balance hero card `home/HomeHero` (owe/owed/settled tint, glow, halftone strip, Doto amount, "You owe / Owed to you" tiles; ≈ total via `combineTotals` when rates known), then a Groups section above a Friends section (`home/HomeSection`: each card shrinks to its rows and scrolls inside itself when long); onboarding + import prompt when both are empty; `useBalances`, `useFx`, `useMe` |
 | `(tabs)/groups.tsx` | `groups/GroupsScreen` | group list; New group, Import; `useGroups` |
 | `(tabs)/add.tsx` | `Redirect` | only rendered on a deep link; redirects to `/expenses/new` |
 | `(tabs)/activity.tsx` | `activity/ActivityScreen` | feed with Restore on deleted expenses; `useActivity`, `useRestoreExpense` |
 | `(tabs)/account.tsx` | `account/AccountScreen` | name, default currency, appearance, All expenses/Spending/Import links, sign out, delete account; `useUpdateMe`, `useLogout` |
 | `account/delete.tsx` | `account/DeleteAccountScreen` | mails a code, then `useDeleteAccount`; on success `signOut` with a notice |
-| `expenses/new.tsx` (modal) | `expenses/ExpenseFormScreen` | add; `?groupId` / `?friendId` preselect who |
+| `expenses/new.tsx` (modal) | `expenses/ExpenseFormScreen` | add; `?groupId` / `?friendId` preselect who. Layout: who → description + amount card → one row of Paid by / Split / Date chips → Notes field → Receipt card (add / replace / remove), all on one screen |
 | `expenses/[id]/index.tsx` | `expenses/ExpenseDetailScreen` | details, shares, receipt (upload/remove), comments, edit/delete/restore |
 | `expenses/[id]/edit.tsx` | `expenses/ExpenseFormScreen` | edit; waits for `useExpense` + `useMe`, then builds `friendIds` from the expense's users |
 | `friends/index.tsx` | `friends/FriendsScreen` | friend list with balances; `useFriends` |

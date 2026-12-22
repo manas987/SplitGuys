@@ -93,4 +93,5 @@ Expected results:
 - `allowBackup=false`.
 - No `debuggable` attribute.
 - The only permissions are INTERNET, CAMERA, ACCESS_NETWORK_STATE and VIBRATE.
+- Cold start shows the SplitGuys logo on white (light) or on `#0B0B0B` with the inverted logo `assets/splash-dark.png` (dark), not Expo's placeholder grid. Set by the `expo-splash-screen` plugin in `app.config.ts`, applied at prebuild.
 - `targetSdkVersion=36`, `minSdkVersion=24` (Expo SDK 58 defaults, checked in the merged release manifest). Play requires new apps and updates to target the API level released within the last year. Check Play Console → Policy status before each upload, and when Play raises the bar, upgrade Expo or set `targetSdkVersion` through expo-build-properties.

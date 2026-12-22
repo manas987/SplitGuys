@@ -33,7 +33,8 @@ function MorphFab({ fab: { testID, label, Icon, onPress, primary }, compact, del
   const size = primary ? 56 : 48;
   const icon = primary ? 24 : 20;
   const pad = (size - icon) / 2; // fixed left padding keeps the icon centred when collapsed to a circle
-  const fg = primary ? c.onInk : c.text;
+  const filled = primary && c.bg === "#FFFFFF"; // dark mode: both FABs match the Settle up surface
+  const fg = filled ? c.onInk : c.text;
   const [full, setFull] = useState(0); // measured width of the labelled pill
   const open = useSharedValue(1); // starts expanded (top of the list)
   const press = useSharedValue(1);
@@ -65,7 +66,7 @@ function MorphFab({ fab: { testID, label, Icon, onPress, primary }, compact, del
         onPress={() => { haptic.tap(); onPress(); }}>
         <Animated.View style={[row, body, {
           overflow: "hidden", borderRadius: size / 2,
-          backgroundColor: primary ? c.ink : c.surface, borderWidth: primary ? 0 : 1, borderColor: c.border, elevation: 6,
+          backgroundColor: filled ? c.ink : c.surface, borderWidth: filled ? 0 : 1, borderColor: c.border, elevation: 6,
           shadowColor: "#141413", shadowOpacity: 0.15, shadowRadius: 12, shadowOffset: { width: 0, height: 4 },
         }]}>
           <Icon color={fg} size={icon} />

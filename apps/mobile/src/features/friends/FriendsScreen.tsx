@@ -6,11 +6,12 @@ import UserPlus from "lucide-react-native/icons/user-plus";
 import { useState } from "react";
 import { errorMessage } from "@/features/format";
 import { BalanceTrail } from "@/features/shared/BalanceTrail";
-import { Avatar, type CardItem, CardList, Empty, ErrorState, Header, IconButton, Input, ListRow, Loading, Screen, useColors } from "@/ui";
+import { Avatar, type CardItem, CardList, Empty, ErrorState, Header, IconButton, Input, ListRow, Loading, Screen, useColors, usePullRefresh } from "@/ui";
 
 export function FriendsScreen() {
   const c = useColors();
   const q = useFriends();
+  const pull = usePullRefresh(q.refetch);
   const [search, setSearch] = useState("");
   const list = (q.data ?? []).filter((f) => f.user.name.toLowerCase().includes(search.trim().toLowerCase()));
   const add = () => router.push("/friends/add");
@@ -26,7 +27,7 @@ export function FriendsScreen() {
     : <Empty title="No friends yet" text="Add someone by email; they don't need an account yet." action={{ testID: "friends-empty-add", label: "Add a friend", onPress: add }} />) });
   return (
     <Screen testID="friends-screen" scroll={false}>
-      <CardList items={rows} refresh={{ refreshing: q.isRefetching, onRefresh: () => void q.refetch() }} header={<>
+      <CardList items={rows} refresh={pull} header={<>
         <Header title="Friends" right={<IconButton testID="friends-add" label="Add friend" onPress={add}><UserPlus color={c.text} size={20} /></IconButton>} />
         <Input testID="friends-search" label="Search friends" hideLabel value={search} onChangeText={setSearch} placeholder="Search by name"
           autoCapitalize="none" style={{ borderRadius: 999 }} leading={<Search color={c.textMuted} size={18} />} />

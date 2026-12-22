@@ -8,7 +8,7 @@
 | `ui/Text.tsx` | `Text` | `TextProps & {variant?: TypeVariant = "body", color?: keyof Colors = "text"}` |
 | `ui/Button.tsx` | `Button` | `{label, onPress, testID, variant?: "primary"\|"secondary"\|"ghost"\|"danger", size?: "md"\|"sm", disabled?, loading?, arrow?}`: spring press (`Press`); `arrow` adds a trailing circle arrow |
 | `ui/Press.tsx` | `Press` | Pressable that springs to `to` (default 0.96) on the UI thread; used by Button, Chip, IconButton, TabBar |
-| `ui/TabBar.tsx` | `TabBar` | dark floating pill, icons only; active tab = light circle; the `add` route is a bigger white + circle that pushes `/expenses/new` |
+| `ui/TabBar.tsx` | `TabBar` | floating pill, icons only, active icon full strength, others dimmed (no circle); light = white bar + black +, dark = near-black bar + white +; the `add` route is a bigger + circle that pushes `/expenses/new` |
 | `ui/Card.tsx` | `Card` | `{children, style?, testID?}` |
 | `ui/Chip.tsx` | `Chip` | `{label, onPress?, testID, selected?, icon?, error?}` |
 | `ui/Input.tsx` | `Input` | `TextInputProps & {label, testID, error?, hint?, hideLabel?, leading?, trailing?}` |
@@ -16,7 +16,8 @@
 | `ui/Header.tsx` | `Header`, `IconButton` | Header `{title?, right?, close?, testID? = "header-back", onBack?}`; IconButton `{onPress, testID, label, children}` |
 | `ui/Screen.tsx` | `Screen` | `{children, testID?, scroll? = true, footer?, refresh?: {refreshing, onRefresh}}`; safe area + KeyboardAvoidingView; `scroll={false}` when the child scrolls |
 | `ui/Segmented.tsx` | `Segmented<T>` | `{options: {value, label, a11y?}[], value, onChange, testID}` |
-| `ui/Sheet.tsx` | `Sheet` | `{visible, title, onClose, children, footer?, testID, done? = true}` bottom sheet modal |
+| `ui/Sheet.tsx` | `Sheet` | `{visible, title, onClose, children, footer?, testID, done? = true}` bottom sheet modal on `surfaceRaised` + `scrim` |
+| `ui/ActionSheet.tsx` | `actionSheet({title, message?, options, onCancel?})`, `ActionSheetHost` | themed replacement for `Alert.alert` with choices, callable outside React (receipt/cover picker, camera-permission prompt); host mounted once in `_layout.tsx`; testIDs `action-sheet-<i>`, `action-sheet-cancel` |
 | `ui/Confirm.tsx` | `useConfirm()` | returns `[element, ask({title, message?, confirmLabel, onConfirm})]`; render `element`; testIDs `confirm-dialog`, `confirm-cancel`, `confirm-ok` |
 | `ui/States.tsx` | `Loading`, `ErrorState`, `Empty` | Loading `{rows? = 3}`; ErrorState `{message, onRetry?}`; Empty `{text, title?, action?, secondary?, testID? = "empty"}` |
 | `ui/SwipeToDelete.tsx` | `SwipeToDelete` | `{onDelete, enabled? = true, testID, children}` |

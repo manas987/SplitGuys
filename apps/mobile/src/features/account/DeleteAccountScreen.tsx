@@ -38,7 +38,7 @@ export function DeleteAccountScreen() {
       <Header title="Delete account" testID="delete-back" />
       <Card>
         <View style={{ padding: 16, gap: 10 }}>
-          {CONSEQUENCES.map((t) => <Text key={t}>• {t}</Text>)}
+          {CONSEQUENCES.map((t) => <View key={t} style={{ flexDirection: "row", gap: 8 }}><Text>•</Text><Text style={{ flex: 1 }}>{t}</Text></View>)}
         </View>
       </Card>
       {err.unsettled ? (

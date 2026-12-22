@@ -18,7 +18,8 @@ export function SettleScreen() {
   const { groupId, friendId, from, to, currency } = useLocalSearchParams<{ groupId?: string; friendId?: string; from?: string; to?: string; currency?: string }>();
   const c = useColors();
   const api = useApi();
-  const me = useMe().data?.id ?? "";
+  const meQ = useMe().data;
+  const me = meQ?.id ?? "";
   const group = useQuery({ ...queries.group(api, groupId ?? ""), enabled: !!groupId });
   const friend = useQuery({ ...queries.friend(api, friendId ?? ""), enabled: !!friendId });
   const pay = useCreatePayment();
@@ -33,7 +34,7 @@ export function SettleScreen() {
   const groupName = (id: string | null) => friend.data?.groups.find((g) => g.groupId === id)?.groupName ?? "Non-group";
   const users = group.data?.members ?? (friend.data ? [friend.data.user] : []);
   const nameOf = (id: string) => (id === me ? "You" : users.find((u) => u.id === id)?.name ?? "Someone");
-  const realName = (id: string) => users.find((u) => u.id === id)?.name ?? nameOf(id); // avatars keep real initials
+  const realName = (id: string) => (id === me ? meQ?.name : users.find((u) => u.id === id)?.name) ?? nameOf(id); // avatars keep real initials
   const loading = (!!groupId && group.isPending) || (!!friendId && friend.isPending) || !me;
   const choose = (d: GroupDebt) => { setPicked(d); setAmount(toDecimalString(BigInt(d.amountMinor), d.currencyCode)); };
   const built = picked ? paymentBody(picked, amount, date) : null;
@@ -53,7 +54,7 @@ export function SettleScreen() {
             {debts.map((d, i) => {
               const on = same(d);
               return (
-                <ListRow key={i} testID={`settle-debt-${i}`} title={debtText(d, me, nameOf)} selected={on} onPress={() => choose(d)}
+                <ListRow key={i} testID={`settle-debt-${i}`} title={debtText(d, me, nameOf)} titleLines={2} selected={on} onPress={() => choose(d)}
                   leading={
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 2 }}>
                       <Avatar id={d.fromUserId} name={realName(d.fromUserId)} size={28} /><ArrowRight color={c.textMuted} size={14} /><Avatar id={d.toUserId} name={realName(d.toUserId)} size={28} />
@@ -61,8 +62,8 @@ export function SettleScreen() {
                   }
                   meta={`${d.fromUserId === me ? "you pay" : "you receive"}${friendId ? ` · ${groupName(d.groupId)}` : ""}`}
                   trailing={
-                    <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: on ? c.ink : c.borderStrong, backgroundColor: on ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>
-                      {on ? <Check color={c.onInk} size={14} /> : null}
+                    <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: on ? c.sel : c.borderStrong, backgroundColor: on ? c.sel : "transparent", alignItems: "center", justifyContent: "center" }}>
+                      {on ? <Check color={c.onSel} size={14} /> : null}
                     </View>
                   } />
               );

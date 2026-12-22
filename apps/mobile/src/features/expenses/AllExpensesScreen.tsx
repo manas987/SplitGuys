@@ -4,7 +4,7 @@ import Search from "lucide-react-native/icons/search";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, RefreshControl, SectionList, View } from "react-native";
 import { errorMessage, groupByMonth } from "@/features/format";
-import { Empty, ErrorState, Header, Input, Loading, Screen, Text, useColors } from "@/ui";
+import { Empty, ErrorState, Header, Input, Loading, Screen, Text, useColors, usePullRefresh } from "@/ui";
 import { ExpenseRow } from "./ExpenseRow";
 
 // Every expense across groups and friends, newest first; rows name their group. Search runs on the server.
@@ -15,6 +15,7 @@ export function AllExpensesScreen() {
   const [q, setQ] = useState("");
   useEffect(() => { const t = setTimeout(() => setQ(term.trim()), 300); return () => clearTimeout(t); }, [term]);
   const ex = useExpenses(q ? { q } : undefined);
+  const pull = usePullRefresh(ex.refetch);
   const groups = new Map((useGroups().data ?? []).map((g) => [g.id, g.name]));
   const saved = ex.data?.pages.flatMap((p) => p.items) ?? [];
   const merged = useWithPending(saved);
@@ -33,7 +34,7 @@ export function AllExpensesScreen() {
           stickySectionHeadersEnabled={false}
           showsVerticalScrollIndicator={false}
           style={{ marginHorizontal: -16 }}
-          refreshControl={<RefreshControl refreshing={ex.isRefetching} onRefresh={() => void ex.refetch()} tintColor={c.textMuted} />}
+          refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} tintColor={c.textMuted} />}
           renderSectionHeader={({ section }) => <Text variant="micro" color="textMuted" style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4 }}>{section.title}</Text>}
           renderItem={({ item }) => <ExpenseRow e={item} me={me} groupName={item.groupId ? groups.get(item.groupId) : undefined} />}
           onEndReachedThreshold={0.5}
