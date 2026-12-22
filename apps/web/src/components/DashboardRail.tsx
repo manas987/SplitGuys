@@ -14,7 +14,9 @@ export function DashboardRail() {
   const me = useMe().data;
   const activity = useActivity();
   const balances = useBalances().data;
-  const groupNames = new Map((useGroups().data ?? []).map((g) => [g.id, g.name]));
+  const myGroups = useGroups().data ?? [];
+  const groupNames = new Map(myGroups.map((g) => [g.id, g.name]));
+  const people = new Map(myGroups.flatMap((g) => g.members.map((m) => [m.id, m.name] as const))); // hunt #73
   const { set } = useQueryParams();
   const owing = (balances?.friends ?? []).filter((f) => f.balances.some((b) => BigInt(b.amountMinor) < 0n)).slice(0, 3);
   const recent = activity.data?.pages[0]?.items.slice(0, 5) ?? [];
@@ -61,7 +63,7 @@ export function DashboardRail() {
               <li key={a.id} className="flex gap-3">
                 <Avatar user={a.actor} size={24} className="mt-0.5" />
                 <span className="min-w-0 flex-1 text-[14px] leading-5">
-                  {activityText(a, me.id, a.groupId ? groupNames.get(a.groupId) : undefined)}
+                  {activityText(a, me.id, a.groupId ? groupNames.get(a.groupId) : undefined, (id) => people.get(id))}
                   <span className="block text-[12px] text-muted">{relativeTime(a.createdAt)}</span>
                 </span>
               </li>

@@ -4,7 +4,7 @@ import { makeGroup, makeUser, resetDb, waitForLockWaiters } from "../../test/fix
 import { deleteAccount } from "../Me/deleteAccount";
 import { groupDetail } from "./groupView";
 import { restoreGroup, updateGroup } from "./groupsService";
-import { addMember } from "./membersService";
+import { addMember, removeMember } from "./membersService";
 
 beforeEach(resetDb);
 
@@ -40,4 +40,14 @@ test("hunt #63: a restored group doesn't list deleted accounts as members (apps 
   await deleteAccount(pool(), x.id); // keeps the membership in the deleted group
   await restoreGroup(pool(), a.id, g.id);
   expect((await groupDetail(pool(), g.id, a.id)).members.map((m) => m.id)).toEqual([a.id]);
+});
+
+test("hunt #73: member activity carries the member's name; deleting the account scrubs it", async () => {
+  const [a, x] = [await makeUser({ name: "Ann" }), await makeUser({ name: "Xena" })];
+  const g = await makeGroup(a, [x]);
+  await removeMember(pool(), a.id, g.id, x.id);
+  const name = async () => (await pool().query("SELECT payload->>'memberName' AS n FROM activities WHERE type = 'member_removed' AND group_id = $1", [g.id])).rows[0]?.n;
+  expect(await name()).toBe("Xena");
+  await deleteAccount(pool(), x.id);
+  expect(await name()).toBe("Deleted user");
 });

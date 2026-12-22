@@ -23,7 +23,7 @@ export function GroupsScreen() {
     const nz = nonZero(g.myBalances);
     return (
       <ListRow testID={`group-row-${g.name}`} title={g.name}
-        meta={`${g.members.length} members${nz.length ? "" : " · settled up"}`}
+        meta={`${g.members.length} ${g.members.length === 1 ? "member" : "members"}${nz.length ? "" : " · settled up"}`}
         leading={g.coverUrl ? <AuthImage testID={`group-cover-thumb-${g.name}`} url={g.coverUrl} style={{ width: 48, height: 48, borderRadius: radius.md }} /> : <Avatar id={g.id} name={g.name} size={48} square />}
         onPress={() => router.push(`/groups/${g.id}`)}
         trailing={<View style={{ alignItems: "flex-end" }}>{nz.map((m) => (

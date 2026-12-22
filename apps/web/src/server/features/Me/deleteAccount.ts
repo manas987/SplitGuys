@@ -38,10 +38,16 @@ export async function deleteAccount(db: Db, userId: string): Promise<void> {
     const { email } = (await c.query<{ email: string }>("SELECT email FROM users WHERE id = $1", [userId])).rows[0]!;
     for (const k of [`code-fail:${email}`, `auth-code-email:${email}`]) await clearKeys(k, c);
     await c.query("DELETE FROM email_codes WHERE email = $1", [email]);
-    // friend_added is the only activity that snapshots a user's name (others store ids, resolved at read time).
+    // Activities that snapshot a user's name (friend_added `name`, member added/removed `memberName`); the rest
+    // store ids, resolved at read time.
     await c.query(
       `UPDATE activities SET payload = jsonb_set(payload, '{name}', '"Deleted user"')
        WHERE type = 'friend_added' AND payload->>'userId' = $1::text AND payload ? 'name'`,
+      [userId],
+    );
+    await c.query(
+      `UPDATE activities SET payload = jsonb_set(payload, '{memberName}', '"Deleted user"')
+       WHERE type IN ('member_added', 'member_removed') AND payload->>'userId' = $1::text AND payload ? 'memberName'`,
       [userId],
     );
     await c.query(

@@ -35,7 +35,7 @@ export async function addMember(
       [groupId, userId],
     );
     if (!rowCount) throw conflict("ALREADY_MEMBER", "Already a member of this group");
-    await logActivity(c, { actorId: me, type: "member_added", groupId, payload: { userId }, visibleTo: await memberIds(c, groupId) });
+    await logActivity(c, { actorId: me, type: "member_added", groupId, payload: { userId, memberName: await nameOf(c, userId) }, visibleTo: await memberIds(c, groupId) });
     return g;
   });
   await sendInvites(db, me, invited, g.name);
@@ -74,5 +74,8 @@ export async function removeMemberIn(c: Db, me: string, groupId: string, userId:
   // The last one out closes the group: nobody could delete it later, and its invite link would still let people in.
   if (members.length === 1)
     await c.query("UPDATE groups SET deleted_at = now(), deleted_by = $2 WHERE id = $1 AND deleted_at IS NULL", [groupId, me]);
-  await logActivity(c, { actorId: me, type: "member_removed", groupId, payload: { userId }, visibleTo: members });
+  // Their name in the payload: once gone, clients can't resolve them from the member list (hunt #73).
+  await logActivity(c, { actorId: me, type: "member_removed", groupId, payload: { userId, memberName: await nameOf(c, userId) }, visibleTo: members });
 }
+
+const nameOf = async (c: Db, id: string) => (await c.query<{ name: string }>("SELECT name FROM users WHERE id = $1", [id])).rows[0]?.name ?? "";
