@@ -119,10 +119,7 @@ await step("signup-throwaway", async () => {
 });
 
 await step("new-user-sees-import", async () => {
-  await waitFor("home-empty-import"); // Friends tab is empty for a brand-new account
-  await tap("home-seg-groups");
-  await waitFor("home-empty-groups-import");
-  await tap("home-seg-friends");
+  await waitFor("home-empty-import"); // a brand-new account has no groups or friends
   await tap("tab-groups");
   await waitFor("groups-empty-import");
   await tap("tab-home");

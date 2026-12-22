@@ -1,6 +1,6 @@
 # Mobile screens
 
-> Every expo-router route in `apps/mobile/src/app` → the screen in `src/features` → what it does. Last verified against code: 2026-12-19.
+> Every expo-router route in `apps/mobile/src/app` → the screen in `src/features` → what it does. Last verified against code: 2026-12-22.
 
 ## Files
 | Path | Role |
@@ -13,7 +13,7 @@
 |---|---|---|
 | `(auth)/login.tsx` | `auth/AuthForm` | email → code (+ name if new) → `signIn(token)`; `useAuthStart`, `useVerifyCode` |
 | `(tabs)/_layout.tsx` | tabs | floating pill tab bar: Home, Groups, + FAB, Activity, Account; FAB intercepts `tabPress` → `/expenses/new` |
-| `(tabs)/index.tsx` | `home/HomeScreen` | balance hero (≈ total via `combineTotals` when rates known), people with balances, import prompt; `useBalances`, `useFx`, `useMe` |
+| `(tabs)/index.tsx` | `home/HomeScreen` | balance hero (≈ total via `combineTotals` when rates known), then a Groups section above a Friends section (`home/HomeSection`: each card shrinks to its rows and scrolls inside itself when long); onboarding + import prompt when both are empty; `useBalances`, `useFx`, `useMe` |
 | `(tabs)/groups.tsx` | `groups/GroupsScreen` | group list; New group, Import; `useGroups` |
 | `(tabs)/add.tsx` | `Redirect` | only rendered on a deep link; redirects to `/expenses/new` |
 | `(tabs)/activity.tsx` | `activity/ActivityScreen` | feed with Restore on deleted expenses; `useActivity`, `useRestoreExpense` |
@@ -26,8 +26,8 @@
 | `friends/add.tsx` | `friends/AddFriendScreen` | add by email (+ name); then `router.replace` to the friend |
 | `friends/[id].tsx` | `friends/FriendDetailScreen` | balance per group, shared expenses (`useExpenses({friendId})` + `useWithPending`), Add expense, Settle, Remove |
 | `groups/new.tsx` | `groups/NewGroupScreen` | name, type, members from friends; `useCreateGroup` |
-| `groups/[id]/index.tsx` | `groups/GroupDetailScreen` | cover band, expenses (`useWithPending`), balances, Add expense, Settle |
-| `groups/[id]/settings.tsx` | `groups/GroupSettingsScreen` | rename, members (add/remove), share invite link, leave, delete/restore |
+| `groups/[id]/index.tsx` | `groups/GroupDetailScreen` | cover band, my balance pill + "You owe X / X owes you" lines (my rows of `simplifiedDebts`), expenses only (`useWithPending`), Add expense, Settle. Balances detail + simplify toggle live in group settings |
+| `groups/[id]/settings.tsx` | `groups/GroupSettingsScreen` | rename, type, currency, Balances (`GroupBalances`: simplify toggle, suggested payments, member balances), cover photo, members (add/remove), share invite link, leave, delete/restore |
 | `settle.tsx` (modal) | `settle/SettleScreen` | pick a debt (`?groupId|friendId`, optional `from/to/currency`), amount, date → `useCreatePayment().fire` |
 | `join/[code].tsx` | `join/JoinScreen` | invite preview → join → `/groups/<id>` |
 | `import.tsx` | `import/ImportGuideScreen` | explains the Splitwise export; opens `${EXPO_PUBLIC_API_URL}/import` in the browser |
@@ -47,7 +47,7 @@ Screens have no component tests; pure helpers are tested (see [features.md](feat
 
 ## Gotchas
 - `edit.tsx` loads and errors inside a `Screen` with a close header. `GroupSettingsScreen` shows `ErrorState` + retry on error; leave/delete returns with `router.dismissTo("/groups")`. `JoinScreen` says "You're offline" on a network error instead of "link doesn't work". People on the expense who aren't friends (or left the group) are kept via `usePeople(w, expense.users)`.
-- Home, Friends and Groups use `CardList` (ui): a virtualized `FlatList` whose rows look like one card; the screen header scrolls with it (`Screen scroll={false}`).
+- Friends and Groups use `CardList` (ui): a virtualized `FlatList` whose rows look like one card; the screen header scrolls with it (`Screen scroll={false}`).
 
 ## Known issues
 F-01, F-07.

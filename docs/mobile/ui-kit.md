@@ -1,6 +1,6 @@
 # Mobile UI kit
 
-> Every component in `apps/mobile/src/ui` with its props. Import from `@/ui` (`ui/index.ts`). Last verified against code: 2026-12-19.
+> Every component in `apps/mobile/src/ui` with its props. Import from `@/ui` (`ui/index.ts`). Last verified against code: 2026-12-22.
 
 ## Files
 | Path | Exports | Props |
@@ -43,7 +43,7 @@
 ## Gotchas
 - Small chips and checkboxes reach 44 px with `hitSlop`; the swipe trash icon uses `c.bg` on danger (reads in both modes).
 - Toasts stack like web (core `pushToast`): Undo toasts stay 8 s and aren't replaced.
-- `CardList`: virtualized rows styled as one card (Home, Friends, Groups).
+- `CardList`: virtualized rows styled as one card (Friends, Groups).
 
 ## Known issues
 None.

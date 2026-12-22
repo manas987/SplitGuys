@@ -1,16 +1,15 @@
 import { groupTotalsLine, nonZero } from "@repo/core";
 import { useExpenses, useFx, useWithPending, useGroup, useMe } from "@repo/api-client/react";
 import { router, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
 import { ActivityIndicator, RefreshControl, SectionList, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ExpenseRow } from "@/features/expenses/ExpenseRow";
 import { balanceWords, errorMessage, groupByMonth } from "@/features/format";
 import { BalancePill } from "@/features/shared/BalanceTrail";
-import { AvatarStack, Button, Empty, ErrorState, Loading, Segmented, Text, radius, space, useColors } from "@/ui";
+import { AvatarStack, Button, Empty, ErrorState, Loading, Text, radius, space, useColors } from "@/ui";
+import { amountText } from "@/ui/amountFormat";
 import { OfflineBanner, PendingWrites } from "@/ui/SyncStatus";
 import { CoverButtons, GroupCover, useCoverColor } from "./GroupCover";
-import { GroupBalances } from "./GroupBalances";
 
 export function GroupDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -19,13 +18,14 @@ export function GroupDetailScreen() {
   const me = useMe().data?.id ?? "";
   const g = useGroup(id);
   const ex = useExpenses({ groupId: id });
-  const [tab, setTab] = useState<"expenses" | "balances">("expenses");
   const group = g.data;
   const cover = useCoverColor(group?.type);
   const items = useWithPending(ex.data?.pages.flatMap((p) => p.items) ?? [], { groupId: id });
   const mine = group ? nonZero(group.myBalances) : [];
   const rates = useFx().data?.rates;
   const totals = group ? groupTotalsLine(group.totals ?? [], group.defaultCurrency, rates) : null; // ?? []: caches saved before totals existed
+  const myDebts = group?.simplifiedDebts.filter((d) => d.fromUserId === me || d.toUserId === me) ?? [];
+  const nameOf = (uid: string) => group?.members.find((m) => m.id === uid)?.name ?? "Someone";
   const addExpense = () => router.push({ pathname: "/expenses/new", params: { groupId: id } });
 
   const sheet = (body: React.ReactNode) => (
@@ -41,6 +41,20 @@ export function GroupDetailScreen() {
           {mine.map((m) => <BalancePill key={m.currencyCode} m={m} testID={`group-my-balance-${m.currencyCode}`} text={`${balanceWords(m)} overall`} />)}
         </View>
         {!mine.length ? <Text color="settled" testID="group-my-balance">You are settled up</Text> : null}
+        {myDebts.length ? (
+          // Splitwise-style breakdown: who I owe and who owes me in this group, amount in owe/owed colour.
+          <View testID="group-my-debts" style={{ borderLeftWidth: 2, borderColor: c.border, paddingLeft: 12, gap: 4 }}>
+            {myDebts.map((d, i) => {
+              const iOwe = d.fromUserId === me;
+              const amt = <Text color={iOwe ? "owe" : "owed"}>{amountText(d.amountMinor, d.currencyCode)}</Text>;
+              return (
+                <Text key={i} testID={`group-my-debt-${i}`} color="textMuted">
+                  {iOwe ? <>You owe {nameOf(d.toUserId)} {amt}</> : <>{nameOf(d.fromUserId)} owes you {amt}</>}
+                </Text>
+              );
+            })}
+          </View>
+        ) : null}
         {totals ? <Text variant="caption" color="textMuted" testID="group-totals">Total spent {totals.spent} · Your share {totals.mine}</Text> : null}
         {group.deletedAt ? (
           // Read-only until restored: adds and payments would only come back "Not found".
@@ -52,8 +66,6 @@ export function GroupDetailScreen() {
         </View>}
         <OfflineBanner />
         <PendingWrites only={{ groupId: id }} />
-        <Segmented testID="group-seg" value={tab} onChange={setTab} options={[{ value: "expenses", label: "Expenses" }, { value: "balances", label: "Balances" }]} />
-        {tab === "balances" ? <GroupBalances group={group} me={me} /> : null}
       </>)}
     </View>
   );
@@ -69,7 +81,7 @@ export function GroupDetailScreen() {
       ) : (
         <SectionList
           testID="group-detail-screen"
-          sections={tab === "expenses" ? groupByMonth(items) : []}
+          sections={groupByMonth(items)}
           keyExtractor={(e) => e.id}
           ListHeaderComponent={head}
           stickySectionHeadersEnabled={false}
@@ -79,10 +91,10 @@ export function GroupDetailScreen() {
           )}
           renderItem={({ item }) => <View style={{ paddingHorizontal: 4 }}><ExpenseRow e={item} me={me} /></View>}
           onEndReached={() => ex.hasNextPage && !ex.isFetchingNextPage && !ex.isFetchNextPageError && ex.fetchNextPage()}
-          ListEmptyComponent={tab === "expenses" ? (ex.isPending ? <Loading /> : ex.error && !items.length ? <ErrorState message={errorMessage(ex.error)!} onRetry={ex.refetch} /> : (
+          ListEmptyComponent={ex.isPending ? <Loading /> : ex.error && !items.length ? <ErrorState message={errorMessage(ex.error)!} onRetry={ex.refetch} /> : (
             <Empty testID="group-expenses-empty" title="No expenses yet" text="Add the first expense for this group."
               action={group?.deletedAt ? undefined : { testID: "group-empty-add", label: "Add an expense", onPress: addExpense }} />
-          )) : undefined}
+          )}
           ListFooterComponent={ex.isFetchingNextPage ? <ActivityIndicator color={c.textMuted} style={{ padding: 16 }} /> : <View style={{ height: insets.bottom + 48 }} />}
         />
       )}

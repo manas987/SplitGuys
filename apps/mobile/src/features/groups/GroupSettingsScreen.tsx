@@ -9,6 +9,7 @@ import { CurrencySheet } from "@/features/expenses/PickerSheets";
 import { pickReceipt } from "@/features/expenses/receipt";
 import { AuthImage } from "@/features/shared/AuthImage";
 import { errorMessage } from "@/features/format";
+import { GroupBalances } from "./GroupBalances";
 import { GROUP_TYPES } from "./NewGroupScreen";
 import { useShareInvite } from "./shareInvite";
 import { haptic, Avatar, Button, Card, Chip, ErrorState, Header, Input, ListRow, Loading, Screen, Text, toast, useColors, useConfirm } from "@/ui";
@@ -70,6 +71,8 @@ export function GroupSettingsScreen() {
         <ListRow testID="group-settings-currency" title="Default currency" meta={cur ? `${cur.symbol.trim()} ${cur.code}` : group.defaultCurrency}
           trailing={<ChevronRight color={c.textMuted} size={18} />} onPress={() => setCurrencyOpen(true)} />
       </Card>
+      <Text variant="micro" color="textMuted">Balances</Text>
+      <GroupBalances group={group} me={me ?? ""} />
       {!group.deletedAt ? (
         <>
           <Text variant="micro" color="textMuted">Cover photo</Text>

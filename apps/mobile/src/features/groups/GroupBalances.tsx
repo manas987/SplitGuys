@@ -45,7 +45,7 @@ export function GroupBalances({ group, me }: { group: GroupDetail; me: string })
         })}
         {!group.simplifiedDebts.length ? <Text color="textMuted" style={{ padding: 14 }}>Everyone is settled up.</Text> : null}
       </Card>
-      <Text variant="micro" color="textMuted">Members</Text>
+      <Text variant="micro" color="textMuted">Member balances</Text>
       <Card>
         {group.memberBalances.map((mb) => {
           const nz = nonZero(mb.balances);
