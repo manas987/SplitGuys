@@ -34,9 +34,9 @@ export function ReceiptPanel({ expenseId, description, receipt }: { expenseId: s
             <img data-testid="receipt-image" src={receipt.url} alt={`Receipt for ${description}`} className="size-full object-cover" />
           </a>
           <div className="flex flex-wrap gap-2">
-            <label className={buttonStyles({ size: "sm", variant: "secondary", className: "cursor-pointer" })}>
+            <label className={buttonStyles({ size: "sm", variant: "secondary", className: "cursor-pointer focus-within:ring-2 focus-within:ring-ink" })}>
               {upload.isPending ? "Uploading…" : "Replace"}
-              <input data-testid="receipt-input" type="file" accept={RECEIPT_TYPES.join(",")} className="sr-only" onChange={(e) => (take(e.target.files?.[0]), (e.target.value = ""))} />
+              <input data-testid="receipt-input" type="file" disabled={upload.isPending} accept={RECEIPT_TYPES.join(",")} className="sr-only" onChange={(e) => (take(e.target.files?.[0]), (e.target.value = ""))} />
             </label>
             <Button size="sm" variant="danger" loading={remove.isPending} onClick={askRemove}>Remove</Button>
           </div>

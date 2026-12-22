@@ -5,9 +5,11 @@ import { Pressable, View } from "react-native";
 import { retryText } from "@/features/dates";
 import { errorMessage } from "@/features/format";
 import { useAuth } from "@/state/AuthProvider";
-import { Button, Halftone, Input, Screen, Text, fonts, radius, useColors } from "@/ui";
+import { Button, Halftone, Input, Screen, Text, fonts, radius, toast, useColors } from "@/ui";
+import { Email } from "@repo/validator";
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// The server's own schema: a looser regex let through addresses the API then rejects with a generic error.
+const validEmail = (s: string) => Email.safeParse(s).success;
 
 // Passwordless: email → emailed 6-digit code (+ name the first time) → token to tokenStore via signIn.
 export function AuthForm() {
@@ -25,22 +27,26 @@ export function AuthForm() {
   const newUser = sent?.newUser ?? false;
   const m = sent ? verify : start;
 
+  // On the code step a failed resend (start) must show too, not only verify's errors.
+  const err = m.error ?? (sent ? start.error : null);
   // Rate limited: disable submit until Retry-After passes.
-  const limited = isApiError(m.error, "RATE_LIMITED") ? m.error : null;
+  const limited = isApiError(err, "RATE_LIMITED") ? err : null;
   useEffect(() => {
     if (!limited) return;
     const ms = (limited.retryAfterSec ?? 300) * 1000;
     setLockedUntil(Date.now() + ms);
     const t = setTimeout(() => setLockedUntil(0), ms);
-    return () => clearTimeout(t);
+    // Cleared too when the error goes away (back / resend reset it): otherwise submit stays disabled for good.
+    return () => { clearTimeout(t); setLockedUntil(0); };
   }, [limited]);
 
   const send = () => {
     verify.reset();
     setCode("");
-    start.mutate({ email: addr }, { onSuccess: setSent });
+    const resend = !!sent;
+    start.mutate({ email: addr }, { onSuccess: (r) => { setSent(r); if (resend) toast("New code sent"); } });
   };
-  const valid = !sent ? EMAIL_RE.test(addr) : /^\d{6}$/.test(code) && (!newUser || name.trim().length > 0);
+  const valid = !sent ? validEmail(addr) : /^\d{6}$/.test(code) && (!newUser || name.trim().length > 0);
   const submit = () => {
     if (!sent) return send();
     verify.mutate(
@@ -48,7 +54,7 @@ export function AuthForm() {
       { onSuccess: (r) => (r.token ? auth.signIn(r.token) : undefined), onError: (e) => { if (isApiError(e, "INVALID_CODE")) setCode(""); } },
     );
   };
-  const msg = limited ? `${errorMessage(limited)} ${retryText(limited.retryAfterSec)}.` : errorMessage(m.error);
+  const msg = limited ? `${errorMessage(limited)} ${retryText(limited.retryAfterSec)}.` : errorMessage(err);
 
   return (
     <Screen testID="login-screen"

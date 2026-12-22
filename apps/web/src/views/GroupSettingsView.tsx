@@ -81,6 +81,21 @@ export function GroupSettingsView() {
   if (q.isPending || !me) return <ListSkeleton rows={5} />;
   const g = q.data;
   const fail = (e: unknown) => setError(msg(e));
+  // A deleted group is read-only until restored: every other action would only come back "Not found".
+  if (g.deletedAt)
+    return (
+      <div className="max-w-[672px] space-y-8">
+        <PageHeader
+          eyebrow={<Link href={`/groups/${g.id}`} className="hit -my-2 inline-flex items-center gap-1 py-2 hover:text-text"><ArrowLeft className="size-4" /> {g.name}</Link>}
+          title="Group settings"
+        />
+        <Card className="space-y-3 p-5">
+          <p data-testid="group-deleted-note">This group was deleted. Restore it to change settings, members or the invite link.</p>
+          <FormError>{error}</FormError>
+          <Button variant="secondary" data-testid="group-restore" loading={restore.isPending} onClick={() => restore.mutate(g.id, { onSuccess: () => toast("Group restored"), onError: fail })}>Restore group</Button>
+        </Card>
+      </div>
+    );
   const owes = (userId: string) => g.memberBalances.find((b) => b.userId === userId)?.balances.some((b) => b.amountMinor !== "0") ?? false;
 
   return (
@@ -90,7 +105,7 @@ export function GroupSettingsView() {
         title="Group settings"
       />
       <section><SectionLabel>Details</SectionLabel><Details key={g.id + g.name + g.type + g.defaultCurrency} g={g} /></section>
-      {!g.deletedAt && <section><SectionLabel>Cover photo</SectionLabel><Card className="p-5"><GroupCoverPanel g={g} /></Card></section>}
+      <section><SectionLabel>Cover photo</SectionLabel><Card className="p-5"><GroupCoverPanel g={g} /></Card></section>
 
       <section>
         <SectionLabel>Debts</SectionLabel>
@@ -128,12 +143,10 @@ export function GroupSettingsView() {
           <AddMemberForm groupId={g.id} memberIds={g.members.map((m) => m.id)} add={add} />
         </Card>
       </section>
-      {!g.deletedAt && (
-        <section>
-          <SectionLabel>Invite link</SectionLabel>
-          <Card><InviteLinkCard groupId={g.id} groupName={g.name} /></Card>
-        </section>
-      )}
+      <section>
+        <SectionLabel>Invite link</SectionLabel>
+        <Card><InviteLinkCard groupId={g.id} groupName={g.name} /></Card>
+      </section>
 
       <FormError>{error}</FormError>
       <section>
@@ -144,15 +157,11 @@ export function GroupSettingsView() {
               onConfirm: () => remove.mutate({ groupId: g.id, userId: me.id }, { onSuccess: () => (toast(`You left ${g.name}`), router.push("/groups")), onError: fail }) })}>
             Leave group
           </Button>
-          {g.deletedAt ? (
-            <Button variant="secondary" data-testid="group-restore" loading={restore.isPending} onClick={() => restore.mutate(g.id, { onSuccess: () => toast("Group restored"), onError: fail })}>Restore group</Button>
-          ) : (
-            <Button variant="danger" data-testid="group-delete" loading={del.isPending}
-              onClick={() => ask({ title: `Delete “${g.name}”?`, body: "Everyone loses access to the group. You can undo this right after.", confirmLabel: "Delete group",
-                onConfirm: () => del.mutate(g.id, { onSuccess: () => toastUndo("Group deleted", () => restore.mutate(g.id)), onError: fail }) })}>
-              Delete group
-            </Button>
-          )}
+          <Button variant="danger" data-testid="group-delete" loading={del.isPending}
+            onClick={() => ask({ title: `Delete “${g.name}”?`, body: "Everyone loses access to the group. You can undo this right after.", confirmLabel: "Delete group",
+              onConfirm: () => del.mutate(g.id, { onSuccess: () => toastUndo("Group deleted", () => restore.mutate(g.id)), onError: fail }) })}>
+            Delete group
+          </Button>
         </Card>
       </section>
       {dialog}

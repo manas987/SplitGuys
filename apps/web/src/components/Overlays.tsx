@@ -15,7 +15,7 @@ export function Overlays() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
-      if (e.key.toLowerCase() !== "n" || e.metaKey || e.ctrlKey || e.altKey || t.closest("input,textarea,select,[contenteditable]")) return;
+      if (e.key?.toLowerCase() !== "n" || e.metaKey || e.ctrlKey || e.altKey || t.closest("input,textarea,select,[contenteditable]")) return;
       if (!document.querySelector("[role=dialog]")) set({ add: "1" });
     };
     window.addEventListener("keydown", onKey);
@@ -26,8 +26,8 @@ export function Overlays() {
   if (get("add")) return <AddExpenseModal key="add" groupId={get("groupId")} friendId={get("friendId")} onClose={close} />;
   if (get("expense")) return <ExpenseDrawer key={get("expense")} expenseId={get("expense")!} onClose={close} onEdit={(id) => set({ expense: null, edit: id })} />;
   if (get("settle")) {
-    const [from, to, currency, amount] = ["from", "to", "currency", "amount"].map(get);
-    const preset = from && to && currency && amount ? { from, to, currency, amount } : null;
+    const [from, to, currency] = ["from", "to", "currency"].map(get);
+    const preset = from && to && currency ? { from, to, currency } : null;
     return <SettleUpModal groupId={get("groupId")} friendId={get("friendId")} preset={preset} onClose={close} />;
   }
   return null;

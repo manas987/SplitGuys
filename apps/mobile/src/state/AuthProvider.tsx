@@ -1,5 +1,7 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useReducer } from "react";
 import { authReducer, type AuthState, initialAuth } from "./authReducer";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { CACHE_KEY } from "@repo/api-client/react";
 import { queryClient } from "./queryClient";
 import { tokenStore } from "./tokenStore";
 
@@ -28,7 +30,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // expired (a 401): keep the cache, so writes queued offline still sync once the same person signs back in.
   const signOut = useCallback(async (notice?: string, expired = false) => {
     await tokenStore.clear();
-    if (!expired) queryClient.clear();
+    // Delete the stored copy too: an app kill in the next second would otherwise restore the old account's data.
+    if (!expired) { queryClient.clear(); await AsyncStorage.removeItem(CACHE_KEY).catch(() => {}); }
     dispatch({ type: "signOut", notice });
   }, []);
 

@@ -38,6 +38,7 @@ function RootStack() {
   }, [ready]);
   // A join link opened while signed out: go there as soon as sign-in finishes.
   useEffect(() => {
+    // takeJoin empties the slot, so a re-run of this effect can't push the join screen twice.
     const code = status === "signedIn" ? takeJoin() : null;
     if (code) router.push(`/join/${code}`);
   }, [status]);

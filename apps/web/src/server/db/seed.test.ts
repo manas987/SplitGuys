@@ -77,3 +77,13 @@ test("refuses to run in production", async () => {
     penv.NODE_ENV = env;
   }
 });
+
+test("refuses a non-local database or a live Blob token (never wipe a remote DB from a laptop)", async () => {
+  const { seedRefusal } = await import("./seed");
+  expect(seedRefusal({ DATABASE_URL: "postgres://u:p@localhost:5435/x" })).toBeNull();
+  expect(seedRefusal({ DATABASE_URL: "postgres://u:p@127.0.0.1/x" })).toBeNull();
+  expect(seedRefusal({ DATABASE_URL: "postgres://u:p@ep-cool-1.neon.tech/db" })).toContain("not local");
+  expect(seedRefusal({ DATABASE_URL: "postgres://u:p@ep-cool-1.neon.tech/db", SEED_ALLOW_REMOTE: "ep-cool-1.neon.tech" })).toBeNull();
+  expect(seedRefusal({ DATABASE_URL: "postgres://u:p@localhost/x", BLOB_READ_WRITE_TOKEN: "t" })).toContain("BLOB_READ_WRITE_TOKEN");
+  expect(seedRefusal({ DATABASE_URL: "postgres://u:p@localhost/x", NODE_ENV: "production" })).toContain("production");
+});

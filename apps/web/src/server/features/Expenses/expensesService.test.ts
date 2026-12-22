@@ -1,7 +1,7 @@
 import { beforeEach, expect, test } from "bun:test";
 import { pool } from "../../db/client";
 import type { HttpError } from "../../http/errors";
-import { expenseInput, makeFriends, makeGroup, makeUser, resetDb } from "../../test/fixtures";
+import { expenseInput, makeExpense, makeFriends, makeGroup, makeUser, resetDb } from "../../test/fixtures";
 import { groupDetail } from "../Groups/groupsService";
 import { createExpense, deleteExpense, getExpense, restoreExpense, updateExpense } from "./expensesService";
 
@@ -118,4 +118,13 @@ test("concurrent edits: each history note starts from the value the other one le
   expect(froms).toHaveLength(2);
   expect(froms[0]).toBe("$10.00"); // exactly one note starts from the original…
   expect(["$20.00", "$30.00"]).toContain(froms[1]!); // …the other from what the first edit left
+});
+
+test("audit: restoring a live expense is a no-op even if a participant has since left the group", async () => {
+  const [a, b] = [await makeUser(), await makeUser()];
+  const g = await makeGroup(a, [b]);
+  const e = await makeExpense({ by: a, participants: [a, b], groupId: g.id });
+  await pool().query("DELETE FROM group_members WHERE group_id = $1 AND user_id = $2", [g.id, b.id]);
+  const { restoreExpense } = await import("./lifecycle");
+  expect((await restoreExpense(pool(), a.id, e.id)).deletedAt).toBeNull();
 });

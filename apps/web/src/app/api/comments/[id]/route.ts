@@ -1,4 +1,4 @@
 import * as comments from "@/server/features/Comments/handlers";
-import { route } from "@/server/http/route";
+import { route, WRITE_LIMIT } from "@/server/http/route";
 
-export const DELETE = route({ auth: true }, comments.remove);
+export const DELETE = route({ auth: true, rateLimit: WRITE_LIMIT }, comments.remove);

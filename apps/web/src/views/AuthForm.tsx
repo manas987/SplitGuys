@@ -8,8 +8,10 @@ import { useState } from "react";
 import { Button } from "../components/ui/button";
 import { Field, FormError, Input } from "../components/ui/field";
 import { safeNext } from "../lib/format";
+import { Email } from "@repo/validator";
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// The server's own schema: a looser regex let through addresses the API then rejects with a generic error.
+const validEmail = (s: string) => Email.safeParse(s).success;
 
 export const wait = (sec?: number) =>
   !sec ? "in a little while" : sec < 60 ? `in ${sec} seconds` : `in ${Math.ceil(sec / 60)} minutes`;
@@ -47,7 +49,7 @@ export function AuthForm() {
     e.preventDefault();
     setProblem(undefined);
     if (!sent) {
-      if (!EMAIL_RE.test(addr)) return setProblem(addr ? "Enter a valid email address." : "Enter your email.");
+      if (!validEmail(addr)) return setProblem(addr ? "Enter a valid email address." : "Enter your email.");
       return send();
     }
     if (!/^\d{6}$/.test(code)) return setProblem("Enter the 6-digit code.");

@@ -133,3 +133,11 @@ describe("PaymentInput", () => {
     );
   });
 });
+
+test("audit: details are trimmed and blank details are dropped", () => {
+  const base = { groupId: null, description: "x", amountMinor: "100", currencyCode: "USD", date: "2026-01-01",
+    payers: [{ userId: "6f1b1d9e-6a7e-4f3c-9a51-1e2f3a4b5c6d", amountMinor: "100" }],
+    split: { type: "equal", userIds: ["6f1b1d9e-6a7e-4f3c-9a51-1e2f3a4b5c6d"] } };
+  expect(ExpenseInput.parse({ ...base, details: "  hi  " }).details).toBe("hi");
+  expect(ExpenseInput.parse({ ...base, details: "   " }).details).toBeUndefined();
+});

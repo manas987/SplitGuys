@@ -3,7 +3,7 @@ import type { ActivityType } from "@repo/validator/responses";
 import type { Db } from "../../db/client";
 import { notEligible, notFound } from "../../http/errors";
 import { stringify } from "../../http/json";
-import { friendsAmong, memberIds, requireMember, visibleTo } from "../shared/access";
+import { friendsAmong, lockUsers, memberIds, requireMember, visibleTo } from "../shared/access";
 import { logActivity } from "../shared/activity";
 
 export type ExpenseData = {
@@ -51,7 +51,7 @@ export async function requireVisible(db: Db, expenseId: string, me: string, lock
  */
 export async function requireWritable(
   db: Db, expenseId: string, me: string, o: { live?: boolean; lock?: boolean } = {},
-): Promise<Visible> {
+): Promise<Visible & { deleted: boolean }> {
   const e = await requireVisible(db, expenseId, me, o.lock);
   // `live`: edits, comments and receipts need a non-deleted expense (restore it first).
   if (o.live && e.deleted) throw notFound();
@@ -69,8 +69,10 @@ export async function checkEligibility(c: Db, me: string, groupId: string | null
   if (groupId) {
     const g = await requireMember(c, groupId, me, true);
     if (g.deletedAt) throw notFound();
+    // A deleted account keeps its memberships in deleted groups, so a restored group still lists them: never eligible.
     const { rowCount } = await c.query(
-      "SELECT 1 FROM group_members WHERE group_id = $1 AND user_id = ANY($2::uuid[]) FOR SHARE",
+      `SELECT 1 FROM group_members m JOIN users u ON u.id = m.user_id AND u.status <> 'deleted'
+       WHERE m.group_id = $1 AND m.user_id = ANY($2::uuid[]) FOR SHARE OF m`,
       [groupId, userIds],
     );
     if (rowCount !== new Set(userIds).size) throw notEligible("Everyone in the expense must be a group member");
@@ -80,6 +82,17 @@ export async function checkEligibility(c: Db, me: string, groupId: string | null
   const others = userIds.filter((id) => id !== me);
   const friends = await friendsAmong(c, me, others);
   if (others.some((id) => !friends.has(id))) throw notEligible("Everyone in the expense must be your friend");
+}
+
+/**
+ * Eligibility, then the shared per-user locks (after the row locks: same order as removals, no deadlock), then
+ * eligibility again: a delete group / remove friend / delete account that held the exclusive lock while this
+ * write waited has committed by now, and must win (404/422) rather than leave a balance nobody can settle.
+ */
+export async function lockEligible(c: Db, me: string, groupId: string | null, userIds: string[], alsoLock: string[] = []): Promise<void> {
+  await checkEligibility(c, me, groupId, userIds);
+  await lockUsers(c, [...userIds, ...alsoLock]);
+  await checkEligibility(c, me, groupId, userIds);
 }
 
 /** Insert (or full-replace when `id` is given) the expense row and its shares. Returns the id. */

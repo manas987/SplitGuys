@@ -18,7 +18,7 @@ export function GroupBalances({ group, meId }: { group: GroupDetail; meId: strin
   const debts = group.simplifyDebts ? group.simplifiedDebts : group.originalDebts;
 
   return (
-    <div className="space-y-8">
+    <div data-testid="group-balances" className="space-y-8">
       <section>
         <SectionLabel>Members</SectionLabel>
         <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface">
@@ -67,7 +67,7 @@ export function GroupBalances({ group, meId }: { group: GroupDetail; meId: strin
                 </span>
                 <MoneyText minor={d.amountMinor} currency={d.currencyCode} className="mr-auto font-semibold sm:mr-0" />
                 <Button size="sm" variant="secondary" data-testid="debt-settle"
-                  onClick={() => set({ settle: "1", groupId: group.id, from: d.fromUserId, to: d.toUserId, currency: d.currencyCode, amount: d.amountMinor })}>
+                  onClick={() => set({ settle: "1", groupId: group.id, from: d.fromUserId, to: d.toUserId, currency: d.currencyCode })}>
                   Settle
                 </Button>
               </li>

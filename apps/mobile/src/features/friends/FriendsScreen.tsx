@@ -28,7 +28,7 @@ export function FriendsScreen() {
     <Screen testID="friends-screen" scroll={false}>
       <CardList items={rows} refresh={{ refreshing: q.isRefetching, onRefresh: () => void q.refetch() }} header={<>
         <Header title="Friends" right={<IconButton testID="friends-add" label="Add friend" onPress={add}><UserPlus color={c.text} size={20} /></IconButton>} />
-        <Input testID="friends-search" label="Search friends" hideLabel value={search} onChangeText={setSearch} placeholder="Search by name or email"
+        <Input testID="friends-search" label="Search friends" hideLabel value={search} onChangeText={setSearch} placeholder="Search by name"
           autoCapitalize="none" style={{ borderRadius: 999 }} leading={<Search color={c.textMuted} size={18} />} />
         {q.isPending ? <Loading /> : q.error ? <ErrorState message={errorMessage(q.error)!} onRetry={q.refetch} /> : null}
       </>} />

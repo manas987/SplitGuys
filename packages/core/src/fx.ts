@@ -11,8 +11,9 @@ const tryDecimals = (code: string) => { try { return getCurrency(code).decimals;
 export function convertMinor(minor: Minor, from: string, to: string, rates: Rates): Minor | null {
   if (from === to) return minor;
   const rf = rates[from], rt = rates[to], df = tryDecimals(from), dt = tryDecimals(to);
-  if (!rf || !rt || df === null || dt === null) return null;
-  return BigInt(Math.round((Number(minor) / 10 ** df / rf) * rt * 10 ** dt));
+  if (!(rf! > 0) || !(rt! > 0) || df === null || dt === null) return null;
+  const x = Math.round((Number(minor) / 10 ** df / rf!) * rt! * 10 ** dt);
+  return Number.isFinite(x) ? BigInt(x) : null; // a junk rate from the provider must never crash a render
 }
 
 /** Σ amounts in `to`. `missing` = currencies with no rate (left out); `mixed` = more than one currency went in. */

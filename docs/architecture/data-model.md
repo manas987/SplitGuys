@@ -1,6 +1,6 @@
 # Data model
 
-> Every Postgres table, column, constraint and trigger, from `apps/web/src/server/db/migrations/*.sql`. Last verified against code: 2026-12-19.
+> Every Postgres table, column, constraint and trigger, from `apps/web/src/server/db/migrations/*.sql`. Last verified against code: 2026-12-22.
 
 ## Files
 | Path | Role |
@@ -88,7 +88,7 @@ One row per unordered pair: `user_low`, `user_high` (both → users ON DELETE CA
 | created_at / updated_at | |
 | deleted_at / deleted_by | soft delete, paired CHECK |
 
-Index `(group_id, date DESC, id DESC)` for keyset pages.
+Index `(group_id, date DESC, created_at DESC, id DESC)` (`expenses_group_page_idx`, 0011) matches the keyset page order.
 
 ### expense_shares
 `(expense_id → expenses CASCADE, user_id → users)` PK, `paid_minor bigint ≥0`, `owed_minor bigint ≥0`, `CHECK paid_minor > 0 OR owed_minor > 0`. Index `(user_id, expense_id)`.

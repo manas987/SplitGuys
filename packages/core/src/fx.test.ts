@@ -42,3 +42,9 @@ test("groupTotalsLine: exact for one currency, ≈ in the group currency for sev
   expect(groupTotalsLine([usd, eur], "USD", { USD: 1 })).toEqual({ spent: `${$("1500")} + ${$("1000", "EUR")}`, mine: `${$("300")} + ${$("0", "EUR")}` });
   expect(groupTotalsLine([usd, eur], "USD")).toEqual({ spent: `${$("1500")} + ${$("1000", "EUR")}`, mine: `${$("300")} + ${$("0", "EUR")}` });
 });
+
+test("audit: a non-finite or non-positive rate converts to null instead of throwing", () => {
+  expect(convertMinor(100n, "USD", "INR", { USD: 1e-320, INR: 85 })).toBeNull();
+  expect(convertMinor(100n, "USD", "INR", { USD: -1, INR: 85 })).toBeNull();
+  expect(convertMinor(100n, "USD", "INR", { USD: 1, INR: Number.NaN })).toBeNull();
+});

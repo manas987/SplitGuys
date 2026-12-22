@@ -24,7 +24,7 @@ export function AddMemberForm({ groupId, memberIds, add }: Props) {
       {friends.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {friends.map((f) => (
-            <Chip key={f.user.id} onClick={() => (setError(null), add.mutate({ groupId, input: { userId: f.user.id } }, { onSuccess: () => toast(`${f.user.name} added`), onError }))}>+ {f.user.name}</Chip>
+            <Chip key={f.user.id} disabled={add.isPending} onClick={() => (setError(null), add.mutate({ groupId, input: { userId: f.user.id } }, { onSuccess: () => toast(`${f.user.name} added`), onError }))}>+ {f.user.name}</Chip>
           ))}
         </div>
       )}

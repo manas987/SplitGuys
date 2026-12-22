@@ -1,5 +1,6 @@
 "use client";
-// ?settle=1&groupId|friendId[&from&to&currency&amount] → record a payment.
+// ?settle=1&groupId|friendId[&from&to&currency] → record a payment. from/to/currency only pick which live
+// debt starts selected: the amount owed (and the cap) always come from current balances, never the URL.
 import { onlineManager } from "@tanstack/react-query";
 import { useBalances, useCreatePayment, useMe } from "@repo/api-client/react";
 import { formatMoney, friendSettleDebts, groupSettleDebts, mineFirst, sanitizeAmountInput, settleAmount, todayIso, toDecimalString } from "@repo/core";
@@ -21,11 +22,12 @@ import { Dialog } from "./ui/dialog";
 type Option = { from: string; to: string; currency: string; amountMinor: string; groupId: string | null };
 type DebtRow = { fromUserId: string; toUserId: string; currencyCode: string; amountMinor: string; groupId: string | null };
 const toOption = (d: DebtRow): Option => ({ from: d.fromUserId, to: d.toUserId, currency: d.currencyCode, amountMinor: d.amountMinor, groupId: d.groupId });
+const keyOf = (o: { groupId: string | null; from: string; to: string; currency: string }) => `${o.groupId}-${o.from}-${o.to}-${o.currency}`;
 type Props = {
   onClose: () => void;
   groupId?: string | null;
   friendId?: string | null;
-  preset?: { from: string; to: string; currency: string; amount: string } | null;
+  preset?: { from: string; to: string; currency: string } | null;
 };
 
 const abs = (s: string) => (s.startsWith("-") ? s.slice(1) : s);
@@ -39,7 +41,10 @@ export function SettleUpModal({ onClose, groupId, friendId, preset }: Props) {
   const friend = useFriendMaybe(fid);
   const balances = useBalances();
   const pay = useCreatePayment();
-  const [picked, setPicked] = useState(0);
+  // The selected debt by identity: live sync can add or reorder debts while this is open.
+  const [picked, setPicked] = useState<string | null>(preset ? keyOf({ ...preset, groupId: groupId ?? null }) : null);
+  const [paymentId] = useState(() => crypto.randomUUID()); // one id per dialog: a double click can't pay twice
+  const [saved, setSaved] = useState(false);
   const [amount, setAmount] = useState<string | null>(null);
   const [date, setDate] = useState(todayIso());
 
@@ -51,15 +56,14 @@ export function SettleUpModal({ onClose, groupId, friendId, preset }: Props) {
 
   let options: Option[] = [];
   const loading = !me || (groupId && !group.data) || (fid && !friend.data) || (!groupId && !fid && !balances.data);
-  if (me && preset) options = [{ ...preset, amountMinor: preset.amount, groupId: groupId ?? null }];
-  else if (me && group.data) {
+  if (me && group.data) {
     options = groupSettleDebts(group.data, me.id).map(toOption);
   } else if (me && friend.data) {
     options = mineFirst(friendSettleDebts(friend.data.user.id, me.id, friend.data.groups), me.id).map(toOption);
   }
   const where = (o: Option) => (fid ? ` · ${friend.data?.groups.find((g) => g.groupId === o.groupId)?.groupName ?? "Non-group"}` : "");
   const friendsToPick = !groupId && !fid ? (balances.data?.friends ?? []).filter((f) => f.balances.some((b) => BigInt(b.amountMinor) !== 0n)) : [];
-  const opt = options[Math.min(picked, options.length - 1)];
+  const opt = options.find((o) => keyOf(o) === picked) ?? options[0];
   const value = amount ?? (opt ? toDecimalString(BigInt(opt.amountMinor), opt.currency) : "");
   const name = (id: string) => (id === me?.id ? "You" : (users.get(id)?.name ?? "Someone"));
 
@@ -67,8 +71,9 @@ export function SettleUpModal({ onClose, groupId, friendId, preset }: Props) {
   const check = opt ? settleAmount(value, BigInt(opt.amountMinor), opt.currency) : null;
 
   function save() {
-    if (!opt || !check?.ok) return;
-    pay.fire({ groupId: opt.groupId, fromUserId: opt.from, toUserId: opt.to, amountMinor: String(check.minor), currencyCode: opt.currency, date });
+    if (!opt || !check?.ok || saved) return;
+    setSaved(true);
+    pay.fire({ id: paymentId, groupId: opt.groupId, fromUserId: opt.from, toUserId: opt.to, amountMinor: String(check.minor), currencyCode: opt.currency, date });
     toast(onlineManager.isOnline() ? `Payment recorded · ${name(opt.from)} → ${name(opt.to)}` : "Payment saved offline. It syncs when you're back online.");
     onClose();
   }
@@ -97,17 +102,17 @@ export function SettleUpModal({ onClose, groupId, friendId, preset }: Props) {
         <div className="space-y-5 px-6 pb-6 pt-2">
           {options.length > 1 && (
             <ul role="radiogroup" aria-label="Which debt" className="divide-y divide-border overflow-hidden rounded-lg border border-border">
-              {options.map((o, i) => (
-                <li key={`${o.groupId}-${o.from}-${o.to}-${o.currency}`}>
-                  <button type="button" role="radio" aria-checked={i === picked} onClick={() => (setPicked(i), setAmount(null))} className={cn("flex min-h-12 w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-bg-subtle", i === picked && "bg-bg-subtle")}>
-                    <span className={cn("inline-flex size-5 shrink-0 items-center justify-center rounded-full border-2", i === picked ? "border-ink bg-ink text-on-ink" : "border-border-strong")}>
-                      {i === picked && <Check className="size-3" strokeWidth={3} />}
+              {options.map((o) => { const on = o === opt; return (
+                <li key={keyOf(o)}>
+                  <button type="button" role="radio" aria-checked={on} onClick={() => (setPicked(keyOf(o)), setAmount(null))} className={cn("flex min-h-12 w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-bg-subtle", on && "bg-bg-subtle")}>
+                    <span className={cn("inline-flex size-5 shrink-0 items-center justify-center rounded-full border-2", on ? "border-ink bg-ink text-on-ink" : "border-border-strong")}>
+                      {on && <Check className="size-3" strokeWidth={3} />}
                     </span>
                     <span className="min-w-0 flex-1 break-words text-[14px]"><b className="font-semibold">{name(o.from)}</b> → <b className="font-semibold">{name(o.to)}</b> <span className="text-muted">· {o.currency}{where(o)}</span></span>
                     <MoneyText minor={o.amountMinor} currency={o.currency} className={cn("font-semibold", o.from === me?.id ? "text-owe" : "text-owed")} />
                   </button>
                 </li>
-              ))}
+              ); })}
             </ul>
           )}
           <div className="rounded-xl border border-border bg-surface p-5 shadow-2">
@@ -121,7 +126,7 @@ export function SettleUpModal({ onClose, groupId, friendId, preset }: Props) {
             <div className="mt-1 flex justify-center">
               <span className="inline-flex items-center gap-3">
                 <span className="rounded-full border border-border px-3 py-1 text-[13px] font-semibold">{opt.currency}</span>
-                <input data-testid="settle-amount" inputMode="decimal" aria-label="Amount" value={value} onChange={(e) => setAmount(sanitizeAmountInput(e.target.value, value))}
+                <input data-testid="settle-amount" inputMode="decimal" aria-label="Amount" value={value} onChange={(e) => setAmount(sanitizeAmountInput(e.target.value, value, opt?.currency))}
                   style={{ width: `${Math.max(value.length, 4) + 0.5}ch` }} className="min-w-0 max-w-[60vw] bg-transparent font-display text-[40px] leading-[44px] tabular-nums outline-none" />
               </span>
             </div>
@@ -139,7 +144,7 @@ export function SettleUpModal({ onClose, groupId, friendId, preset }: Props) {
           </div>
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={onClose}>Cancel</Button>
-            <Button data-testid="settle-save" arrow disabled={!check?.ok} onClick={save}>Record payment</Button>
+            <Button data-testid="settle-save" arrow disabled={!check?.ok || saved} onClick={save}>Record payment</Button>
           </div>
         </div>
       )}

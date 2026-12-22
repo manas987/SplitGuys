@@ -11,7 +11,7 @@ const webDir = fileURLToPath(new URL("..", import.meta.url));
 export default async function globalSetup() {
   const url = process.env.E2E_DATABASE_URL;
   if (!url) throw new Error("E2E_DATABASE_URL missing (apps/web/.env)");
-  const env = { ...process.env, DATABASE_URL: url, NODE_ENV: "test" as const, RECEIPTS_DIR: "./.data/receipts-e2e" };
+  const env = { ...process.env, DATABASE_URL: url, DATABASE_URL_UNPOOLED: "", BLOB_READ_WRITE_TOKEN: "", NODE_ENV: "test" as const, RECEIPTS_DIR: "./.data/receipts-e2e" };
   rmSync(join(webDir, OUTBOX_DIR), { recursive: true, force: true });
 
   for (const script of ["src/server/db/migrate.ts", "src/server/db/seed.ts"]) {

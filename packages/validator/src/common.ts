@@ -5,7 +5,8 @@ export const Uuid = z.uuid();
 /** Any 8-4-4-4-12 hex id (route params, cursors, join links); looser than `Uuid`, which checks the RFC version bits. */
 export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Receipt upload cap, checked by the server and before upload on web. */
-export const MAX_RECEIPT_BYTES = 5 * 1024 * 1024;
+// 4 MB: Vercel rejects request bodies over 4.5 MB before our code runs (with a non-JSON 413).
+export const MAX_RECEIPT_BYTES = 4 * 1024 * 1024;
 export const CurrencyCode = z.string().refine(isCurrency, "Unknown currency");
 
 // Money on the wire is a canonical decimal-integer string; the server sees bigint.
@@ -39,4 +40,8 @@ export const Email = z
   .email()
   .max(254)
   .transform((s) => s.toLowerCase());
-export const Name = z.string().trim().min(1).max(100);
+// No control characters or bidi overrides (shown to other people: "\u202E" would spoof text). ZWJ emoji are fine.
+export const Name = z.string().trim().min(1).max(100)
+  .refine((s) => !/[\p{Cc}\u202A-\u202E\u2066-\u2069]/u.test(s), "Name has characters that can't be shown");
+/** Free text that may be blank: trimmed, and "" means not given. */
+export const OptionalText = (max: number) => z.string().trim().max(max).transform((s) => s || undefined).optional();

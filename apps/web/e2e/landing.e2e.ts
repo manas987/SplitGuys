@@ -19,7 +19,8 @@ const clickHow = async (page: import("@playwright/test").Page) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");
   await page.getByRole("link", { name: "How it works" }).click();
-  return page.evaluate(() => new Promise<number>((r) => setTimeout(() => r(window.scrollY), 60)));
+  // The first frame that has moved: a fixed 60 ms sample could land before the scroll starts or after it ends.
+  return page.evaluate(() => new Promise<number>((r) => { const t = () => (scrollY > 0 ? r(scrollY) : requestAnimationFrame(t)); t(); }));
 };
 /** scrollY once it has stopped changing (and left the top). */
 async function settledY(page: import("@playwright/test").Page): Promise<number> {

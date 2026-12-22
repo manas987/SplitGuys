@@ -15,13 +15,15 @@ import { Halftone, IconButton, useColors, usePastels } from "@/ui";
 
 const TYPE = { home: [House, 0], trip: [Plane, 2], couple: [Heart, 3], other: [Shapes, 4] } as const;
 
-export const useCoverColor = (type: Group["type"] | undefined) => usePastels()[TYPE[type ?? "other"][1]]!;
+// A type this build doesn't know (newer server) falls back to "other" instead of crashing.
+const typeOf = (type: Group["type"] | undefined) => TYPE[type ?? "other"] ?? TYPE.other;
+export const useCoverColor = (type: Group["type"] | undefined) => usePastels()[typeOf(type)[1]]!;
 
 // Cover band: the group's photo when set, else color + icon by group type with halftone hills along the bottom.
 export function GroupCover({ type, coverUrl }: { type: Group["type"]; coverUrl?: string | null }) {
   const c = useColors();
   const color = useCoverColor(type);
-  const Icon = TYPE[type][0];
+  const Icon = typeOf(type)[0];
   if (coverUrl) return <View style={{ height: 150, backgroundColor: color }}><AuthImage testID="group-cover" url={coverUrl} style={{ width: "100%", height: 150 }} /></View>;
   return (
     <View style={{ height: 150, backgroundColor: color, justifyContent: "flex-end" }}>

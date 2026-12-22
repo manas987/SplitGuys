@@ -24,7 +24,8 @@ export function startLiveSync(api: Api, qc: QueryClient, myId: string, connect: 
         (e) => cb({ statusCode: isApiError(e) && e.status !== 429 && (e.status < 500 || e.status === 503) ? 403 : 500, code: 40170, message: String(e) } as never, null),
       ),
   });
-  void ably.channels.get(channelFor(myId)).subscribe(REALTIME_EVENT, refresh);
+  // Rejects when the attach fails (realtime off, or closed before attaching): nothing to do but not crash.
+  void Promise.resolve(ably.channels.get(channelFor(myId)).subscribe(REALTIME_EVENT, refresh)).catch(() => {});
   let first = true; // app start already refetched (onRestored)
   ably.connection.on("connected", () => (first ? (first = false) : refresh()));
   return () => {

@@ -12,6 +12,8 @@ export type ClientOptions = {
   /** Called on 401 UNAUTHENTICATED (expired/missing session). */
   onUnauthorized?: () => void;
   fetch?: typeof fetch;
+  /** A request with no answer by then fails as a NetworkError (uploads get 4×). */
+  timeoutMs?: number;
 };
 
 export type Query = Record<string, string | number | boolean | null | undefined>;
@@ -58,6 +60,14 @@ export function createClient(opts: ClientOptions) {
     const token = await opts.getToken?.();
     if (token) headers.Authorization = `Bearer ${token}`;
 
+    // A stalled request (half-open connection) must not block the write queue forever.
+    const ctl = new AbortController();
+    const ms = (opts.timeoutMs ?? 30_000) * (body instanceof FormData ? 4 : 1);
+    let timedOut = false;
+    const timer = setTimeout(() => ((timedOut = true), ctl.abort()), ms);
+    const onAbort = () => ctl.abort();
+    o.signal?.addEventListener("abort", onAbort);
+    if (o.signal?.aborted) ctl.abort();
     let res: Response;
     try {
       res = await (opts.fetch ?? fetch)(url(`/api${path}${queryString(o.query)}`), {
@@ -65,11 +75,14 @@ export function createClient(opts: ClientOptions) {
         headers,
         body,
         credentials: opts.credentials,
-        signal: o.signal,
+        signal: ctl.signal,
       });
     } catch (e) {
-      if ((e as { name?: string })?.name === "AbortError") throw e;
+      if (!timedOut && (e as { name?: string })?.name === "AbortError") throw e;
       throw new NetworkError(e);
+    } finally {
+      clearTimeout(timer);
+      o.signal?.removeEventListener("abort", onAbort);
     }
 
     if (!res.ok) {

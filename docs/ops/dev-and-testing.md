@@ -1,6 +1,6 @@
 # Dev setup and testing
 
-> Local setup, scripts, the turbo pipeline, every test suite, and env var names. Last verified against code: 2026-12-19.
+> Local setup, scripts, the turbo pipeline, every test suite, and env var names. Last verified against code: 2026-12-22.
 
 ## Files
 | Path | Role |
@@ -47,7 +47,7 @@
 | Everything | `bun run test` (root) | Docker Postgres up and `TEST_DATABASE_URL` set for web |
 | core / validator / api-client | `bun test src` in the package (or `bunx turbo run test --filter=@repo/core`) | nothing |
 | Web server + UI unit | `bun run --cwd apps/web test` | `bun run db:up`; `TEST_DATABASE_URL` (the `splitwise_test` DB); tests reset tables themselves |
-| Web e2e | `bun run e2e` | `E2E_DATABASE_URL` (`splitwise_e2e`); builds and starts Next on port 3100, migrates and seeds the e2e DB, logs seed users in via outbox codes; Resend forced off |
+| Web e2e | `bun run e2e` (first time: `cd apps/web && bunx playwright install chromium`) | `E2E_DATABASE_URL` (`splitwise_e2e`); builds and starts Next on port 3100, migrates and seeds the e2e DB, logs seed users in via outbox codes; Resend forced off |
 | Mobile unit | `bun run --cwd apps/mobile test` | nothing |
 | Android smoke | `bun run e2e:android` | booted emulator, dev build or release APK, API on :3000 with seeded dev DB |
 | File size | `bun run check-size` | nothing |

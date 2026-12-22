@@ -5,12 +5,14 @@ const MONTHS_LONG = ["January", "February", "March", "April", "May", "June", "Ju
 
 // "YYYY-MM-DD" is a calendar date (no timezone, so it never shifts a day); anything longer is an instant.
 const toDate = (s: string) => (s.length === 10 ? new Date(Number(s.slice(0, 4)), Number(s.slice(5, 7)) - 1, Number(s.slice(8, 10))) : new Date(s));
+const bad = (d: Date) => Number.isNaN(d.getTime());
 const dayStart = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 const daysBetween = (a: Date, b: Date) => Math.round((dayStart(b) - dayStart(a)) / 86_400_000);
 
 /** "19 Dec", with the year when it isn't this year. */
 export function shortDate(s: string, now = new Date()): string {
   const d = toDate(s);
+  if (bad(d)) return "";
   const base = `${d.getDate()} ${MONTHS[d.getMonth()]}`;
   return d.getFullYear() === now.getFullYear() ? base : `${base} ${d.getFullYear()}`;
 }
@@ -18,7 +20,7 @@ export function shortDate(s: string, now = new Date()): string {
 /** "19 Dec 2026". */
 export function longDate(s: string): string {
   const d = toDate(s);
-  return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+  return bad(d) ? "" : `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
 }
 
 /** "2026-12" or "2026-12-01" → "December 2026". */
@@ -28,6 +30,7 @@ export function monthLabel(s: string): string {
 
 export function relativeTime(iso: string, now = new Date()): string {
   const d = toDate(iso);
+  if (bad(d)) return "";
   const mins = Math.floor((now.getTime() - d.getTime()) / 60_000);
   if (mins < 1) return "just now";
   if (mins < 60) return `${mins}m ago`;

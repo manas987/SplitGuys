@@ -30,9 +30,9 @@ export function GroupCoverPanel({ g }: { g: GroupDetail }) {
           {/* eslint-disable-next-line @next/next/no-img-element -- auth-checked API image, not optimisable */}
           <img data-testid="group-cover-preview" src={g.coverUrl} alt="" className="h-24 w-40 shrink-0 rounded-md border border-border object-cover" />
           <div className="flex flex-wrap gap-2">
-            <label className={buttonStyles({ size: "sm", variant: "secondary", className: "cursor-pointer" })}>
+            <label className={buttonStyles({ size: "sm", variant: "secondary", className: "cursor-pointer focus-within:ring-2 focus-within:ring-ink" })}>
               {upload.isPending ? "Uploading…" : "Replace"}
-              <input data-testid="group-cover-input" type="file" accept={RECEIPT_TYPES.join(",")} className="sr-only" onChange={(e) => (take(e.target.files?.[0]), (e.target.value = ""))} />
+              <input data-testid="group-cover-input" type="file" disabled={upload.isPending} accept={RECEIPT_TYPES.join(",")} className="sr-only" onChange={(e) => (take(e.target.files?.[0]), (e.target.value = ""))} />
             </label>
             <Button size="sm" variant="danger" data-testid="group-cover-remove" loading={remove.isPending} onClick={askRemove}>Remove</Button>
           </div>

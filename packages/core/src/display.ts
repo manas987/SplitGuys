@@ -4,7 +4,8 @@
 export function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (!parts.length) return "?";
-  return (parts[0]![0]! + (parts.length > 1 ? parts.at(-1)![0]! : "")).toUpperCase();
+  const first = (p: string) => [...p][0]!; // code points: never half an emoji
+  return (first(parts[0]!) + (parts.length > 1 ? first(parts.at(-1)!) : "")).toUpperCase();
 }
 
 /** Stable palette slot for an avatar (each app owns its palette of n colors). */
@@ -36,4 +37,14 @@ export function netLabel(net: bigint, isPayment: boolean, involved: boolean): st
   if (!involved) return "not involved";
   if (net === 0n) return "you’re even";
   return isPayment ? "settled" : net > 0n ? "you lent" : "you borrowed";
+}
+
+type PaidLike = { isPayment: boolean; shares: { userId: string; paidMinor: string; owedMinor: string }[]; users: { id: string; name: string }[] };
+
+/** Who paid, for an expense row: "You paid", "Alice paid", "2 people paid", or for a payment "Alice paid you". */
+export function payerText(e: PaidLike, me: string): string {
+  const name = (id: string | undefined, you = "You") => (id === me ? you : (e.users.find((u) => u.id === id)?.name ?? "Someone"));
+  const payers = e.shares.filter((s) => BigInt(s.paidMinor) > 0n);
+  if (e.isPayment) return `${name(payers[0]?.userId)} paid ${name(e.shares.find((s) => BigInt(s.owedMinor) > 0n)?.userId, "you")}`;
+  return payers.length > 1 ? `${payers.length} people paid` : `${name(payers[0]?.userId)} paid`;
 }

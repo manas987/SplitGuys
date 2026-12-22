@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, test } from "bun:test";
+import { readdirSync } from "node:fs";
 import pg from "pg";
 import { resetDb } from "../test/fixtures";
 import { type Db, pool, withTx } from "./client";
@@ -20,13 +21,14 @@ const insertExpense = (c: Db, by: string, amount: string) =>
   );
 
 beforeEach(resetDb);
+const ALL = readdirSync(new URL("./migrations/", import.meta.url)).filter((f) => f.endsWith(".sql")).sort();
 
 test("migrate is idempotent and records applied files", async () => {
-  await migrate(pool());
+  expect(await migrate(pool())).toEqual([]); // resetDb already migrated: a second run applies nothing
   const { rows } = await pool().query(
     "SELECT name FROM schema_migrations ORDER BY name",
   );
-  expect(rows.map((r) => r.name)).toEqual(["0001_init.sql", "0002_password_resets.sql", "0003_rate_limits.sql", "0004_deleted_users.sql", "0005_email_first_auth.sql", "0006_imports.sql", "0007_simplify_off_by_default.sql", "0008_group_invites.sql", "0009_deleted_users_check.sql", "0010_group_cover.sql"]);
+  expect(rows.map((r) => r.name)).toEqual(ALL);
 });
 
 test("two concurrent migrators (e.g. overlapping deploys) don't collide: advisory lock", async () => {
@@ -36,8 +38,8 @@ test("two concurrent migrators (e.g. overlapping deploys) don't collide: advisor
   const [a, b] = [mk(), mk()];
   try {
     const [ra, rb] = await Promise.all([migrate(a), migrate(b)]);
-    expect([...ra, ...rb].sort()).toEqual(["0001_init.sql", "0002_password_resets.sql", "0003_rate_limits.sql", "0004_deleted_users.sql", "0005_email_first_auth.sql", "0006_imports.sql", "0007_simplify_off_by_default.sql", "0008_group_invites.sql", "0009_deleted_users_check.sql", "0010_group_cover.sql"]);
-    expect((await a.query("SELECT count(*)::int AS n FROM schema_migrations")).rows[0].n).toBe(10);
+    expect([...ra, ...rb].sort()).toEqual(ALL);
+    expect((await a.query("SELECT count(*)::int AS n FROM schema_migrations")).rows[0].n).toBe(ALL.length);
   } finally {
     await a.end();
     await b.end();

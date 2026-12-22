@@ -2,6 +2,7 @@
 // holding that person's NET for the row (paid − owed), so who paid what is rebuilt from the nets:
 // one payer (the common case) is exact; several payers keep the nets, which keeps balances exact.
 import { CATEGORIES } from "./categories";
+import { MAX_AMOUNT_MINOR } from "./errors";
 import { getCurrency, isCurrency } from "./currencies";
 import { paymentShares } from "./splits";
 import type { Minor, Share } from "./types";
@@ -53,12 +54,17 @@ function csvRows(text: string): { cells: string[]; line: number }[] {
     } else f += ch;
     if (nl) line++; // a newline inside a quoted cell
   }
+  if (q) throw new Error(`This file has an unclosed quote starting on line ${start}.`);
   if (f || row.length) row.push(f), out.push({ cells: row, line: start });
   return out;
 }
 
 /** Real calendar date in YYYY-MM-DD (2024-02-30 is not). */
-const isDate = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d) && new Date(`${d}T00:00:00Z`).toISOString().startsWith(d);
+const isDate = (d: string) => {
+  const t = new Date(`${d}T00:00:00Z`);
+  return /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(t.getTime()) && t.toISOString().startsWith(d);
+};
+const tooLarge = (m: Minor) => m > MAX_AMOUNT_MINOR || m < -MAX_AMOUNT_MINOR;
 
 /** "-81.50" → -8150n for the currency's decimals; null if not a plain decimal. */
 function signedMinor(s: string, code: string): Minor | null {
@@ -98,6 +104,7 @@ export function parseSplitwiseCsv(text: string): SwFile {
     const costMinor = signedMinor(cost, code);
     if (!isDate(date) || costMinor === null || costMinor <= 0n)
       return void file.skipped.push({ line, reason: "Missing date or cost" });
+    if (tooLarge(costMinor) || ns.some(tooLarge)) return void file.skipped.push({ line, reason: "Amount too large" });
     if (ns.every((n) => n === 0n)) return void file.skipped.push({ line, reason: "Nobody owes anything" });
     if (ns.reduce((s, n) => s + n, 0n) !== 0n) return void file.skipped.push({ line, reason: "Amounts don't add up" });
     const payment = category.toLowerCase() === "payment";

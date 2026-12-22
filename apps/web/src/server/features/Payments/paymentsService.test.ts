@@ -49,3 +49,19 @@ test("POST /payments → 201; self-payment → 400", async () => {
   expect((await call(POST, { body, as })).status).toBe(201);
   expect((await call(POST, { body: { ...body, toUserId: a.id }, as })).status).toBe(400);
 });
+
+test("audit: the same client id sent twice at once records one payment, both calls succeed", async () => {
+  const [a, b] = [await makeUser(), await makeUser()];
+  await makeFriends(a, b);
+  const id = crypto.randomUUID();
+  const body = pay({ id, fromUserId: a.id, toUserId: b.id });
+  const [x, y] = await Promise.all([createPayment(pool(), a.id, body), createPayment(pool(), a.id, body)]);
+  expect([x.id, y.id]).toEqual([id, id]);
+});
+
+test("audit: a payment id that is one of my normal expenses → 409, not that expense", async () => {
+  const [a, b] = [await makeUser(), await makeUser()];
+  await makeFriends(a, b);
+  const e = await makeExpense({ by: a, participants: [a, b] });
+  expect(await fail(createPayment(pool(), a.id, pay({ id: e.id, fromUserId: a.id, toUserId: b.id })))).toBe("ID_TAKEN");
+});

@@ -22,8 +22,10 @@ export async function balancesWith(db: Db, me: string) {
   return friendBalances(await loadLedger(db, { userId: me }), me);
 }
 
-export async function listFriends(db: Db, me: string): Promise<Friend[]> {
-  const [users, bal] = await Promise.all([friendUsers(db, me), balancesWith(db, me)]);
+/** `bal`: my balances when the caller already has them (one ledger load per request). */
+export async function listFriends(db: Db, me: string, bal?: Awaited<ReturnType<typeof balancesWith>>): Promise<Friend[]> {
+  const [users, b] = await Promise.all([friendUsers(db, me), bal ?? balancesWith(db, me)]);
+  bal = b;
   return users.map((user) => ({ user, balances: (bal.get(user.id) ?? []).map(money) }));
 }
 

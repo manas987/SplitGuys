@@ -1,5 +1,5 @@
 // Group cover photo (F-13): any member may set or remove it. Bytes live in the receipts store (server/storage.ts),
-// typed by magic bytes only; same 5 MB / JPEG-PNG-WebP rules and replace-then-clean-up order as receipts.
+// typed by magic bytes only; same 4 MB / JPEG-PNG-WebP rules and replace-then-clean-up order as receipts.
 import { MAX_RECEIPT_BYTES } from "@repo/validator";
 import type { GroupDetail } from "@repo/validator/responses";
 import { type Db, withTx } from "../../db/client";
@@ -31,8 +31,13 @@ async function setCover(db: Db, me: string, groupId: string, key: string | null)
 // After commit the new state is live: a failed cleanup only leaves an orphan file.
 const cleanUp = (key: string | null) => key && deleteFile(key).catch((e) => console.error("cover cleanup failed", e));
 
+/** Members of a live group only; the handler calls this before reading the upload body. */
+export async function requireCoverAccess(db: Db, me: string, groupId: string): Promise<void> {
+  if ((await requireMember(db, groupId, me)).deletedAt) throw notFound();
+}
+
 export async function uploadCover(db: Db, me: string, groupId: string, bytes: Uint8Array): Promise<GroupDetail> {
-  await requireMember(db, groupId, me); // strangers get 404 before any validation or storage write
+  await requireCoverAccess(db, me, groupId); // strangers and deleted groups: 404 before any storage write
   if (bytes.byteLength > MAX_RECEIPT_BYTES) throw tooLarge("Cover photo");
   const mime = sniffImageMime(bytes);
   if (!mime) throw new HttpError(415, "UNSUPPORTED_MEDIA_TYPE", "Cover photo must be a JPEG, PNG or WebP image");
@@ -41,16 +46,15 @@ export async function uploadCover(db: Db, me: string, groupId: string, bytes: Ui
   try {
     ({ old } = await setCover(db, me, groupId, key));
   } catch (e) {
-    await deleteFile(key);
+    await deleteFile(key).catch((err) => console.error("cover cleanup failed", err)); // never hide the real error
     throw e;
   }
   await cleanUp(old);
   return groupDetail(db, groupId, me);
 }
 
-export async function removeCover(db: Db, me: string, groupId: string): Promise<GroupDetail> {
+export async function removeCover(db: Db, me: string, groupId: string): Promise<void> {
   await cleanUp((await setCover(db, me, groupId, null)).old);
-  return groupDetail(db, groupId, me);
 }
 
 /** Members only (deleted groups too, like the rest of the group page). */
@@ -59,5 +63,6 @@ export async function getCover(db: Db, me: string, groupId: string) {
   const { rows } = await db.query<{ cover_key: string | null }>("SELECT cover_key FROM groups WHERE id = $1", [groupId]);
   const key = rows[0]?.cover_key;
   if (!key) throw notFound();
-  return { mimeType: mimeOf(key), bytes: await readFile(key) };
+  // A replace can clean up the old file between these two reads: that's a 404, not a 500.
+  return { mimeType: mimeOf(key), bytes: await readFile(key).catch(() => { throw notFound(); }) };
 }

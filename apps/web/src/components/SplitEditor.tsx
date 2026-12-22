@@ -42,7 +42,7 @@ export function SplitEditor({ form, members, onChange, meId }: Props) {
   // Exact/percent/shares list everyone (blank or 0 leaves a person out); equal/adjustment use the toggles.
   const toggle = (id: string) =>
     onChange({ ...form, included: included.has(id) ? form.included.filter((x) => x !== id) : members.filter((m) => included.has(m.id) || m.id === id).map((m) => m.id) });
-  const setValue = (id: string, v: string) => onChange({ ...form, values: { ...form.values, [id]: sanitizeAmountInput(v, form.values[id] ?? "") } });
+  const setValue = (id: string, v: string) => onChange({ ...form, values: { ...form.values, [id]: sanitizeAmountInput(v, form.values[id] ?? "", form.currencyCode) } });
 
   return (
     <div data-testid="split-editor" className="space-y-3">

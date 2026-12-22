@@ -1,6 +1,6 @@
 # Comments (server)
 
-> User and system comments on an expense. Last verified against code: 2026-12-19.
+> User and system comments on an expense. Last verified against code: 2026-12-22.
 
 ## Files
 | Path | Role |
@@ -12,8 +12,8 @@
 
 ## How it works
 - **List**: `requireVisible(expenseId)` (404 otherwise), then non-deleted comments oldest first, each with `user` (`PublicUser` or `null` for system comments).
-- **Create**: `requireWritable(expenseId)`; `alreadyCreated(db, "comments", clientId, me)` → reuse; else insert `kind='user'` with the client id (or a new uuid) and `logExpenseActivity(..., "comment_created", ..., {content})` in a tx. Returns the comment (201).
-- **Delete**: soft delete (`deleted_at = now()`) only where `user_id = me`; anything else (not mine, missing, already deleted) → 404.
+- **Create**: `requireWritable(expenseId)`; `alreadyCreated(db, "comments", clientId, me)` → reuse; else insert `kind='user'` with the client id (or a new uuid) and `logExpenseActivity(..., "comment_created", ..., {content, commentId})` in a tx. Returns the comment (201).
+- **Delete**: in a tx, soft delete (`deleted_at = now()`) only where `user_id = me`; anything else (not mine, missing, already deleted) → 404. The matching `comment_created` activity loses its `content` (by `commentId`; older rows by actor + expense + content), so the deleted text doesn't live on in the feed.
 - **System comments**: written by `updateExpense` (one per change note, `user_id NULL`); see [Expenses.md](Expenses.md).
 
 ## API / interface

@@ -25,7 +25,7 @@ export function AllExpensesScreen() {
       <Header title="All expenses" />
       <Input testID="expense-search" label="Search expenses" hideLabel placeholder="Search expenses" value={term} onChangeText={setTerm} maxLength={100}
         autoCapitalize="none" returnKeyType="search" style={{ borderRadius: 999 }} leading={<Search color={c.textMuted} size={18} />} />
-      {offline ? <Empty title="You're offline" text="Search needs a connection." /> : ex.isPending ? <Loading rows={6} /> : ex.error ? <ErrorState message={errorMessage(ex.error)!} onRetry={ex.refetch} /> : (
+      {offline ? <Empty title="You're offline" text="Search needs a connection." /> : ex.isPending ? <Loading rows={6} /> : ex.error && !ex.data ? <ErrorState message={errorMessage(ex.error)!} onRetry={ex.refetch} /> : (
         <SectionList
           testID="all-expenses-list"
           sections={groupByMonth(items)}

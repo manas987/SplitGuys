@@ -60,7 +60,7 @@ function Expenses({ filter, empty, showGroup }: { filter?: ExpenseFilter; empty?
           </div>
         </section>
       ))}
-      <InfiniteSentinel hasNext={q.hasNextPage} loading={q.isFetchingNextPage} onLoad={() => q.fetchNextPage()} />
+      <InfiniteSentinel hasNext={q.hasNextPage} loading={q.isFetchingNextPage} failed={q.isFetchNextPageError} onLoad={() => void q.fetchNextPage()} />
     </div>
   );
 }

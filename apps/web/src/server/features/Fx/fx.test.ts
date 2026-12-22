@@ -20,3 +20,22 @@ test("a failed refresh keeps the last good rates; no rates at all is a 503", asy
   fxIO.fetch = (async () => { throw new Error("down"); }) as unknown as typeof fetch;
   expect((await getRates({ force: true })).rates).toEqual({ USD: 1 });
 });
+
+test("audit: while the provider is down, requests don't each wait on it again (retry in a few minutes)", async () => {
+  fxIO.fetch = ok({ USD: 1 });
+  await getRates();
+  let downCalls = 0;
+  fxIO.fetch = (async () => { downCalls++; throw new Error("down"); }) as unknown as typeof fetch;
+  await getRates({ force: true });
+  await getRates();
+  await getRates();
+  expect(downCalls).toBe(1);
+});
+
+test("audit: concurrent cold calls share one fetch; junk rates are dropped", async () => {
+  fxIO.fetch = ok({ USD: 1, INR: 85, BAD: 0, NEG: -2, STR: "x" as never, INF: Infinity });
+  const [x, y] = await Promise.all([getRates(), getRates()]);
+  expect(calls).toBe(1);
+  expect(x.rates).toEqual({ USD: 1, INR: 85 });
+  expect(y).toBe(x);
+});

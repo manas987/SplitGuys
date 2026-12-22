@@ -39,7 +39,7 @@ test("multi-payer meta and payment rows", () => {
   const multi = html(<ExpenseRow expense={expense({ shares: [{ userId: "me", paidMinor: "5000", owedMinor: "4500" }, { userId: "b", paidMinor: "4000", owedMinor: "4500" }] })} meId="me" />);
   expect(text(multi)).toContain("2 people paid $90.00");
   const pay = html(<ExpenseRow expense={expense({ isPayment: true, splitType: "payment", description: "Payment", shares: [{ userId: "b", paidMinor: "4000", owedMinor: "0" }, { userId: "me", paidMinor: "0", owedMinor: "4000" }], amountMinor: "4000" })} meId="me" />);
-  expect(text(pay)).toContain("Bob paid Alice $40.00");
+  expect(text(pay)).toContain("Bob paid you $40.00"); // same words as mobile
 });
 
 test("a payment I made or received is 'settled' in grey, never lent/borrowed", () => {

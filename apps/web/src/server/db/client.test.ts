@@ -3,7 +3,7 @@ import { afterCommit, isReadOnly, pool, poolConfig, retryDead, withTx } from "./
 
 test("local URL: no ssl; small pool from PG_POOL_MAX; short idle timeout", () => {
   const c = poolConfig("postgres://u:p@localhost:5435/db", 3);
-  expect(c).toEqual({ connectionString: "postgres://u:p@localhost:5435/db", max: 3, idleTimeoutMillis: 10_000, ssl: undefined });
+  expect(c).toEqual({ connectionString: "postgres://u:p@localhost:5435/db", max: 3, idleTimeoutMillis: 10_000, connectionTimeoutMillis: 10_000, ssl: undefined });
   expect(poolConfig("postgres://u:p@127.0.0.1/db", 5).ssl).toBeUndefined();
 });
 
@@ -48,4 +48,12 @@ test("afterCommit: runs after COMMIT, never after ROLLBACK; outside a transactio
   expect(ran).toEqual(["ok"]);
   afterCommit(pool(), () => ran.push("now"));
   expect(ran).toEqual(["ok", "now"]);
+});
+
+test("audit: a throwing after-commit callback doesn't fail the committed write", async () => {
+  const r = await withTx(async (c) => {
+    afterCommit(c, () => { throw new Error("ping failed"); });
+    return 42;
+  });
+  expect(r).toBe(42);
 });

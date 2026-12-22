@@ -24,10 +24,11 @@ export function AccountScreen() {
   const [scheme, setScheme] = useState<Scheme>(getScheme);
   const u = me.data;
   const cur = CURRENCIES.find((x) => x.code === u?.defaultCurrency);
-  // Server logout is best effort; the local token is cleared either way.
+  // Server logout is best effort and never waited on: offline it would queue and the user stay signed in.
   const out = () => ask({ title: "Sign out?", confirmLabel: "Sign out",
     message: waiting ? `${waiting} change${waiting > 1 ? "s haven't" : " hasn't"} synced yet and will be lost.` : "You'll get a new code by email to sign back in.",
-    onConfirm: () => logout.mutate(undefined, { onSettled: () => void signOut() }) });
+    // Give the server a moment to end the session (the request needs the token), then sign out regardless.
+    onConfirm: () => void Promise.race([logout.mutateAsync().catch(() => {}), new Promise((r) => setTimeout(r, 3000))]).then(() => signOut()) });
   const saveName = () => {
     const n = name?.trim();
     if (u && n && n !== u.name && !update.isPending) update.mutate({ name: n }, { onSuccess: () => { setName(null); haptic.success(); toast("Name updated"); } });

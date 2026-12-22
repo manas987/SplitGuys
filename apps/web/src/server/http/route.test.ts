@@ -190,6 +190,11 @@ describe("body and query parsing", () => {
     expect(e.code).toBe("VALIDATION_ERROR");
     expect(e.details).toHaveProperty("fieldErrors.amountMinor");
   });
+  test("audit: a JSON body over the cap → 413 before parsing", async () => {
+    const r = await call(h, post({ "content-length": String(4 * 1024 * 1024) }, '{"amountMinor":"500"}'));
+    expect(r.status).toBe(413);
+    expect((await call(h, post({}, JSON.stringify({ amountMinor: "500", pad: "x".repeat(3.5 * 1024 * 1024) })))).status).toBe(413);
+  });
   test("query string is parsed and coerced", async () => {
     const q = route({ auth: false, query: PageQuery }, ({ query }) => query);
     expect(

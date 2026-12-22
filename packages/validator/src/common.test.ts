@@ -99,3 +99,9 @@ describe("scalars", () => {
     bad(PageQuery, { cursor: "x".repeat(201) });
   });
 });
+
+test("audit: Name rejects control and bidi-override characters (keeps emoji ZWJ sequences)", () => {
+  expect(Name.safeParse("‮evil").success).toBe(false);
+  expect(Name.safeParse("a\u0007b").success).toBe(false);
+  expect(Name.safeParse("👨‍👩‍👧 Family").success).toBe(true);
+});

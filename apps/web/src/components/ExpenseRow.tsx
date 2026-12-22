@@ -1,5 +1,5 @@
 // The workhorse row: [date block] [category tile] [title / meta] [you lent / you borrowed / settled (payments)].
-import { formatMoney, netLabel } from "@repo/core";
+import { formatMoney, netLabel, payerText } from "@repo/core";
 import type { Expense } from "@repo/validator/responses";
 import { dateBlock } from "../lib/format";
 import { Loader2 } from "lucide-react";
@@ -11,18 +11,7 @@ import { MoneyText } from "./MoneyText";
 type Props = { expense: Expense; meId: string; onOpen?: (id: string) => void; groupName?: string; saving?: boolean; failed?: string };
 
 /** [who paid, amount], rendered as one run ("Alice paid $90.00"). */
-function meta(e: Expense, meId: string): [string, string] {
-  const name = (id: string) => (id === meId ? "You" : (e.users.find((u) => u.id === id)?.name ?? "Someone"));
-  const total = formatMoney(e.amountMinor, e.currencyCode);
-  const payers = e.shares.filter((s) => BigInt(s.paidMinor) > 0n);
-  if (e.isPayment) {
-    const to = e.shares.find((s) => BigInt(s.owedMinor) > 0n);
-    const toName = to ? (e.users.find((u) => u.id === to.userId)?.name ?? "someone") : "someone";
-    return [`${payers[0] ? name(payers[0].userId) : "Someone"} paid ${toName}`, total];
-  }
-  if (payers.length > 1) return [`${payers.length} people paid`, total];
-  return [`${payers[0] ? name(payers[0].userId) : "Someone"} paid`, total];
-}
+const meta = (e: Expense, meId: string): [string, string] => [payerText(e, meId), formatMoney(e.amountMinor, e.currencyCode)];
 
 export function ExpenseRow({ expense: e, meId, onOpen, groupName, saving, failed }: Props) {
   const { month, day } = dateBlock(e.date);

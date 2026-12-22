@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { pool } from "../db/client";
 import { PNG, api, fileForm, world } from "./authzKit";
 
-const MB5 = 5 * 1024 * 1024;
+const MB5 = 4 * 1024 * 1024; // MAX_RECEIPT_BYTES
 const upload = async (form: FormData, headers?: Record<string, string>) => {
   const w = await world();
   const r = await api("POST", "expenses/[id]/receipt", { auth: w.A, params: { id: w.e.id }, form, headers });
@@ -25,7 +25,7 @@ describe("receipt upload", () => {
     const { r } = await upload(fileForm("<svg xmlns='http://www.w3.org/2000/svg'/>", "a.svg", "image/svg+xml"));
     expect(r.status).toBe(415);
   });
-  test("file over 5 MB (Content-Length within slack) → 413", async () => {
+  test("file over 4 MB (Content-Length within slack) → 413", async () => {
     const big = new Uint8Array(MB5 + 1);
     big.set(PNG);
     const { r } = await upload(fileForm(big));

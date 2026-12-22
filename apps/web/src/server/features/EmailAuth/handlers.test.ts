@@ -150,3 +150,13 @@ test("codes are rate limited per (email, client): 5 an hour", async () => {
   expect(r.status).toBe(429);
   expect(Number(r.headers.get("retry-after"))).toBeGreaterThan(0);
 });
+
+test("audit: the same right code used twice at once signs in only once", async () => {
+  const { issueCode, verify } = await import("./emailAuthService");
+  const { makeUser } = await import("../../test/fixtures");
+  const { pool } = await import("../../db/client");
+  const u = await makeUser();
+  const code = await issueCode(pool(), u.email);
+  const r = await Promise.allSettled([verify(pool(), { email: u.email, code }), verify(pool(), { email: u.email, code })]);
+  expect(r.map((x) => x.status).sort()).toEqual(["fulfilled", "rejected"]);
+});

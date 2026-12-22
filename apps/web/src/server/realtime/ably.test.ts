@@ -60,3 +60,13 @@ test("notify: no key → no fetch; a failing fetch never throws", async () => {
   notify(["a"]);
   await Promise.all(tasks);
 });
+
+test("audit: a malformed key turns realtime off instead of throwing", () => {
+  const prev = process.env.ABLY_API_KEY;
+  process.env.ABLY_API_KEY = "no-colon-here";
+  try {
+    expect(realtimeToken("u1")).toBeNull();
+  } finally {
+    if (prev === undefined) delete process.env.ABLY_API_KEY; else process.env.ABLY_API_KEY = prev;
+  }
+});

@@ -1,19 +1,19 @@
 # EmailAuth (server)
 
-> Passwordless sign-in and sign-up with a 6-digit emailed code. Last verified against code: 2026-12-19.
+> Passwordless sign-in and sign-up with a 6-digit emailed code. Last verified against code: 2026-12-22.
 
 ## Files
 | Path | Role |
 |---|---|
 | `apps/web/src/server/features/EmailAuth/handlers.ts` | `start`, `verify`, `guardCode`; `START_LIMIT`, `VERIFY_LIMIT`; re-exports `bg` |
-| `.../emailAuthService.ts` | `isActive`, `issueCode`, `checkCode`, `verify`, `codeEmail`, `invalidCode` |
+| `.../emailAuthService.ts` | `isActive`, `issueCode`, `consumeCode`, `checkCode`, `verify`, `codeEmail`, `invalidCode` |
 | `apps/web/src/server/mail/mail.ts` | `sendMail`, `bg.after` |
 | `apps/web/src/app/api/auth/start/route.ts`, `verify/route.ts` | wiring (no auth) |
 
 ## How it works
 1. `POST /auth/start {email}`: rate limits `auth-code-email:<email>|<client>` 5/h and `auth-code-email:<email>` 15/h (429 with Retry-After); `issueCode` stores sha256(`email:code`), 10 min, attempts 0 (replaces any old code); mail sent after the response; returns `{newUser}`.
 2. `POST /auth/verify {email, code, name?, client}`: `guardCode` reserves a slot on `code-fail:<email>` (10/24 h) and gives it back unless the result is `INVALID_CODE`.
-3. `svc.verify`: not active + no name → check code without consuming → 400 `NAME_REQUIRED`. Else `checkCode` (UPDATE … attempts+1 on mismatch, only while `attempts < 5` and not expired) → delete code → upsert user (new / claim invited / keep active name) → `createSession` → `respond` (201 created or claimed, else 200).
+3. `svc.verify`: not active + no name → check code without consuming → 400 `NAME_REQUIRED`. Else, in one tx: `consumeCode` (atomic `DELETE … RETURNING` of a matching, unexpired code with `attempts < 5`, so two concurrent verifies can't both win) → upsert user (new / claim invited / keep active name) → `createSession`. No match → `checkCode` outside the tx (UPDATE … attempts+1, so the wrong guess counts even though the tx rolled back) → 400 `INVALID_CODE`. Then `respond` (201 created or claimed, else 200). `issueCode` also sweeps codes that expired over a day ago.
 
 ## API / interface
 | Method | Path | Auth | Input → Output | Errors |

@@ -88,7 +88,7 @@ export function ActivityView() {
             ? <EmptyState title="No activity yet" body="Expenses, payments and comments from your groups and friends show up here." />
             : <EmptyState title={`No ${FILTERS[filter].toLowerCase()} ${q.hasNextPage ? "loaded yet" : "yet"}`} body={q.hasNextPage ? "Older activity is still loading." : "Try another filter."} />}
           {/* A filter can match nothing on the loaded pages: keep loading older ones. */}
-          <InfiniteSentinel hasNext={q.hasNextPage} loading={q.isFetchingNextPage} onLoad={() => q.fetchNextPage()} />
+          <InfiniteSentinel hasNext={q.hasNextPage} loading={q.isFetchingNextPage} failed={q.isFetchNextPageError} onLoad={() => void q.fetchNextPage()} />
         </>
       ) : (
         <div className="space-y-6">
@@ -100,7 +100,7 @@ export function ActivityView() {
               </ul>
             </section>
           ))}
-          <InfiniteSentinel hasNext={q.hasNextPage} loading={q.isFetchingNextPage} onLoad={() => q.fetchNextPage()} />
+          <InfiniteSentinel hasNext={q.hasNextPage} loading={q.isFetchingNextPage} failed={q.isFetchNextPageError} onLoad={() => void q.fetchNextPage()} />
         </div>
       )}
     </>

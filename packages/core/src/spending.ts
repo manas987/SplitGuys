@@ -20,13 +20,24 @@ export function periodRange(p: Period, today: string): { from?: string; to?: str
   return p === "month" ? span(0, 0) : p === "lastMonth" ? span(-1, -1) : p === "3months" ? span(-2, 0) : p === "year" ? { from: `${y}-01-01`, to: `${y}-12-31` } : {};
 }
 
+/** Period chips, in order, with their labels (web and mobile). */
+export const PERIOD_LABELS: [Period, string][] = [["month", "This month"], ["lastMonth", "Last month"], ["3months", "3 months"], ["year", "This year"], ["all", "All time"]];
+/** The group picker's "Non-group" choice. */
+export const NON_GROUP = "__nogroup__";
+/** The filter for the UI's period / group ("" = all, NON_GROUP) / category ("" = all) choices. */
+export const spendingFilter = (period: Period, group: string, category: string, today: string): SpendFilter => ({
+  ...periodRange(period, today),
+  groupIds: group ? [group === NON_GROUP ? null : group] : undefined,
+  categories: category ? [category] : undefined,
+});
+
 const desc = <T extends { minor: Minor }>(a: T, b: T) => (b.minor > a.minor ? 1 : b.minor < a.minor ? -1 : 0);
 
 export function summarizeSpending(rows: SpendRow[], f: SpendFilter, to: string, rates: Rates) {
   const cats = new Map<string, Minor>(), groups = new Map<string | null, { name: string | null; minor: Minor }>(), months = new Map<string, Minor>();
   const top: (SpendRow & { converted: Minor })[] = [];
   const missing = new Set<string>();
-  let total = 0n;
+  let total = 0n, converted = false;
   for (const r of rows) {
     if ((f.from && r.date < f.from) || (f.to && r.date > f.to)) continue;
     if (f.groupIds?.length && !f.groupIds.includes(r.groupId)) continue;
@@ -34,6 +45,7 @@ export function summarizeSpending(rows: SpendRow[], f: SpendFilter, to: string, 
     const v = convertMinor(BigInt(r.minor), r.currencyCode, to, rates);
     if (v === null) { missing.add(r.currencyCode); continue; }
     total += v;
+    if (r.currencyCode !== to) converted = true; // "≈" only when something shown was actually converted
     cats.set(r.category, (cats.get(r.category) ?? 0n) + v);
     const g = groups.get(r.groupId) ?? { name: r.groupName, minor: 0n };
     groups.set(r.groupId, { ...g, minor: g.minor + v });
@@ -48,7 +60,7 @@ export function summarizeSpending(rows: SpendRow[], f: SpendFilter, to: string, 
     for (let k = ym(y, m - 1); k <= keys.at(-1)!; k = ym(y, m++)) byMonth.push({ month: k, minor: months.get(k) ?? 0n });
   }
   return {
-    total, count: top.length, missing: [...missing],
+    total, count: top.length, missing: [...missing], converted,
     byCategory: [...cats].map(([category, minor]) => ({ category, minor })).sort(desc),
     byGroup: [...groups].map(([groupId, g]) => ({ groupId, name: g.name, minor: g.minor })).sort(desc),
     byMonth,

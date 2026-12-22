@@ -1,6 +1,6 @@
 // My spending: my share of every expense, filtered by period / group / category, in my default currency (≈ when converted).
 import { useFx, useMe, useSpending } from "@repo/api-client/react";
-import { CATEGORIES, formatMoney, todayIso, type Period, periodRange, shortDate, summarizeSpending } from "@repo/core";
+import { CATEGORIES, formatMoney, NON_GROUP, todayIso, type Period, PERIOD_LABELS as PERIODS, shortDate, spendingFilter, summarizeSpending } from "@repo/core";
 import { useMemo, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { CategoryTile, categoryLabel } from "@/features/expenses/CategoryTile";
@@ -8,8 +8,6 @@ import { errorMessage } from "@/features/format";
 import { Card, Chip, Empty, ErrorState, Header, ListRow, Loading, Screen, Sheet, Text } from "@/ui";
 import { MonthBars, RankedBars } from "./SpendingCharts";
 
-const PERIODS: [Period, string][] = [["month", "This month"], ["lastMonth", "Last month"], ["3months", "3 months"], ["year", "This year"], ["all", "All time"]];
-const NON_GROUP = "__nogroup__";
 
 export function SpendingScreen() {
   const me = useMe().data;
@@ -23,12 +21,9 @@ export function SpendingScreen() {
   const rows = useMemo(() => q.data?.rows ?? [], [q.data]);
   const groups = useMemo(() => [...new Map(rows.filter((r) => r.groupId).map((r) => [r.groupId!, r.groupName ?? "Group"]))], [rows]);
   const cats = useMemo(() => CATEGORIES.filter((c) => rows.some((r) => r.category === c.id)), [rows]);
-  const s = useMemo(() => summarizeSpending(rows, {
-    ...periodRange(period, todayIso()),
-    groupIds: group ? [group === NON_GROUP ? null : group] : undefined,
-    categories: category ? [category] : undefined,
-  }, cur, fx.data?.rates ?? {}), [rows, period, group, category, cur, fx.data]);
-  const converted = fx.data && rows.some((r) => r.currencyCode !== cur);
+  const s = useMemo(() => summarizeSpending(rows, spendingFilter(period, group, category, todayIso()), cur, fx.data?.rates ?? {}),
+    [rows, period, group, category, cur, fx.data]);
+  const converted = s.converted;
   const groupLabel = !group ? "All groups" : group === NON_GROUP ? "Non-group" : groups.find(([id]) => id === group)?.[1] ?? "Group";
 
   return (
@@ -43,6 +38,7 @@ export function SpendingScreen() {
       </View>
 
       {q.isPending ? <Loading /> : q.error ? <ErrorState message={errorMessage(q.error) ?? "Couldn't load spending"} onRetry={() => void q.refetch()} />
+      : s.count === 0 && s.missing.length ? <Empty testID="spending-empty" title={fx.isPending ? "Loading exchange rates…" : "Exchange rates unavailable"} text={`Spending in ${s.missing.join(", ")} can't be converted to ${cur} right now.`} />
       : s.count === 0 ? <Empty testID="spending-empty" title="Nothing spent here" text="Try a longer period or clear the filters." />
       : (
         <>

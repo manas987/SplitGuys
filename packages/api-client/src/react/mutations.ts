@@ -1,6 +1,6 @@
 // Mutation definitions (request + cache effect) and the hooks the apps use.
 // Per-call callbacks (navigate, toast) go in `mutate(vars, { onSuccess })`.
-import { useMutation, useQueryClient, type QueryClient, type QueryKey } from "@tanstack/react-query";
+import { MutationObserver, useMutation, useQueryClient, type QueryClient, type QueryKey } from "@tanstack/react-query";
 import type {
   AddMemberInput, AddFriendInput, Api, CreateCommentInput, CreateGroupInput, ExpenseInputBody, 
   DeleteAccountInput, ImportSplitwiseBody, PaymentInputBody, ReceiptFile, UpdateGroupInput, AuthStartInput, VerifyCodeInput, UpdateMeInput,
@@ -23,7 +23,17 @@ const signedIn = (qc: QueryClient, r: AuthResponse) => {
   if (prev === r.user.id) qc.getQueryCache().clear();
   else qc.clear();
   qc.setQueryData(keys.me(), r.user);
+  if (prev === r.user.id) resendUnauthorized(qc);
 };
+
+/** Writes replayed while the session had expired all failed with 401: send them again (same ids, no duplicates). */
+function resendUnauthorized(qc: QueryClient) {
+  for (const m of qc.getMutationCache().getAll()) {
+    if (m.state.status !== "error" || (m.state.error as { code?: string } | null)?.code !== "UNAUTHENTICATED") continue;
+    qc.getMutationCache().remove(m);
+    new MutationObserver<unknown, Error, unknown>(qc, { mutationKey: m.options.mutationKey }).mutate(m.state.variables).catch(() => {});
+  }
+}
 
 // Anything that can move money or membership refreshes every balance-bearing view.
 const money = invalidate(keys.expenses(), keys.balances(), keys.groups(), keys.friends(), keys.activity());

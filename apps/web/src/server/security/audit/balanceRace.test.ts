@@ -63,3 +63,34 @@ test("remove member racing the delete of the payment that settled them → remov
   );
   expect(r).toEqual({ write: 204, check: 409 });
 }, 30000);
+
+test("audit: remove friend racing a new non-group payment → the payment lands, removal 409", async () => {
+  const w = await world();
+  const f = await makeUser();
+  await makeFriends(w.a, f);
+  const r = await race(
+    () => api("POST", "payments", { auth: w.A, body: { groupId: null, fromUserId: w.a.id, toUserId: f.id, amountMinor: "500", currencyCode: "USD", date: "2026-12-02" } }),
+    "INSERT INTO expenses",
+    () => api("DELETE", "friends/[userId]", { auth: w.A, params: { userId: f.id } }),
+  );
+  expect(r).toEqual({ write: 201, check: 409 });
+}, 30000);
+
+test("audit: a write that waited behind a group delete sees the group gone → 404, not an expense in a deleted group", async () => {
+  const w = await world();
+  const g = await makeGroup(w.a, [w.c]);
+  // Plays deleteGroup: exclusive locks on every member, then the delete, committed while the payment waits.
+  const holder = await pool().connect();
+  try {
+    await holder.query("BEGIN");
+    for (const id of [w.a.id, w.c.id].sort()) await holder.query("SELECT pg_advisory_xact_lock(hashtext('user:' || $1::text))", [id]);
+    const pay = api("POST", "payments", { auth: w.A, body: { groupId: g.id, fromUserId: w.a.id, toUserId: w.c.id, amountMinor: "500", currencyCode: "USD", date: "2026-12-02" } });
+    await waitForLockWaiters(1, "SELECT pg_advisory_xact_lock_shared");
+    await holder.query("UPDATE groups SET deleted_at = now(), deleted_by = $2 WHERE id = $1", [g.id, w.a.id]);
+    await holder.query("COMMIT");
+    expect((await pay).status).toBe(404);
+  } finally {
+    await holder.query("ROLLBACK").catch(() => {});
+    holder.release();
+  }
+}, 30000);

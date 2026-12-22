@@ -1,10 +1,11 @@
 import { relativeTime } from "@repo/core";
 import { useComments, useCreateComment, useDeleteComment } from "@repo/api-client/react";
+import { onlineManager } from "@tanstack/react-query";
 import Send from "lucide-react-native/icons/send";
 import { useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import { errorMessage } from "@/features/format";
-import { Avatar, Text, radius, type, useColors, useConfirm } from "@/ui";
+import { Avatar, Text, radius, toast, type, useColors, useConfirm } from "@/ui";
 
 export function Comments({ expenseId, me }: { expenseId: string; me: string }) {
   const c = useColors();
@@ -50,13 +51,14 @@ export function CommentComposer({ expenseId }: { expenseId: string }) {
   const c = useColors();
   const create = useCreateComment();
   const [text, setText] = useState("");
-  const send = () => create.mutate({ expenseId, input: { content: text.trim() } }, { onSuccess: () => setText("") });
+  // Comments aren't queued offline: say so instead of a send button that spins until reconnect.
+  const send = () => !onlineManager.isOnline() ? toast("Comments need a connection. Try again when you're back online.") : create.mutate({ expenseId, input: { content: text.trim() } }, { onSuccess: () => setText("") });
   const can = !!text.trim() && !create.isPending;
   return (
     <View style={{ gap: 6 }}>
       {create.error ? <Text color="danger">{errorMessage(create.error)}</Text> : null}
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: c.surface, borderColor: c.border, borderWidth: 1, borderRadius: radius.full, paddingLeft: 16, paddingRight: 4, height: 52 }}>
-        <TextInput testID="comment-input" accessibilityLabel="Add a comment" placeholder="Add a comment…" placeholderTextColor={c.textFaint}
+        <TextInput testID="comment-input" maxLength={1000} accessibilityLabel="Add a comment" placeholder="Add a comment…" placeholderTextColor={c.textFaint}
           value={text} onChangeText={setText} onSubmitEditing={can ? send : undefined} returnKeyType="send" style={[type.body, { flex: 1, color: c.text }]} />
         <Pressable testID="comment-submit" accessibilityRole="button" accessibilityLabel="Send" disabled={!can} onPress={send}
           style={{ width: 44, height: 44, borderRadius: radius.full, backgroundColor: can ? c.ink : c.bgSubtle, alignItems: "center", justifyContent: "center" }}>

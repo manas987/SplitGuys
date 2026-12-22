@@ -1,6 +1,6 @@
 # Mobile features
 
-> Per-folder notes for `apps/mobile/src/features`: the expense form, settle, groups, import, spending, join and the rest. Last verified against code: 2026-12-19.
+> Per-folder notes for `apps/mobile/src/features`: the expense form, settle, groups, import, spending, join and the rest. Last verified against code: 2026-12-22.
 
 ## Files
 | Path | Role |
@@ -56,7 +56,7 @@
 - Queued writes (`fire`) close the screen immediately; balances move only when the server confirms.
 
 ## Tests
-`formState.test.ts`, `usePeople.test.ts`, `expenseText.test.ts`, `settle/settle.test.ts`, `account/deleteAccount.test.ts`, `features/format.test.ts`, `dates.test.ts`.
+`usePeople.test.ts`, `expenseText.test.ts`, `settle/settle.test.ts`, `account/deleteAccount.test.ts`, `features/format.test.ts`, `dates.test.ts`.
 
 ## Gotchas
 - Edit mode shows "With you and" too: changing who rebuilds the form (keeps description, amount, currency, date, category, notes); unchanged who keeps the saved split. Rebuilds happen only when the chosen group/friends change (`withKey`), never on a refetch.

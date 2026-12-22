@@ -1,6 +1,6 @@
 # Web components
 
-> Catalog of `apps/web/src/components`, grouped by purpose, with what each exports. Last verified against code: 2026-12-19.
+> Catalog of `apps/web/src/components`, grouped by purpose, with what each exports. Last verified against code: 2026-12-22.
 
 ## Files
 All paths below are under `apps/web/src/components/`.
@@ -43,7 +43,7 @@ All paths below are under `apps/web/src/components/`.
 | `ExpenseList.tsx` | `ExpenseList`, `groupByMonth` | infinite list by month, merges pending rows (`useWithPending`); tapping a failed pending row retries it |
 | `ExpenseRow.tsx` | `ExpenseRow` | date block, category tile, title/meta, lent/borrowed/settled |
 | `ExpenseDrawer.tsx` | `ExpenseDrawer` | `?expense=<id>`: details, paid/owed, receipt, comments, edit/delete/restore |
-| `ReceiptUploader.tsx` | `ReceiptUploader`, `RECEIPT`, `receiptProblem` | client checks mirror the server (≤5 MB, jpeg/png/webp) |
+| `ReceiptUploader.tsx` | `ReceiptUploader`, `RECEIPT`, `receiptProblem` | client checks mirror the server (≤4 MB, jpeg/png/webp) |
 | `ReceiptPanel.tsx` | `ReceiptPanel` | thumbnail + Replace / Remove |
 | `Comments.tsx` | `Comments` | thread with pill composer (`useCreateComment`); delete (always visible on touch) asks first, errors toast |
 | `CategoryTile.tsx` | `CategoryTile`, `categoryLabel` | |

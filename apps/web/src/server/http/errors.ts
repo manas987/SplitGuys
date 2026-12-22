@@ -1,6 +1,5 @@
 import { SplitError } from "@repo/core";
 import type { ErrorCode } from "@repo/validator/responses";
-import { ZodError, z } from "zod";
 import { json } from "./json";
 
 export class HttpError extends Error {
@@ -33,10 +32,10 @@ export function errorResponse(
   e: unknown,
   requestId = crypto.randomUUID(),
 ): Response {
-  if (e instanceof ZodError)
-    e = badRequest("Invalid request", z.flattenError(e));
-  else if ((e as { code?: unknown })?.code === "23505") // unique_violation from a race the code didn't catch
+  if ((e as { code?: unknown })?.code === "23505") { // unique_violation from a race the code didn't catch
+    console.warn(`[${requestId}] unique violation`, (e as { constraint?: string }).constraint);
     e = conflict("ID_TAKEN", "This was saved at the same time by another request; try again");
+  }
   else if (e instanceof SplitError)
     e = new HttpError(422, "SPLIT_INVALID", e.message, { reason: e.code });
   if (e instanceof HttpError) {

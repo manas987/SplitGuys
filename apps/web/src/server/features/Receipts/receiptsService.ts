@@ -10,7 +10,7 @@ import { visibleTo } from "../shared/access";
 export { MAX_RECEIPT_BYTES };
 const EXT = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" } as const;
 
-export const tooLarge = (what = "Receipt") => new HttpError(413, "PAYLOAD_TOO_LARGE", `${what} must be 5 MB or smaller`);
+export const tooLarge = (what = "Receipt") => new HttpError(413, "PAYLOAD_TOO_LARGE", `${what} must be 4 MB or smaller`);
 
 /** Type comes from magic bytes only. Replaces any existing receipt (row + file). */
 export async function uploadReceipt(db: Db, me: string, expenseId: string, bytes: Uint8Array): Promise<Receipt> {
@@ -48,7 +48,8 @@ export async function removeReceipt(db: Db, me: string, expenseId: string): Prom
     "DELETE FROM receipts WHERE expense_id = $1 RETURNING storage_key",
     [expenseId],
   );
-  if (rows[0]) await deleteFile(rows[0].storage_key);
+  // The row is gone either way: a failed file delete only leaves an orphan, not a failed request.
+  if (rows[0]) await deleteFile(rows[0].storage_key).catch((e) => console.error("receipt cleanup failed", e));
 }
 
 /** Bytes + stored type, only when the receipt's expense is visible to me. */
@@ -59,5 +60,5 @@ export async function getReceipt(db: Db, me: string, receiptId: string) {
     [receiptId, me],
   );
   if (!rows[0]) throw notFound();
-  return { mimeType: rows[0].mime_type, bytes: await readFile(rows[0].storage_key) };
+  return { mimeType: rows[0].mime_type, bytes: await readFile(rows[0].storage_key).catch(() => { throw notFound(); }) };
 }

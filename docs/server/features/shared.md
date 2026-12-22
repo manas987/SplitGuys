@@ -1,6 +1,6 @@
 # shared (server helpers)
 
-> Cross-feature helpers: access checks, activity logging, idempotent creates, ledger loading, user lookups. Last verified against code: 2026-12-19.
+> Cross-feature helpers: access checks, activity logging, idempotent creates, ledger loading, user lookups. Last verified against code: 2026-12-22.
 
 ## Files
 | Path | Role |
@@ -41,6 +41,7 @@
 - Authorisation failures are 404, not 403 (existence never leaks).
 - Call `requireMember(…, true)` inside the write transaction, never before it.
 - Invite mails are sent only after the creating transaction commits (`mail/invite.ts` `sendInvites`).
+- `withTx` always releases its client; after-commit callbacks run one by one and a failing one only logs (the commit already happened). Pool `connectionTimeoutMillis` 10 s.
 
 ## Tests
 `shared/sync.test.ts`; the helpers are covered through every feature's tests and `server/security/authz*.test.ts`.

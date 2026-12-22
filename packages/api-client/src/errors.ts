@@ -11,6 +11,8 @@ export class ApiError extends Error {
     readonly retryAfterSec?: number,
   ) {
     super(message);
+    // Enumerable, so a failed queued write keeps its message when persisted to storage (JSON).
+    Object.defineProperty(this, "message", { value: message, enumerable: true });
   }
 }
 

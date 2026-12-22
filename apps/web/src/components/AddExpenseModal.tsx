@@ -11,7 +11,7 @@ import { useRef, useState } from "react";
 import { toast } from "../lib/toast";
 import { useExpenseMaybe } from "../lib/queries";
 import { ExpenseComposer } from "./ExpenseComposer";
-import { Skeleton } from "./States";
+import { ErrorState, Skeleton } from "./States";
 import { Dialog } from "./ui/dialog";
 
 type Props = { onClose: () => void; groupId?: string | null; friendId?: string | null; editId?: string | null };
@@ -75,7 +75,10 @@ export function AddExpenseModal({ onClose, groupId, friendId, editId }: Props) {
       <Skeleton className="h-10 w-2/3" />
     </div>
   );
-  if (ready) {
+  // A missing/forbidden expense, or a payment (they can't be edited), must not spin forever or open the composer.
+  if (editing && (existing.error || existing.data?.isPayment))
+    body = <div className="p-6"><ErrorState error={existing.error ?? new Error("Payments can't be edited")} onRetry={existing.error ? () => void existing.refetch() : undefined} /></div>;
+  else if (ready) {
     const user = me.data!;
     const editGroupId = editing ? existing.data!.groupId : groupId;
     const group = editGroupId ? groups.data!.find((g) => g.id === editGroupId) : undefined;

@@ -1,6 +1,6 @@
 # @repo/validator
 
-> Zod request schemas (shared by server routes and clients) and plain-TS response types. Last verified against code: 2026-12-19.
+> Zod request schemas (shared by server routes and clients) and plain-TS response types. Last verified against code: 2026-12-22.
 
 ## Files
 | Path | Role |
@@ -67,7 +67,7 @@ Routes pass a schema to `route({ body, query })` (`apps/web/src/server/http/rout
 ## Gotchas
 - `Payer.amountMinor` allows `"0"`; `computeShares` requires at least one positive payer.
 - Category validity is only checked here (no SQL CHECK).
-- `UUID_RE` (any 8-4-4-4-12 id; route params, cursors, join links) and `MAX_RECEIPT_BYTES` (5 MB) live in `common.ts`, shared by server, web and mobile.
+- `UUID_RE` (any 8-4-4-4-12 id; route params, cursors, join links) and `MAX_RECEIPT_BYTES` (4 MB, under Vercel's 4.5 MB body cap) live in `common.ts`, shared by server, web and mobile.
 
 ## Known issues
 None.

@@ -14,7 +14,7 @@ const MIME = { jpg: "image/jpeg", png: "image/png", webp: "image/webp" } as cons
 /** Test seam: tests swap in stubs and never hit the real Blob API. */
 export const blobApi = { put, get, del };
 
-const useBlob = () => !!env().BLOB_READ_WRITE_TOKEN;
+const blobOn = () => !!env().BLOB_READ_WRITE_TOKEN;
 const dir = () => resolve(env().RECEIPTS_DIR);
 
 function checked(key: string): string {
@@ -26,7 +26,7 @@ const diskPath = (key: string) => join(dir(), checked(key));
 
 export async function saveFile(bytes: Uint8Array, ext: Ext): Promise<string> {
   const key = `${randomUUID()}.${ext}`;
-  if (useBlob()) {
+  if (blobOn()) {
     await blobApi.put(blobPath(key), Buffer.from(bytes), {
       access: "private",
       addRandomSuffix: false,
@@ -43,7 +43,7 @@ export const mimeOf = (key: string) => MIME[checked(key).split(".").pop() as Ext
 
 /** Disk: the bytes. Blob: a stream straight from the store. */
 export async function readFile(key: string): Promise<Uint8Array<ArrayBuffer> | ReadableStream<Uint8Array>> {
-  if (!useBlob()) return new Uint8Array(await read(diskPath(key)));
+  if (!blobOn()) return new Uint8Array(await read(diskPath(key)));
   const r = await blobApi.get(blobPath(key), { access: "private" });
   if (r?.statusCode !== 200) throw new Error("receipt not found in storage");
   return r.stream;
@@ -51,6 +51,6 @@ export async function readFile(key: string): Promise<Uint8Array<ArrayBuffer> | R
 
 /** Missing files are ignored (delete is idempotent). */
 export async function deleteFile(key: string): Promise<void> {
-  if (useBlob()) await blobApi.del(blobPath(key));
+  if (blobOn()) await blobApi.del(blobPath(key));
   else await rm(diskPath(key), { force: true });
 }

@@ -42,11 +42,14 @@ export function GroupDetailScreen() {
         </View>
         {!mine.length ? <Text color="settled" testID="group-my-balance">You are settled up</Text> : null}
         {totals ? <Text variant="caption" color="textMuted" testID="group-totals">Total spent {totals.spent} · Your share {totals.mine}</Text> : null}
-        <View style={{ flexDirection: "row", gap: 8 }}>
+        {group.deletedAt ? (
+          // Read-only until restored: adds and payments would only come back "Not found".
+          <Text color="textMuted" testID="group-deleted-note">This group was deleted. Restore it from settings to add expenses or settle up.</Text>
+        ) : <View style={{ flexDirection: "row", gap: 8 }}>
           <View style={{ flex: 1 }}><Button testID="group-settle" label="Settle up" variant="secondary" disabled={!mine.length}
             onPress={() => router.push({ pathname: "/settle", params: { groupId: id } })} /></View>
           <View style={{ flex: 1 }}><Button testID="group-add-expense" label="Add expense" onPress={addExpense} /></View>
-        </View>
+        </View>}
         <OfflineBanner />
         <PendingWrites only={{ groupId: id }} />
         <Segmented testID="group-seg" value={tab} onChange={setTab} options={[{ value: "expenses", label: "Expenses" }, { value: "balances", label: "Balances" }]} />
@@ -75,10 +78,10 @@ export function GroupDetailScreen() {
             <Text variant="micro" color="textMuted" style={{ paddingHorizontal: space.xl, paddingVertical: 8, backgroundColor: c.bg }}>{section.title}</Text>
           )}
           renderItem={({ item }) => <View style={{ paddingHorizontal: 4 }}><ExpenseRow e={item} me={me} /></View>}
-          onEndReached={() => ex.hasNextPage && !ex.isFetchingNextPage && ex.fetchNextPage()}
-          ListEmptyComponent={tab === "expenses" ? (ex.isPending ? <Loading /> : (
+          onEndReached={() => ex.hasNextPage && !ex.isFetchingNextPage && !ex.isFetchNextPageError && ex.fetchNextPage()}
+          ListEmptyComponent={tab === "expenses" ? (ex.isPending ? <Loading /> : ex.error && !items.length ? <ErrorState message={errorMessage(ex.error)!} onRetry={ex.refetch} /> : (
             <Empty testID="group-expenses-empty" title="No expenses yet" text="Add the first expense for this group."
-              action={{ testID: "group-empty-add", label: "Add an expense", onPress: addExpense }} />
+              action={group?.deletedAt ? undefined : { testID: "group-empty-add", label: "Add an expense", onPress: addExpense }} />
           )) : undefined}
           ListFooterComponent={ex.isFetchingNextPage ? <ActivityIndicator color={c.textMuted} style={{ padding: 16 }} /> : <View style={{ height: insets.bottom + 48 }} />}
         />

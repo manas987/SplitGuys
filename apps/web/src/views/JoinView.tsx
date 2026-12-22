@@ -5,7 +5,7 @@ import { Users } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { EmptyState } from "../components/EmptyState";
-import { CardSkeleton } from "../components/States";
+import { CardSkeleton, ErrorState } from "../components/States";
 import { Button, buttonStyles } from "../components/ui/button";
 import { FormError } from "../components/ui/field";
 import { isApiError } from "@repo/api-client";
@@ -16,6 +16,8 @@ export function JoinView() {
   const q = useInvitePreview(code);
   const join = useJoinGroup();
   if (q.isPending) return <div className="mx-auto max-w-md pt-10"><CardSkeleton className="h-64" /></div>;
+  // Only a NOT_FOUND means the link is dead; a network or server error can be retried.
+  if (q.error && !isApiError(q.error, "NOT_FOUND")) return <div className="mx-auto mt-10 max-w-md"><ErrorState error={q.error} onRetry={() => void q.refetch()} /></div>;
   if (q.error || !q.data)
     return <EmptyState className="mx-auto mt-10 max-w-md" title="This link doesn’t work" body="It may have been reset, or the group was deleted. Ask for a new link." action={<Link href="/dashboard" className={buttonStyles({ variant: "secondary" })}>Go to dashboard</Link>} />;
   const g = q.data;

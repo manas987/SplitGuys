@@ -5,7 +5,7 @@ import { router } from "expo-router";
 import ArrowRight from "lucide-react-native/icons/arrow-right";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
 import { Switch, View } from "react-native";
-import { debtText } from "@/features/format";
+import { debtText, errorMessage } from "@/features/format";
 import { Avatar, Card, ListRow, Text, useColors } from "@/ui";
 import { amountText } from "@/ui/amountFormat";
 
@@ -20,10 +20,11 @@ export function GroupBalances({ group, me }: { group: GroupDetail; me: string })
           <Text>Simplify debts</Text>
           <Text variant="caption" color="textMuted">Combine debts to minimize the number of payments.</Text>
         </View>
-        <Switch testID="group-simplify" value={group.simplifyDebts} disabled={update.isPending}
+        <Switch testID="group-simplify" value={group.simplifyDebts} disabled={update.isPending || !!group.deletedAt}
           trackColor={{ true: c.ink, false: c.borderStrong }} thumbColor={c.surface}
           onValueChange={(simplifyDebts) => update.mutate({ groupId: group.id, input: { simplifyDebts } })} />
       </View>
+      {update.error ? <Text testID="group-simplify-error" variant="caption" color="danger">{errorMessage(update.error)}</Text> : null}
       <Text variant="micro" color="textMuted">Suggested payments</Text>
       <Card>
         {group.simplifiedDebts.map((d, i) => {

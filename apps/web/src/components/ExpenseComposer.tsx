@@ -1,6 +1,6 @@
 "use client";
 // Add/edit expense body: composer card, amount with a currency pill, chip bar, split editor.
-import { buildExpenseInput, CATEGORIES, CURRENCIES, type ExpenseForm, isDirty, sanitizeAmountInput, todayIso } from "@repo/core";
+import { buildExpenseInput, CATEGORIES, CURRENCIES, type ExpenseForm, isDirty, sanitizeAmountInput, switchSplit, todayIso } from "@repo/core";
 import type { ExpenseInputBody } from "@repo/api-client";
 import type { Friend, Group, PublicUser, User } from "@repo/validator/responses";
 import { Calendar, ChevronDown, StickyNote } from "lucide-react";
@@ -57,13 +57,17 @@ export function ExpenseComposer(p: Props) {
   const switchGroup = (groupId: string | null) => {
     const g = p.groups.find((x) => x.id === groupId);
     const ids = g ? g.members.map((m) => m.id) : [me.id, ...friendIds];
-    setForm({ ...form, groupId, people: ids, included: ids, payer: me.id, values: {}, currencyCode: g?.defaultCurrency ?? form.currencyCode });
+    // Through switchSplit, so Shares mode gets its default 1 each instead of blank rows.
+    setForm(switchSplit({ ...form, groupId, people: ids, included: ids, payer: me.id, currencyCode: g?.defaultCurrency ?? form.currencyCode }, form.splitType));
   };
   const toggleFriend = (id: string) => {
     const on = friendIds.includes(id);
     setFriendIds(on ? friendIds.filter((x) => x !== id) : [...friendIds, id]);
     const drop = (xs: string[]) => (on ? xs.filter((x) => x !== id) : [...xs, id]);
-    setForm((f) => ({ ...f, people: drop(f.people), included: drop(f.included), payer: on && f.payer === id ? me.id : f.payer }));
+    setForm((f) => ({
+      ...f, people: drop(f.people), included: drop(f.included), payer: on && f.payer === id ? me.id : f.payer,
+      values: f.splitType === "shares" && !on ? { ...f.values, [id]: "1" } : f.values, // a new person gets 1 share
+    }));
   };
 
   const result = buildExpenseInput(form);
@@ -122,7 +126,7 @@ export function ExpenseComposer(p: Props) {
               data-testid="expense-amount"
               inputMode="decimal"
               value={form.amount}
-              onChange={(e) => set("amount", sanitizeAmountInput(e.target.value, form.amount))}
+              onChange={(e) => set("amount", sanitizeAmountInput(e.target.value, form.amount, form.currencyCode))}
               placeholder="0.00"
               spellCheck={false}
               autoComplete="off"

@@ -12,6 +12,9 @@ export function DateSheet({ value, onChange, visible, onClose }: { visible: bool
   const c = useColors();
   const [y0, m0] = value.split("-").map(Number);
   const [view, setView] = useState({ y: y0!, m: m0! - 1 });
+  // The shown month follows the value when it changes from outside (e.g. a chip, or another expense).
+  const [seen, setSeen] = useState(value);
+  if (seen !== value) { setSeen(value); setView({ y: y0!, m: m0! - 1 }); }
   const today = todayIso();
   const yesterday = todayIso(new Date(Date.now() - 86_400_000));
   const pick = (d: string) => { onChange(d); onClose(); };

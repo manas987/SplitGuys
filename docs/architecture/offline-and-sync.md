@@ -1,6 +1,6 @@
 # Offline and live sync
 
-> How both apps work without a connection (persisted React Query cache, paused write queue, pending rows) and stay fresh (Ably pings). Last verified against code: 2026-12-19.
+> How both apps work without a connection (persisted React Query cache, paused write queue, pending rows) and stay fresh (Ably pings). Last verified against code: 2026-12-22.
 
 ## Files
 | Path | Role |
@@ -23,16 +23,16 @@
 ## How it works
 ### Reads
 1. `queryDefaults` (`offline.ts:21`): `staleTime: Infinity`, `gcTime` 1 week, `networkMode: "offlineFirst"`, `refetchOnWindowFocus` and `refetchOnReconnect: "always"`, retry once unless a 4xx `ApiError`.
-2. `persistOptions(storage)` (`offline.ts:158`): async persister under key `splitguys-cache`, `maxAge` 1 week, `buster: CACHE_VERSION` (`"1"`). Dehydrated: `success` queries, and queueable mutations still `pending` (paused offline, or retrying because the server is unreachable) or `error` (so they can be retried). Its `restoreClient` wrapper drops only the *queries* on a version bump or after a week away (never queued writes), and marks restored `pending` writes paused so `onRestored` resumes them (same client id, no duplicate). Web storage = `localStorage` (undefined during SSR); mobile = AsyncStorage.
+2. `persistOptions(storage)` (`offline.ts`): async persister under key `splitguys-cache`, `maxAge` 1 week, `buster: CACHE_VERSION` (`"1"`). Dehydrated: `success` queries, and queueable mutations still `pending` (paused offline, or retrying because the server is unreachable) or `error` (so they can be retried). Its `restoreClient` wrapper drops only the *queries* on a version bump or after a week away (never queued writes), and marks restored `pending` writes paused so `onRestored` resumes them (same client id, no duplicate). Web storage = `localStorage` (undefined during SSR); mobile = AsyncStorage.
 3. After restore, `onRestored(qc)` resumes paused mutations and invalidates every query (the "pull on start").
 
 ### Writes (the queue)
-1. Queueable: `createExpense`, `updateExpense`, `deleteExpense`, `createPayment`, `createComment` (`QUEUED`, `offline.ts:32`). Everything else is a plain `useMutation` (`mutations.ts`).
+1. Queueable: `createExpense`, `updateExpense`, `deleteExpense`, `createPayment`, `createComment` (`QUEUED`, `offline.ts`). Everything else is a plain `useMutation` (`mutations.ts`).
 2. `withId` gives creates a client uuid before anything pauses, so a replay hits the server's idempotent path (`alreadyCreated`: same id + same owner → return existing; other owner → 409 `ID_TAKEN`).
-3. `queuedOptions`: `mutationKey: [name]`, `scope: { id: "sync" }` → one serial lane, so a comment on an offline-created expense waits for it. Retry only on `NetworkError`.
+3. `queuedOptions`: `mutationKey: [name]`, `scope: { id: "sync" }` → one serial lane, so a comment on an offline-created expense waits for it. `gcTime: Infinity`, so a failed write stays (and is persisted) until retried or dismissed. Retries: `NetworkError` up to 12 times (a timeout counts: the client aborts a request after 30 s, uploads 120 s), 429 (honouring `Retry-After`), 502/503/504 up to 4 times; never a real 4xx/500.
 4. `registerQueue(qc, api)` sets mutation defaults per key, so writes restored from storage after a restart know their `mutationFn`. Both apps call it once at startup.
 5. Hooks from `useQueued`: `mutateAsync` (online → waits for server; offline → `send()` resolves `null` at once), `mutate`, and `fire(v)` (never waits; the form closes and the row shows as pending). Web `AddExpenseModal`, `SettleUpModal` and mobile `ExpenseFormScreen`, `SettleScreen` use `fire`.
-6. On success the mutation's `after` invalidates `expenses`, `balances`, `groups`, `friends`, `activity` (`mutations.ts` `money`).
+6. On success the write is confirmed at once; then (not awaited, so a dropped connection mid-refetch can't keep it pending) its `after` invalidates `expenses`, `balances`, `groups`, `friends`, `activity` (`mutations.ts` `money`).
 
 ### Pending rows
 - `useWithPending(saved, {groupId?|friendId?})` (`pending.ts:59`) merges unconfirmed writes into a list: adds rebuilt with `computeShares` (same maths as the server) and inserted by date, edits shown with new values, deletes shown as deleted. Each carries `pendingKey` and `failed` if the server rejected it. Edits and deletes of a still-pending add apply to that add's row (`applyPending`).
@@ -40,6 +40,8 @@
 - `usePendingWrites` lists queued writes; both apps only show `comment` ones in the "Saving… / Waiting to sync" box (`PendingWrites.tsx:39`, `SyncStatus.tsx:50`); the rest show in place.
 - Tapping a failed row calls `retryWrite(qc, key)`: same variables, so the same client id (web `ExpenseList.tsx`, mobile `ExpenseRow.tsx`). Dismissing lives in the "Waiting to sync" box (`dismissWrite`).
 - Forms use one client id per form (`draftId`), so a double tap or a re-save sends the same create; mobile also guards with a `sent` ref.
+- Writes replayed while the session had expired fail with 401; when the same user signs back in, `signedIn` re-sends them (same ids). A different user's sign-in clears them.
+- `ApiError.message` is enumerable so a failed row keeps its reason after a restart.
 - Web `OfflineBanner` shows when `useOnline()` is false.
 
 ### Hydration guard (web SSR)

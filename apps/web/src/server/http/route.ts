@@ -1,6 +1,6 @@
 import { UUID_RE } from "@repo/validator";
 import type { User } from "@repo/validator/responses";
-import type { z } from "zod";
+import { z } from "zod";
 import { env } from "../env";
 import { appOrigins, checkOrigin } from "../security/origin";
 import { rateLimit } from "../security/rateLimit";
@@ -36,6 +36,9 @@ export type Ctx<A extends boolean, B extends Schema, Q extends Schema> = {
 export type AuthCtx<B extends Schema = undefined, Q extends Schema = undefined> = Ctx<true, B, Q>;
 type NextCtx = { params: Promise<Record<string, string>> };
 
+/** Shared cap for writes that log activity and ping members (edit/delete/restore/remove…): no flooding feeds. */
+export const WRITE_LIMIT: RateLimitOpt = { name: "write", limit: 600, windowMs: 3_600_000, per: "user" };
+
 
 let warnedNoProxy = false;
 /**
@@ -65,6 +68,10 @@ function staleCookie(req: Request): Record<string, string> | undefined {
   return cookie && sessionToken(req) === cookie ? { "set-cookie": clearSessionCookie() } : undefined;
 }
 
+/** Largest JSON body: the 2 MB CSV import plus its people. Platform limits (Vercel 4.5 MB) are not relied on. */
+const MAX_JSON = 3 * 1024 * 1024;
+const tooBig = () => new HttpError(413, "PAYLOAD_TOO_LARGE", "Request body is too large");
+
 async function readJson(req: Request): Promise<unknown> {
   if (!(req.headers.get("content-type") ?? "").startsWith("application/json"))
     throw new HttpError(
@@ -72,11 +79,21 @@ async function readJson(req: Request): Promise<unknown> {
       "UNSUPPORTED_MEDIA_TYPE",
       "Expected application/json",
     );
+  if (Number(req.headers.get("content-length") ?? 0) > MAX_JSON) throw tooBig();
+  const text = await req.text();
+  if (text.length > MAX_JSON) throw tooBig();
   try {
-    return await req.json();
+    return JSON.parse(text);
   } catch {
     throw badRequest("Malformed JSON");
   }
+}
+
+/** Only the request's own input is a 400; any other ZodError (an env var, a bug) is a logged 500. */
+function parse<S extends z.ZodType>(schema: S, input: unknown): z.output<S> {
+  const r = schema.safeParse(input);
+  if (!r.success) throw badRequest("Invalid request", z.flattenError(r.error));
+  return r.data;
 }
 
 /**
@@ -111,9 +128,9 @@ export function route<
       if (rl?.per === "user") await limit(rl, user?.id ?? clientKey(req));
       const params = (await next?.params) ?? {};
       if (!Object.values(params).every((p) => UUID_RE.test(p))) throw notFound(); // every §5 path param is a uuid
-      const body = opts.body ? opts.body.parse(await readJson(req)) : undefined;
+      const body = opts.body ? parse(opts.body, await readJson(req)) : undefined;
       const query = opts.query
-        ? opts.query.parse(Object.fromEntries(new URL(req.url).searchParams))
+        ? parse(opts.query, Object.fromEntries(new URL(req.url).searchParams))
         : undefined;
       const out = await handler({
         req,

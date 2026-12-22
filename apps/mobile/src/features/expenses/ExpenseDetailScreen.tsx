@@ -1,6 +1,6 @@
 import { shortDate } from "@repo/core";
 import { useDeleteExpense, useDeleteReceipt, useExpense, useMe, useRestoreExpense, useUploadReceipt } from "@repo/api-client/react";
-import { router, useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams, useNavigation } from "expo-router";
 import Pencil from "lucide-react-native/icons/pencil";
 import Trash2 from "lucide-react-native/icons/trash";
 import { View } from "react-native";
@@ -17,6 +17,7 @@ import { ReceiptImage } from "./ReceiptImage";
 export function ExpenseDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const c = useColors();
+  const nav = useNavigation(); // a late success must not pop whatever screen the user moved to meanwhile
   const me = useMe().data?.id ?? "";
   const q = useExpense(id);
   const del = useDeleteExpense();
@@ -24,7 +25,8 @@ export function ExpenseDetailScreen() {
   const upload = useUploadReceipt();
   const delReceipt = useDeleteReceipt();
   const [confirm, ask] = useConfirm();
-  if (q.isPending || q.error) return <Screen><Header />{q.error ? <ErrorState message={errorMessage(q.error)!} onRetry={q.refetch} /> : <Loading />}</Screen>;
+  // Cached data wins over a failed refetch (offline): only show the error when there's nothing to show.
+  if (!q.data) return <Screen><Header />{q.error ? <ErrorState message={errorMessage(q.error)!} onRetry={q.refetch} /> : <Loading />}</Screen>;
   const e = q.data;
   const name = nameIn(e, me);
   const realName = (uid: string) => e.users.find((u) => u.id === uid)?.name ?? name(uid);
@@ -34,7 +36,7 @@ export function ExpenseDetailScreen() {
   const live = !e.deletedAt;
   const remove = () => ask({
     title: "Delete this expense?", message: "Balances update for everyone. You can restore it from Activity.", confirmLabel: "Delete",
-    onConfirm: () => del.mutate(id, { onSuccess: (r) => { haptic.warn(); toast(r === null ? "Delete saved offline" : "Expense deleted", r === null ? undefined : { label: "Undo", onPress: () => restore.mutate(id) }); router.back(); } }),
+    onConfirm: () => del.mutate(id, { onSuccess: (r) => { haptic.warn(); toast(r === null ? "Delete saved offline" : "Expense deleted", r === null ? undefined : { label: "Undo", onPress: () => restore.mutate(id) }); if (nav.isFocused()) router.back(); } }),
   });
 
   return (

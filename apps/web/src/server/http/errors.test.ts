@@ -34,15 +34,11 @@ test("details and extra headers are included", async () => {
   });
 });
 
-test("ZodError → 400 VALIDATION_ERROR with flattened issues", async () => {
-  const err = z.object({ a: z.string() }).safeParse({ a: 1 }).error!;
+test("audit: a ZodError that isn't the request's (e.g. a bad env var) is a logged 500 that leaks nothing", async () => {
+  const err = z.object({ APP_ORIGIN: z.url() }).safeParse({ APP_ORIGIN: "" }).error!;
   const r = errorResponse(err);
-  expect(r.status).toBe(400);
-  const e = await body(r);
-  expect(e.code).toBe("VALIDATION_ERROR");
-  expect(
-    (e.details as { fieldErrors: Record<string, unknown> }).fieldErrors.a,
-  ).toBeDefined();
+  expect(r.status).toBe(500);
+  expect(JSON.stringify(await body(r))).not.toContain("APP_ORIGIN");
 });
 
 test("SplitError → 422 SPLIT_INVALID with details.reason", async () => {

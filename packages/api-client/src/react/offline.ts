@@ -12,7 +12,7 @@ import { type PersistedClient, removeOldestQuery } from "@tanstack/react-query-p
 import type { Api, ExpenseInputBody, PaymentInputBody } from "../endpoints.ts";
 import { isApiError, NetworkError } from "../errors.ts";
 import { useApi } from "./ApiProvider.tsx";
-import { mutationOptions, type Mutations } from "./mutations.ts";
+import { mutationOptions, mutations, type Mutations } from "./mutations.ts";
 
 const WEEK = 7 * 24 * 3600_000;
 /** Bump when a cached response shape changes, so devices drop their old cache. */
@@ -50,13 +50,24 @@ export function withId<N extends Queued>(name: N, v: Vars<N>): Vars<N> {
   return v;
 }
 
+const GATEWAY = new Set([502, 503, 504]);
+
+/** A failed write's message; ApiError.message is not enumerable, so after a restart it's a plain object. */
+export const failMessage = (e: unknown) => (e as { message?: unknown } | null)?.message as string | undefined || "Couldn't save";
+
 /** One serial lane ("sync" scope) so a comment on an expense created offline waits for that expense. */
 export const queuedOptions = <N extends Queued>(name: N, api: Api, qc: QueryClient) => ({
   ...mutationOptions(name, api, qc),
+  // Confirmed once the server says so: refreshing the lists happens after, so a dropped connection
+  // mid-refetch can't leave a saved write "pending" (and replayed after a restart).
+  onSuccess: (data: Data<N>) => void mutations[name].after(qc, data as never),
   mutationKey: [name],
   scope: { id: "sync" },
-  // Waits out a dropped connection or a rate limit (429); never retries a real error.
-  retry: (_: number, e: Error) => e instanceof NetworkError || (isApiError(e) && e.status === 429),
+  gcTime: Infinity, // a failed write stays listed (and persisted) until retried or dismissed
+  // Waits out a dropped connection, a rate limit (429) or a gateway blip (502-504); never retries a real error.
+  // Capped so an awaited save can't spin forever (it then shows as failed, with retry).
+  retry: (n: number, e: Error) =>
+    (e instanceof NetworkError && n < 12) || (isApiError(e) && (e.status === 429 || (GATEWAY.has(e.status) && n < 4))),
   retryDelay: (n: number, e: Error) =>
     isApiError(e) && e.retryAfterSec ? e.retryAfterSec * 1000 : Math.min(1000 * 2 ** n, 30_000), // React Query's default backoff
 });
@@ -88,7 +99,8 @@ function useQueued<N extends Queued>(name: N) {
   const mutateAsync = (v: Vars<N>): Promise<Data<N> | null> =>
     onlineManager.isOnline() ? m.mutateAsync(withId(name, v)) : send(qc, name, v);
   const mutate = (v: Vars<N>, o: Callbacks<Data<N>> = {}) =>
-    void mutateAsync(v).then((r) => o.onSuccess?.(r), (e: Error) => o.onError?.(e)).finally(() => o.onSettled?.());
+    void mutateAsync(v).then((r) => o.onSuccess?.(r), (e: Error) => o.onError?.(e)).finally(() => o.onSettled?.())
+      .catch((e: unknown) => console.error(e)); // a throwing callback must not become an unhandled rejection
   /** Fire and forget: the UI moves on at once and the pending list shows it until the server confirms. */
   const fire = (v: Vars<N>) => void send(qc, name, v, false);
   return { ...m, mutate, mutateAsync, fire };
@@ -139,7 +151,7 @@ export function pendingWrite(m: Mutation<any, any, any, any>, lookup: Lookup = (
   if (!isQueued(name) || v === undefined) return null;
   const w = describe(name, v, key, lookup);
   const e = m.state.error;
-  return m.state.status === "error" ? { ...w, failed: e instanceof Error ? e.message : "Couldn't save" } : w;
+  return m.state.status === "error" ? { ...w, failed: failMessage(e) } : w;
 }
 
 function describe(name: Queued, v: any, key: number, lookup: Lookup): PendingWrite {
@@ -191,8 +203,10 @@ type Storage = Parameters<typeof createAsyncStoragePersister>[0]["storage"];
  * For PersistQueryClientProvider: successful reads, and queueable writes the server hasn't confirmed
  * (paused offline, still retrying because the server is unreachable, or failed so they can be retried).
  */
+/** Storage key of the persisted cache; sign-out deletes it right away (the throttled write may not have run). */
+export const CACHE_KEY = "splitguys-cache";
 export const persistOptions = (storage: Storage) => {
-  const persister = createAsyncStoragePersister({ storage, key: "splitguys-cache", throttleTime: 1000, retry: removeOldestQuery });
+  const persister = createAsyncStoragePersister({ storage, key: CACHE_KEY, throttleTime: 1000, retry: removeOldestQuery });
   // A CACHE_VERSION bump or a long time away drops cached reads, never queued writes.
   // A write cut off mid-send (app killed) comes back paused, so onRestored resumes it (same id: no duplicate).
   const restoreClient = async (): Promise<PersistedClient | undefined> => {

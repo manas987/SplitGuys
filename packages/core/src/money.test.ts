@@ -99,3 +99,8 @@ describe("parseMoney does maths", () => {
   ])("%p in %p = %p", (s, c, want) => expect(parseMoney(s, c)).toBe(want));
   test.each(["1+", "5-10", "1/0", "(1+2", "1+a", "2**3", "1.2.3+1", ".+1", "1..2+1"])("rejects %p", (s) => expect(() => parseMoney(s, "USD")).toThrow());
 });
+
+test("audit: very long input is rejected, not a stack overflow", () => {
+  const deep = "(".repeat(20000) + "1" + ")".repeat(20000);
+  expect(() => parseMoney(deep, "USD")).toThrow("Invalid amount");
+});

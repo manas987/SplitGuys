@@ -199,3 +199,8 @@ test("isDirty", () => {
   expect(isDirty(base(), base({ amount: "31" }))).toBe(true);
   expect(isDirty(null, base())).toBe(false);
 });
+
+test("audit: a signed adjustment must be a plain number (\"-5+2\" is not -7)", () => {
+  expect(error(base({ splitType: "adjustment", values: { [A]: "-5+2" } }))).toBe("Check the amounts");
+  expect(error(base({ splitType: "adjustment", values: { [A]: "5+2" } }))).toBeNull();
+});

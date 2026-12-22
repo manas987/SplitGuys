@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { ACTIVITY_FILTERS, activityEffect, activityMatches, activityText, restorableIds } from "./activity";
-import { balanceTone, initials, netLabel, nonZero, tintIndex, userMeta } from "./display";
+import { balanceTone, initials, netLabel, nonZero, payerText, tintIndex, userMeta } from "./display";
 import { categoryLabel } from "./categories";
 
 test("initials: first + last word (MW for Mary Jane Watson), one word → one letter, blank → ?", () => {
@@ -89,4 +89,17 @@ test("activity filters: each chip keeps only its types; all keeps everything", (
   expect(kept("payments")).toEqual(["payment_created"]);
   expect(kept("comments")).toEqual(["comment_created"]);
   expect(Object.values(ACTIVITY_FILTERS)).toEqual(["All", "Expenses", "Payments", "Comments"]);
+});
+
+test("audit: initials never split an emoji", () => {
+  expect(initials("😀 Bob")).toBe("😀B");
+});
+
+test("audit: payerText is the same on web and mobile, and says 'you' for me", () => {
+  const e = (isPayment: boolean, shares: { userId: string; paidMinor: string; owedMinor: string }[]) =>
+    ({ isPayment, shares, users: [{ id: "a", name: "Alice" }, { id: "b", name: "Bob" }] });
+  expect(payerText(e(true, [{ userId: "a", paidMinor: "5", owedMinor: "0" }, { userId: "me", paidMinor: "0", owedMinor: "5" }]), "me")).toBe("Alice paid you");
+  expect(payerText(e(true, [{ userId: "me", paidMinor: "5", owedMinor: "0" }, { userId: "b", paidMinor: "0", owedMinor: "5" }]), "me")).toBe("You paid Bob");
+  expect(payerText(e(false, [{ userId: "a", paidMinor: "5", owedMinor: "2" }, { userId: "b", paidMinor: "5", owedMinor: "8" }]), "me")).toBe("2 people paid");
+  expect(payerText(e(false, [{ userId: "x", paidMinor: "5", owedMinor: "5" }]), "me")).toBe("Someone paid");
 });

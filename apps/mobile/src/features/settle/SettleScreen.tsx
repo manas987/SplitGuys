@@ -80,7 +80,7 @@ export function SettleScreen() {
               </View>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
                 <Chip testID="settle-currency" label={picked.currencyCode} />
-                <TextInput testID="settle-amount" accessibilityLabel={`Amount (${picked.currencyCode})`} value={amount} onChangeText={(v) => setAmount((prev) => sanitizeAmountInput(v, prev))} keyboardType="decimal-pad"
+                <TextInput testID="settle-amount" accessibilityLabel={`Amount (${picked.currencyCode})`} value={amount} onChangeText={(v) => setAmount((prev) => sanitizeAmountInput(v, prev, picked.currencyCode))} keyboardType="decimal-pad"
                   placeholder="0.00" placeholderTextColor={c.textFaint} style={[type.display, { flex: 1, color: c.text }]} />
               </View>
               <Text variant="caption" color="textMuted">Outstanding: {amountText(picked.amountMinor, picked.currencyCode)}</Text>

@@ -22,15 +22,24 @@ function jwt(key: string, clientId: string, capability: Record<string, string[]>
   return `${body}.${createHmac("sha256", secret).update(body).digest("base64url")}`;
 }
 
+let warnedKey = false;
+/** The key if it has Ably's "<name>:<secret>" shape; a malformed one turns realtime off (with a warning), never a 500. */
+function ablyKey(): string | undefined {
+  const key = env().ABLY_API_KEY;
+  if (!key || /^[^:]+:.+$/.test(key)) return key || undefined;
+  if (!warnedKey) (warnedKey = true), console.warn("ABLY_API_KEY is malformed (expected <keyName>:<secret>): live sync is off");
+  return undefined;
+}
+
 /** Ably JWT for one user: subscribe-only on their own channel, 1h. Null when realtime is off. */
 export function realtimeToken(userId: string): string | null {
-  const key = env().ABLY_API_KEY;
+  const key = ablyKey();
   return key ? jwt(key, userId, { [channelFor(userId)]: ["subscribe"] }, 3600) : null;
 }
 
 /** After the response: ping each user's devices to refetch. Never throws; a lost ping is caught up on reconnect. */
 export function notify(userIds: string[]): void {
-  const key = env().ABLY_API_KEY;
+  const key = ablyKey();
   if (!key || userIds.length === 0) return;
   const channels = [...new Set(userIds)].map(channelFor);
   bg.after(async () => {
@@ -40,6 +49,7 @@ export function notify(userIds: string[]): void {
         // A token with a clientId, not Basic auth: apps that require identified clients reject anonymous publishes.
         headers: { authorization: `Bearer ${jwt(key, "server", { "user:*": ["publish"] }, 60)}`, "content-type": "application/json" },
         body: JSON.stringify({ channels, messages: { name: REALTIME_EVENT } }),
+        signal: AbortSignal.timeout(5000), // a hung Ably must not keep the function alive
       });
       if (r && !r.ok) console.warn(`[realtime] Ably responded ${r.status}`);
     } catch (e) {

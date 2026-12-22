@@ -1,6 +1,6 @@
 # Payments (server)
 
-> Settle-up records. A payment is an `expenses` row with `is_payment = true`, `split_type = 'payment'`. Last verified against code: 2026-12-18.
+> Settle-up records. A payment is an `expenses` row with `is_payment = true`, `split_type = 'payment'`. Last verified against code: 2026-12-22.
 
 ## Files
 | Path | Role |
@@ -11,8 +11,8 @@
 | `packages/core/src/splits.ts` | `paymentShares(from, to, amount)` |
 
 ## How it works
-1. `alreadyCreated(db, "expenses", p.id, me)` → return the existing one (retry-safe, offline queue).
-2. In `withTx`: `checkEligibility(c, me, groupId, [from, to])`:
+1. `createOnce(db, "expenses", p.id, me, …)`: an existing row with that id is returned (retry-safe, offline queue; two concurrent sends with one id give one payment). An id already used by a non-payment → 409 `ID_TAKEN`.
+2. In `withTx`: `lockEligible(c, me, groupId, [from, to])` = eligibility, then `lockUsers` (shared), then eligibility again, so a payment can't slip past a concurrent remove-friend / delete-group / delete-account balance check:
    - group: I'm a member (404) and both parties are members (422), memberships locked FOR SHARE.
    - no group: I must be `from` or `to` (422), and the other must be my friend (422).
 3. `writeExpense` with description `"Payment"`, category `general`, `splitType: "payment"`, shares from `paymentShares` (from: paid = amount; to: owed = amount), and a stored `splitInput` (exact split) that `loadExpenses` hides (`splitInput: null` for payments).

@@ -36,7 +36,8 @@ test("cover: any member uploads; url changes on replace and the old file goes; o
   expect([...(await new Response(got.bytes).bytes())]).toEqual([...PNG]);
   const act = await pool().query("SELECT count(*)::int AS n FROM activities WHERE type = 'group_updated' AND group_id = $1", [g.id]);
   expect(act.rows[0].n).toBe(2);
-  expect((await removeCover(pool(), a.id, g.id)).coverUrl).toBeNull();
+  await removeCover(pool(), a.id, g.id);
+  expect((await groupDetail(pool(), g.id, a.id)).coverUrl).toBeNull();
   expect(readdirSync(dir)).toHaveLength(0);
   expect(await fail(getCover(pool(), a.id, g.id))).toBe("NOT_FOUND");
 });
@@ -46,7 +47,7 @@ test("cover: stranger → 404 (upload, get, remove); non-image → 415; too big 
   const g = await makeGroup(a, [await makeUser()]);
   expect(await fail(uploadCover(pool(), s.id, g.id, JPEG))).toBe("NOT_FOUND");
   expect(await fail(uploadCover(pool(), a.id, g.id, new TextEncoder().encode("<svg/>")))).toBe("UNSUPPORTED_MEDIA_TYPE");
-  expect(await fail(uploadCover(pool(), a.id, g.id, new Uint8Array(5 * 1024 * 1024 + 1)))).toBe("PAYLOAD_TOO_LARGE");
+  expect(await fail(uploadCover(pool(), a.id, g.id, new Uint8Array(4 * 1024 * 1024 + 1)))).toBe("PAYLOAD_TOO_LARGE");
   await uploadCover(pool(), a.id, g.id, JPEG);
   expect(await fail(getCover(pool(), s.id, g.id))).toBe("NOT_FOUND");
   expect(await fail(removeCover(pool(), s.id, g.id))).toBe("NOT_FOUND");
@@ -70,4 +71,23 @@ test("cover routes: multipart POST 201 → GroupDetail, GET image headers, DELET
   expect(new Uint8Array(await img.arrayBuffer())).toEqual(JPEG);
   expect((await call(delRoute, { method: "DELETE", params, as })).status).toBe(204);
   expect((await call(getRoute, { params, as })).status).toBe(404);
+});
+
+test("audit: deleted group → 404 before storing anything; a missing file reads as 404, not 500", async () => {
+  const a = await makeUser();
+  const g = await makeGroup(a, [await makeUser()]);
+  await uploadCover(pool(), a.id, g.id, JPEG);
+  for (const f of readdirSync(dir)) rmSync(join(dir, f)); // the file vanished (e.g. a concurrent replace cleaned it up)
+  expect(await fail(getCover(pool(), a.id, g.id))).toBe("NOT_FOUND");
+  await pool().query("UPDATE groups SET deleted_at = now(), deleted_by = $2 WHERE id = $1", [g.id, a.id]);
+  expect(await fail(uploadCover(pool(), a.id, g.id, JPEG))).toBe("NOT_FOUND");
+  expect(readdirSync(dir)).toHaveLength(0);
+});
+
+test("audit: a stranger's upload is refused before the body is read", async () => {
+  const [a, s] = [await makeUser(), await makeUser()];
+  const g = await makeGroup(a, [await makeUser()]);
+  // Garbage body with a huge Content-Length: a stranger must get 404, not 413.
+  const r = await call(uploadRoute, { body: new FormData(), params: { id: g.id }, as: await authed(s), headers: { "content-length": String(50 * 1024 * 1024) } });
+  expect(r.status).toBe(404);
 });

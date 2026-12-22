@@ -11,11 +11,25 @@ import { uploadReceipt } from "../features/Receipts/receiptsService";
 import { befriend } from "../features/shared/access";
 import { deleteFile } from "../storage";
 
+const LOCAL = new Set(["localhost", "127.0.0.1", "::1", "[::1]", "postgres", "db"]);
+
+/** Why seeding must not run here (it TRUNCATEs every table and deletes stored files), or null if safe. */
+export function seedRefusal(e: Record<string, string | undefined>): string | null {
+  if (e.NODE_ENV === "production") return "refusing to seed in production";
+  if (e.BLOB_READ_WRITE_TOKEN) return "refusing to seed with BLOB_READ_WRITE_TOKEN set (it would delete real receipt files)";
+  const host = URL.canParse(e.DATABASE_URL ?? "") ? new URL(e.DATABASE_URL!).hostname : "";
+  if (!LOCAL.has(host) && e.SEED_ALLOW_REMOTE !== host)
+    return `refusing to seed: database host "${host}" is not local (set SEED_ALLOW_REMOTE=${host} if you really mean it)`;
+  return null;
+}
 
 export async function seed(db: pg.Pool): Promise<void> {
-  if (process.env.NODE_ENV === "production") throw new Error("refusing to seed in production");
-  const old = await db.query<{ storage_key: string }>("SELECT storage_key FROM receipts").catch(() => ({ rows: [] }));
-  for (const r of old.rows) await deleteFile(r.storage_key);
+  const refusal = seedRefusal(process.env);
+  if (refusal) throw new Error(refusal);
+  const old = await db
+    .query<{ k: string }>("SELECT storage_key AS k FROM receipts UNION ALL SELECT cover_key FROM groups WHERE cover_key IS NOT NULL")
+    .catch(() => ({ rows: [] as { k: string }[] }));
+  for (const r of old.rows) await deleteFile(r.k);
   const { rows: tables } = await db.query<{ t: string }>(
     "SELECT quote_ident(tablename) AS t FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'schema_migrations'",
   );

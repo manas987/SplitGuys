@@ -50,3 +50,9 @@ test("monthGrid pads to Monday-first weeks", () => {
 test("todayIso is the local calendar date", () => {
   expect(todayIso(new Date(2026, 0, 5, 23, 59))).toBe("2026-01-05");
 });
+
+test("audit: unparseable dates render as empty text, not NaN", () => {
+  expect(shortDate("garbage", now)).toBe("");
+  expect(longDate("garbage")).toBe("");
+  expect(relativeTime("garbage", now)).toBe("");
+});

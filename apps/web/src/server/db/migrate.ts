@@ -10,6 +10,8 @@ async function locked<T>(c: pg.PoolClient, fn: () => Promise<T>): Promise<T> {
   await c.query("BEGIN");
   try {
     await c.query("SELECT pg_advisory_xact_lock($1)", [LOCK]);
+    // Fail the deploy fast rather than queue every app query behind an ALTER waiting on a busy table.
+    await c.query("SET LOCAL lock_timeout = '10s'");
     const out = await fn();
     await c.query("COMMIT");
     return out;
@@ -22,6 +24,8 @@ async function locked<T>(c: pg.PoolClient, fn: () => Promise<T>): Promise<T> {
 /**
  * Applies migrations/*.sql in name order, each in its own locked transaction that re-checks
  * schema_migrations, so overlapping deploys apply every file exactly once.
+ * Rules: migrations are expand-only (the previous deploy keeps running against the new schema during the
+ * build, and on instant rollback); never edit an applied file; no CREATE INDEX CONCURRENTLY (runs in a tx).
  */
 export async function migrate(pool: pg.Pool): Promise<string[]> {
   const c = await pool.connect();

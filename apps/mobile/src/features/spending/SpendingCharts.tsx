@@ -40,7 +40,10 @@ export function MonthBars({ months, currency }: { months: { month: string; minor
   const shown = months.slice(-6);
   const max = shown.reduce((m, x) => (x.minor > m ? x.minor : m), 0n);
   const [picked, setPicked] = useState<number | null>(null);
-  const at = picked ?? shown.findIndex((x) => x.minor === max);
+  // New data (another filter): drop the old pick, its index may point past the new bars.
+  const [seen, setSeen] = useState(months);
+  if (seen !== months) { setSeen(months); setPicked(null); }
+  const at = picked !== null && picked < shown.length ? picked : shown.findIndex((x) => x.minor === max);
   const sel = shown[at];
   return (
     <View testID="spending-months" style={{ gap: 12 }}>

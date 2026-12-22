@@ -15,7 +15,9 @@ export function peopleFor(me: PublicUser, w: With, friends: PublicUser[], member
   return [...base, ...onExpense.filter((u) => !base.some((p) => p.id === u.id))];
 }
 
-export function usePeople(w: With, onExpense: PublicUser[] = []): { me: PublicUser | undefined; people: PublicUser[]; ready: boolean; defaultCurrency: string; groupName?: string } {
+type People = { me: PublicUser | undefined; people: PublicUser[]; ready: boolean; defaultCurrency: string; groupName?: string; left?: Set<string> };
+
+export function usePeople(w: With, onExpense: PublicUser[] = []): People {
   const api = useApi();
   const me = useMe().data;
   const friends = useFriends();
@@ -23,7 +25,9 @@ export function usePeople(w: With, onExpense: PublicUser[] = []): { me: PublicUs
   if (!me) return { me, people: [], ready: false, defaultCurrency: "USD" };
   const people = peopleFor(me, w, (friends.data ?? []).map((f) => f.user), group.data?.members, onExpense);
   if (w.groupId) {
-    return { me, people, ready: !!group.data, defaultCurrency: group.data?.defaultCurrency ?? me.defaultCurrency, groupName: group.data?.name };
+    // People kept from the expense who are no longer members: the server refuses a save that still includes them.
+    const left = new Set(people.filter((p) => group.data && !group.data.members.some((m) => m.id === p.id)).map((p) => p.id));
+    return { me, people, ready: !!group.data, defaultCurrency: group.data?.defaultCurrency ?? me.defaultCurrency, groupName: group.data?.name, left };
   }
   return { me, people, ready: !w.friendIds.length || !!friends.data || onExpense.length > 0, defaultCurrency: me.defaultCurrency };
 }

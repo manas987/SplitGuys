@@ -1,6 +1,6 @@
 # @repo/core
 
-> Pure TypeScript domain logic shared by server, web and mobile: money, splits, balances, debts, FX, spending, categories, Splitwise CSV. No I/O. Last verified against code: 2026-12-19.
+> Pure TypeScript domain logic shared by server, web and mobile: money, splits, balances, debts, FX, spending, categories, Splitwise CSV. No I/O. Last verified against code: 2026-12-22.
 
 ## Files
 | Path | Role |
@@ -70,7 +70,9 @@ See [../architecture/money-and-splits.md](../architecture/money-and-splits.md) f
 ### Spending (`spending.ts`)
 - `SpendRow`, `SpendFilter {from?, to?, groupIds?, categories?}`, `Period` (`month | lastMonth | 3months | year | all`).
 - `periodRange(period, todayIso)` → inclusive `{from?, to?}`.
-- `summarizeSpending(rows, filter, toCurrency, rates)` → `{total, count, missing, byCategory, byGroup, byMonth (gap-filled), top (5)}`.
+- `summarizeSpending(rows, filter, toCurrency, rates)` → `{total, count, missing, converted, byCategory, byGroup, byMonth (gap-filled), top (5)}`. `converted`: some kept row was in another currency (drives "≈").
+- `PERIOD_LABELS`, `NON_GROUP`, `spendingFilter(period, group, category, today)`: the UI's choices → `SpendFilter` (web and mobile share them).
+- `payerText(expense, me)` (`display.ts`): "You paid" / "Alice paid" / "2 people paid" / "Alice paid you" for rows on web and mobile.
 
 ### Categories (`categories.ts`)
 - `Category {id, label, group}`; `CATEGORIES` (7 groups, `general` under Uncategorized); `isCategory(id)`.

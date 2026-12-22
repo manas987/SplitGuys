@@ -118,3 +118,18 @@ test("list: same-day expenses and payments come newest first, across pages too",
   const p3 = await listExpenses(pool(), a.id, q({ limit: 2, cursor: p2.nextCursor }));
   expect([...p1.items, ...p2.items, ...p3.items].map((e) => e.id)).toEqual(newestFirst);
 });
+
+test("audit: editing a 50-person split with long names saves; system notes fit the 1000-char limit and keep their order", async () => {
+  const a = await makeUser({ name: "A".repeat(100) });
+  const others = [];
+  for (let i = 0; i < 49; i++) others.push(await makeUser({ name: `${"Person".repeat(15)} ${i}`.slice(0, 100) }));
+  const g = await makeGroup(a, others);
+  const ids = [a.id, ...others.map((o) => o.id)];
+  const e = await createExpense(pool(), a.id, input({ groupId: g.id, amountMinor: "5000", payers: [{ userId: a.id, amountMinor: "5000" }], split: { type: "equal", userIds: ids } }));
+  await updateExpense(pool(), a.id, e.id, input({ groupId: g.id, description: "Renamed", amountMinor: "9900", payers: [{ userId: a.id, amountMinor: "9900" }], split: { type: "equal", userIds: ids } }));
+  const { rows } = await pool().query<{ content: string }>(
+    "SELECT content FROM comments WHERE expense_id = $1 AND kind = 'system' ORDER BY created_at, id", [e.id]);
+  expect(rows.every((r) => r.content.length <= 1000)).toBe(true);
+  expect(rows.map((r) => r.content.split(" ")[0])).toEqual(["Amount", "Description", "Paid", "Shares"]);
+  expect(rows.at(-1)!.content).toContain("more");
+});

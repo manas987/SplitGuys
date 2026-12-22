@@ -4,7 +4,7 @@ import { useCreateExpense, useUpdateExpense, useUploadReceipt } from "@repo/api-
 import { buildExpenseInput, type ExpenseForm, formFromExpense, getCurrency, isDirty, todayIso, newForm, preview, sanitizeAmountInput, shortDate, suggestCategory } from "@repo/core";
 import { randomUUID } from "expo-crypto";
 import { Image } from "expo-image";
-import { router, usePreventRemove } from "expo-router";
+import { router, useNavigation, usePreventRemove } from "expo-router";
 import Calendar from "lucide-react-native/icons/calendar";
 import Divide from "lucide-react-native/icons/divide";
 import NotebookPen from "lucide-react-native/icons/notebook-pen";
@@ -36,7 +36,7 @@ export function ExpenseFormScreen({ initial, expense }: { initial: With; expense
   const [categoryPicked, setCategoryPicked] = useState(!!expense);
   const [showNotes, setShowNotes] = useState(!!expense?.details);
   // Editing: people on the expense stay nameable (non-friends) and, in its own group, kept even if they left.
-  const { me, people, ready, defaultCurrency, groupName } =
+  const { me, people, ready, defaultCurrency, groupName, left } =
     usePeople(w, expense && (!w.groupId || w.groupId === expense.groupId) ? expense.users : []);
   const [form, setForm] = useState<ExpenseForm | null>(null);
   const base = useRef<ExpenseForm | null>(null);
@@ -47,6 +47,7 @@ export function ExpenseFormScreen({ initial, expense }: { initial: With; expense
   const [draftId] = useState(randomUUID);
   const sent = useRef(false);
   const [confirm, ask] = useConfirm();
+  const nav = useNavigation();
   const create = useCreateExpense();
   const update = useUpdateExpense();
   const upload = useUploadReceipt();
@@ -61,7 +62,9 @@ export function ExpenseFormScreen({ initial, expense }: { initial: With; expense
     const ids = people.map((p) => p.id);
     setForm((f) => {
       if (expense && withKey === firstKey) return f ?? (base.current = formFromExpense(expense, ids));
-      const fresh = newForm({ me: me.id, people: ids, currencyCode: f?.currencyCode ?? defaultCurrency, groupId: w.groupId, date: f?.date ?? todayIso() });
+      // A picked group brings its own currency (as on web); picking friends keeps what's set.
+      const currencyCode = (w.groupId ? defaultCurrency : f?.currencyCode) ?? defaultCurrency;
+      const fresh = newForm({ me: me.id, people: ids, currencyCode, groupId: w.groupId, date: f?.date ?? todayIso() });
       return f ? { ...fresh, description: f.description, amount: f.amount, category: f.category, details: f.details } : (base.current = fresh);
     });
   }, [ready, withKey]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -73,13 +76,15 @@ export function ExpenseFormScreen({ initial, expense }: { initial: With; expense
 
   if (!form || !me) return <Screen><Header close title={title} testID="expense-close" /><Loading /></Screen>;
   const set = (p: Partial<ExpenseForm>) => setForm({ ...form, ...p });
+  const gone = [...(left ?? [])].filter((id) => form.payer === id || form.included.includes(id));
   const built = buildExpenseInput(form);
   const nameOf = (id: string) => people.find((p) => p.id === id)?.name ?? "Someone";
   const pending = create.isPending || update.isPending || upload.isPending;
   const mutErr = create.error ?? update.error ?? upload.error;
   const splitErr = !built.ok && !!form.description && !!form.amount;
   const started = !!(form.description || form.amount);
-  const hint = built.ok || splitErr || !started ? null
+  const hint = gone.length ? `${gone.map(nameOf).join(", ")} left the group. Take them out of the split to save.`
+    : built.ok || splitErr || !started ? null
     : people.length < 2 && !w.groupId ? "Pick who you split with" : !form.description.trim() ? "Add what it was for" : "Add an amount";
   const summary = preview(form, me.id);
   const describe = (description: string) => {
@@ -89,7 +94,7 @@ export function ExpenseFormScreen({ initial, expense }: { initial: With; expense
   const optIcon = (I: typeof Wallet) => <I color={c.text} size={14} />;
 
   const save = () => {
-    if (!built.ok || sent.current) return;
+    if (!built.ok || gone.length || sent.current) return;
     sent.current = true;
     haptic.success();
     const body = { ...built.body, id: draftId };
@@ -105,7 +110,7 @@ export function ExpenseFormScreen({ initial, expense }: { initial: With; expense
       // The expense is saved either way; a failed upload says so instead of failing silently.
       upload.mutate({ expenseId: e.id, file: receipt }, {
         onError: () => toast("Saved, but the receipt didn't upload. Add it again from the expense."),
-        onSettled: () => router.back(),
+        onSettled: () => { if (nav.isFocused()) router.back(); },
       });
     };
     if (!receipt) { // instant: leave now; the row shows "Saving" until the server confirms
@@ -128,7 +133,7 @@ export function ExpenseFormScreen({ initial, expense }: { initial: With; expense
   return (
     <Screen testID="expense-form-screen">
       <Header close title={title} testID="expense-close"
-        right={<Button testID="expense-save" label="Save" size="sm" onPress={save} disabled={!built.ok} loading={pending} />} />
+        right={<Button testID="expense-save" label="Save" size="sm" onPress={save} disabled={!built.ok || gone.length > 0} loading={pending} />} />
       <WhoField value={w} chips={chips} autoFocus={askWho} onGroup={pickGroup} onFriend={toggleFriend}
         onRemove={(id) => (w.groupId ? setW({ groupId: null, friendIds: [] }) : toggleFriend(id))} />
       <Card style={{ padding: 16, gap: 12, borderRadius: radius.xl }}>
@@ -136,7 +141,7 @@ export function ExpenseFormScreen({ initial, expense }: { initial: With; expense
           <Pressable testID="expense-category" accessibilityRole="button" accessibilityLabel={`Category: ${categoryLabel(form.category)}`} onPress={() => setSheet("category")}>
             <CategoryTile category={form.category} size={48} />
           </Pressable>
-          <TextInput testID="expense-description" accessibilityLabel="Description" placeholder="What was it for?" placeholderTextColor={c.textFaint}
+          <TextInput testID="expense-description" maxLength={140} accessibilityLabel="Description" placeholder="What was it for?" placeholderTextColor={c.textFaint}
             ref={descRef} autoFocus={!expense && !askWho} returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => amountRef.current?.focus()}
             value={form.description} onChangeText={describe}
             style={[type.title3, { flex: 1, color: c.text }]} />
@@ -145,7 +150,7 @@ export function ExpenseFormScreen({ initial, expense }: { initial: With; expense
           <Chip testID="expense-currency" label={`${form.currencyCode} ▾`} onPress={() => setSheet("currency")} />
           <TextInput ref={amountRef} testID="expense-amount" accessibilityLabel="Amount" placeholder={getCurrency(form.currencyCode).decimals ? "0.00" : "0"}
             placeholderTextColor={c.textFaint} keyboardType="decimal-pad" value={form.amount}
-            onChangeText={(v) => set({ amount: sanitizeAmountInput(v, form.amount) })} style={[type.display, { flex: 1, color: c.text }]} />
+            onChangeText={(v) => set({ amount: sanitizeAmountInput(v, form.amount, form.currencyCode) })} style={[type.display, { flex: 1, color: c.text }]} />
         </View>
         {summary ? <Animated.View entering={FadeIn}><Text testID="expense-preview" variant="caption" color="textMuted">{summary}</Text></Animated.View> : null}
       </Card>
@@ -163,7 +168,7 @@ export function ExpenseFormScreen({ initial, expense }: { initial: With; expense
       {hint ? <Text testID="expense-hint" variant="caption" color="textMuted">{hint}</Text> : null}
       {showNotes ? (
         <Animated.View entering={FadeIn}>
-          <Input testID="expense-notes" label="Notes" value={form.details} onChangeText={(details) => set({ details })} multiline autoFocus={!expense?.details} style={{ minHeight: 80 }} />
+          <Input testID="expense-notes" maxLength={2000} label="Notes" value={form.details} onChangeText={(details) => set({ details })} multiline autoFocus={!expense?.details} style={{ minHeight: 80 }} />
         </Animated.View>
       ) : null}
       {mutErr ? <Text testID="expense-save-error" color="danger">{errorMessage(mutErr)}</Text> : null}

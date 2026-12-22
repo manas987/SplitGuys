@@ -1,6 +1,6 @@
 import { nonZero, userMeta } from "@repo/core";
 import { useExpenses, useWithPending, useFriend, useMe, useRemoveFriend } from "@repo/api-client/react";
-import { router, useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams, useNavigation } from "expo-router";
 import UserMinus from "lucide-react-native/icons/user-minus";
 import { ActivityIndicator, FlatList, RefreshControl, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -13,6 +13,7 @@ import { OfflineBanner, PendingWrites } from "@/ui/SyncStatus";
 export function FriendDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const c = useColors();
+  const nav = useNavigation(); // a late success must not pop whatever screen the user moved to meanwhile
   const me = useMe().data?.id ?? "";
   const f = useFriend(id);
   const ex = useExpenses({ friendId: id });
@@ -27,7 +28,7 @@ export function FriendDetailScreen() {
       <Header right={user && user.status !== "deleted" ? (
         <IconButton testID="friend-remove" label="Remove friend" onPress={() => ask({
           title: `Remove ${user.name}?`, message: "Shared expenses stay. You can add them again later.", confirmLabel: "Remove",
-          onConfirm: () => remove.mutate(id, { onSuccess: () => { toast(`${user.name} removed`); router.back(); } }),
+          onConfirm: () => remove.mutate(id, { onSuccess: () => { toast(`${user.name} removed`); if (nav.isFocused()) router.back(); } }),
         })}><UserMinus color={c.danger} size={20} /></IconButton>
       ) : null} />
     </View>

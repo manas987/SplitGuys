@@ -143,3 +143,11 @@ test("delete/restore that change nothing log no activity (B-29)", async () => {
   await deleteGroup(pool(), me.id, g.id); // already deleted
   expect(await count()).toBe(before + 1);
 });
+
+test("audit: an empty PATCH changes nothing and logs no activity", async () => {
+  const a = await makeUser();
+  const g = await makeGroup(a, [await makeUser()]);
+  const before = (await pool().query("SELECT count(*)::int AS n FROM activities")).rows[0].n;
+  await updateGroup(pool(), a.id, g.id, {});
+  expect((await pool().query("SELECT count(*)::int AS n FROM activities")).rows[0].n).toBe(before);
+});

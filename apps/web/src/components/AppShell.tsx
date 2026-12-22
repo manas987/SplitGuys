@@ -9,7 +9,8 @@ import { OfflineBanner } from "./OfflineBanner";
 import { SIDEBAR_COOKIE } from "./nav";
 import { Overlays } from "./Overlays";
 import { Sidebar } from "./Sidebar";
-import { ListSkeleton } from "./States";
+import { isApiError } from "@repo/api-client";
+import { ErrorState, ListSkeleton } from "./States";
 import { Toaster } from "./Toaster";
 
 function useOpenAdd() {
@@ -49,6 +50,14 @@ function LiveSync() {
   return null;
 }
 
+/** Every page waits on "me": if it can't load (5xx, offline with no cache), say so with a retry instead of a skeleton forever. */
+function MeGate({ children }: { children: ReactNode }) {
+  const me = useMe();
+  // A 401 is already on its way to /login.
+  if (!me.data && me.error && !isApiError(me.error, "UNAUTHENTICATED")) return <ErrorState error={me.error} onRetry={() => void me.refetch()} />;
+  return children;
+}
+
 function Chrome({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
   const openAdd = useOpenAdd();
   return (
@@ -72,7 +81,7 @@ export function AppShell({ children, collapsed: initial = false }: { children: R
       </Suspense>
       <main className="mx-auto w-full max-w-[1200px] px-5 pb-32 pt-6 md:px-8 md:pb-16 md:pt-10">
         <OfflineBanner />
-        <Suspense fallback={<ListSkeleton rows={5} />}>{children}</Suspense>
+        <Suspense fallback={<ListSkeleton rows={5} />}><MeGate>{children}</MeGate></Suspense>
       </main>
     </div>
   );

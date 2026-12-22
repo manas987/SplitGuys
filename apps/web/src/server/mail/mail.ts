@@ -50,9 +50,10 @@ export async function sendMail(m: Mail, opts: { fetch?: typeof fetch } = {}): Pr
       method: "POST",
       headers: { authorization: `Bearer ${e.RESEND_API_KEY}`, "content-type": "application/json" },
       body: JSON.stringify({ from: e.MAIL_FROM, to: [m.to], subject: m.subject, text: m.text, html: m.html }),
+      signal: AbortSignal.timeout(10_000),
     });
     if (!r.ok) throw new Error(`Resend responded ${r.status}`);
-  } else if (!dir && !warned) {
+  } else if (!dir && !warned && !RESERVED.test(m.to)) { // reserved (seed/e2e) addresses are skipped on purpose
     warned = true;
     console.warn("No mail transport configured (set RESEND_API_KEY and MAIL_FROM): emails are dropped.");
   }

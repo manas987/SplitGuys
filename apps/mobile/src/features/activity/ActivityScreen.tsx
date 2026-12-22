@@ -34,8 +34,10 @@ export function ActivityScreen() {
   const people = new Map(groups.flatMap((g) => g.members.map((m) => [m.id, m.name] as const)));
   const items = all.filter((a) => activityMatches(filter, a.type));
   // A filter can match nothing on the loaded pages: keep loading older ones (onEndReached won't fire on an empty list).
-  const starved = !items.length && filter !== "all" && q.hasNextPage && !q.isFetchingNextPage;
-  useEffect(() => { if (starved) void q.fetchNextPage(); }, [starved, q]);
+  // Not after a failed page: the ErrorState offers a retry instead of a request loop.
+  const starved = !items.length && filter !== "all" && q.hasNextPage && !q.isFetchingNextPage && !q.isFetchNextPageError;
+  const { fetchNextPage } = q;
+  useEffect(() => { if (starved) void fetchNextPage(); }, [starved, fetchNextPage]);
   return (
     <Screen testID="activity-screen" scroll={false}>
       <Text variant="title1">Activity</Text>

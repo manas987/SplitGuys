@@ -1,6 +1,6 @@
 # Auth and security
 
-> Email-code login, sessions, CSRF, rate limits, authorization helpers, receipts storage and invite links. Last verified against code: 2026-12-19.
+> Email-code login, sessions, CSRF, rate limits, authorization helpers, receipts storage and invite links. Last verified against code: 2026-12-22.
 
 ## Files
 | Path | Role |
@@ -36,7 +36,7 @@
 4. `POST /api/auth/logout` deletes the session row and clears the cookie.
 
 ### Each request
-`route()` (`http/route.ts`) → `checkOrigin` for non-GET/HEAD → optional client rate limit → `resolveUser`: Bearer header wins over the cookie (`http/auth.ts:6`); looks up `sessions.token_hash = sha256(token)` with `expires_at > now()` and `users.status = 'active'`. Missing → 401 `UNAUTHENTICATED`; if the dead credential was the cookie, the 401 also clears it so `proxy.ts` stops bouncing.
+`route()` (`http/route.ts`) → `checkOrigin` for non-GET/HEAD → optional client rate limit → `resolveUser`: Bearer header wins over the cookie (`http/auth.ts:6`); looks up `sessions.token_hash = sha256(token)` with `expires_at > now()` and `users.status = 'active'`. Missing → 401 `UNAUTHENTICATED`; if the dead credential was the cookie, the 401 also clears it so `proxy.ts` stops bouncing. JSON bodies over 3 MB → 413 `PAYLOAD_TOO_LARGE` (Content-Length or actual length); request zod failures → 400 `VALIDATION_ERROR` via `parse()`, while a ZodError thrown anywhere else is a logged 500. Deletes, restores, group/me/invite PATCHes share `WRITE_LIMIT` (600/h per user). Receipt and cover uploads check access before reading the body.
 
 ### Clients
 - Web: cookie only, `credentials: "include"`. `onUnauthorized` → `toLogin()` replaces location with `/login?next=…` (`apps/web/src/lib/api.ts`). `proxy.ts` only checks cookie presence for `/dashboard`, `/groups`, … and redirects `/login` → `/dashboard` when a cookie exists.
@@ -67,7 +67,7 @@
   - `requireMember(db, groupId, me, lock?)`: current member (deleted groups included), optional `FOR SHARE` on my membership row.
   - `requireVisible` / `requireWritable` (`Expenses/expenseWrite.ts:35,50`): writable = visible, and for group expenses I'm a member of a non-deleted group. Removed members keep read-only access to expenses they have a share in.
   - `checkEligibility` (`expenseWrite.ts:62`): group → everyone involved is a member (locked FOR SHARE) else 422 `NOT_PARTICIPANT_ELIGIBLE`; non-group → I'm involved and all others are my friends.
-- Receipts: max 5 MB (`Receipts/receiptsService.ts:9`); handler rejects by `Content-Length` before buffering (`handlers.ts:12`); type from magic bytes only (JPEG/PNG/WebP), never the client type or filename; storage key is server-made `<uuid>.<ext>` validated by regex (`storage.ts:11`). Blob store is private; bytes are only served by `GET /api/receipts/:id` after `visibleTo`, with `nosniff` and `cache-control: private`.
+- Receipts: max 4 MB (Vercel caps bodies at 4.5 MB) (`Receipts/receiptsService.ts:9`); handler rejects by `Content-Length` before buffering (`handlers.ts:12`); type from magic bytes only (JPEG/PNG/WebP), never the client type or filename; storage key is server-made `<uuid>.<ext>` validated by regex (`storage.ts:11`). Blob store is private; bytes are only served by `GET /api/receipts/:id` after `visibleTo`, with `nosniff` and `cache-control: private`.
 - Invite codes: random uuid in `groups.invite_code`, created on first `POST /groups/:id/invite`, replaced by `PATCH` (old links die). Preview/join 404 for unknown, reset or deleted groups; join is idempotent.
 - Headers (`next.config.ts`): CSP (`script-src 'self' 'unsafe-inline'`, `connect-src` allows Ably), `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`.
 - Post-login redirect is same-origin only: `safeNext()` (`apps/web/src/lib/format.ts:24`).

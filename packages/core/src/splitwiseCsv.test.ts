@@ -110,3 +110,24 @@ describe("swShares", () => {
     ]);
   });
 });
+
+test("audit: invalid month/day, huge amounts are skipped per row; an unclosed quote is an error", () => {
+  const f = parseSplitwiseCsv(`Date,Description,Category,Cost,Currency,A,B
+2024-13-01,Bad month,General,10.00,USD,5.00,-5.00
+2024-01-00,Bad day,General,10.00,USD,5.00,-5.00
+2026-01-02,Huge,General,99999999999999.00,USD,5.00,-5.00
+2026-01-03,Huge net,General,10.00,USD,99999999999999.00,-99999999999999.00
+2026-01-04,Fine,General,10.00,USD,5.00,-5.00
+`);
+  expect(f.rows.map((r) => r.description)).toEqual(["Fine"]);
+  expect(f.skipped).toEqual([
+    { line: 2, reason: "Missing date or cost" },
+    { line: 3, reason: "Missing date or cost" },
+    { line: 4, reason: "Amount too large" },
+    { line: 5, reason: "Amount too large" },
+  ]);
+  expect(() => parseSplitwiseCsv(`Date,Description,Category,Cost,Currency,A,B
+2026-01-04,"Oops,General,10.00,USD,5.00,-5.00
+2026-01-05,Lost,General,10.00,USD,5.00,-5.00
+`)).toThrow("line 2");
+});

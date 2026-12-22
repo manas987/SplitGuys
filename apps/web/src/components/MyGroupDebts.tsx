@@ -31,7 +31,7 @@ export function MyGroupDebts({ group: g, meId }: { group: GroupDetail; meId: str
                   <MoneyText minor={d.amountMinor} currency={d.currencyCode} className={`font-semibold ${iOwe ? "text-owe" : "text-owed"}`} />
                 </span>
                 <Button size="sm" variant="secondary" data-testid="my-debt-settle"
-                  onClick={() => set({ settle: "1", groupId: g.id, from: d.fromUserId, to: d.toUserId, currency: d.currencyCode, amount: d.amountMinor })}>
+                  onClick={() => set({ settle: "1", groupId: g.id, from: d.fromUserId, to: d.toUserId, currency: d.currencyCode })}>
                   Settle
                 </Button>
               </li>

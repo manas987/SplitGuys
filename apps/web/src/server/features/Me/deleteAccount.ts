@@ -10,8 +10,8 @@ import { loadLedger } from "../shared/ledger";
  * Anonymizes the account; other people's history (expenses, shares, comments, receipts, activity)
  * stays and shows "Deleted user". Requires every balance to be zero: per group, and per person outside groups.
  */
-// ponytail: memberships in soft-deleted groups are kept (their ledger is frozen and settled, since only
-// settled groups can be deleted); a restored group shows "Deleted user" as a member.
+// Memberships in soft-deleted groups are kept (their ledger is frozen and settled, since only settled groups can
+// be deleted); a restored group shows "Deleted user" as a member, who is never eligible for new expenses.
 export async function deleteAccount(db: Db, userId: string): Promise<void> {
   await withTx(async (c) => {
     await c.query("SELECT 1 FROM users WHERE id = $1 FOR UPDATE", [userId]);
@@ -32,6 +32,12 @@ export async function deleteAccount(db: Db, userId: string): Promise<void> {
       [userId],
     );
     for (const g of rows) await removeMemberIn(c, userId, g.id, userId);
+    // A group nobody is left in can't be deleted by anyone, and its invite link would still let people in.
+    await c.query(
+      `UPDATE groups g SET deleted_at = now(), deleted_by = $2 WHERE g.id = ANY($1::uuid[]) AND g.deleted_at IS NULL
+       AND NOT EXISTS (SELECT 1 FROM group_members m WHERE m.group_id = g.id)`,
+      [rows.map((r) => r.id), userId],
+    );
     await c.query("DELETE FROM friendships WHERE user_low = $1 OR user_high = $1", [userId]);
     await c.query("DELETE FROM sessions WHERE user_id = $1", [userId]);
     const { email } = (await c.query<{ email: string }>("SELECT email FROM users WHERE id = $1", [userId])).rows[0]!;

@@ -8,19 +8,31 @@ export type FxRates = { base: "USD"; rates: Record<string, number>; updatedAt: s
 export const fxIO: { fetch: typeof fetch } = { fetch };
 
 const TTL = 12 * 3600_000;
+const RETRY = 5 * 60_000; // after a failed refresh, serve the old copy this long before trying again
 let cache: { at: number; value: FxRates } | null = null;
-export const resetFx = () => { cache = null; };
+let inflight: Promise<FxRates> | null = null;
+export const resetFx = () => { cache = null; inflight = null; };
 
-export async function getRates({ force = false } = {}): Promise<FxRates> {
-  if (cache && !force && Date.now() - cache.at < TTL) return cache.value;
+const clean = (rates: Record<string, unknown>) =>
+  Object.fromEntries(Object.entries(rates).filter(([, v]) => typeof v === "number" && Number.isFinite(v) && v > 0)) as Record<string, number>;
+
+export function getRates({ force = false } = {}): Promise<FxRates> {
+  if (cache && !force && Date.now() - cache.at < TTL) return Promise.resolve(cache.value);
+  // One refresh at a time per instance: a cold start or expiry doesn't stampede the provider.
+  inflight ??= refresh().finally(() => { inflight = null; });
+  return inflight;
+}
+
+async function refresh(): Promise<FxRates> {
   try {
     const r = await fxIO.fetch("https://open.er-api.com/v6/latest/USD", { signal: AbortSignal.timeout(5000) });
-    const j = (await r.json()) as { result?: string; time_last_update_unix?: number; rates?: Record<string, number> };
+    const j = (await r.json()) as { result?: string; time_last_update_unix?: number; rates?: Record<string, unknown> };
     if (!r.ok || j.result !== "success" || !j.rates) throw new Error(`fx ${r.status}`);
-    cache = { at: Date.now(), value: { base: "USD", rates: j.rates, updatedAt: new Date((j.time_last_update_unix ?? 0) * 1000).toISOString() } };
+    cache = { at: Date.now(), value: { base: "USD", rates: clean(j.rates), updatedAt: new Date((j.time_last_update_unix ?? 0) * 1000).toISOString() } };
   } catch (e) {
     console.error("[fx] refresh failed", e);
     if (!cache) throw new HttpError(503, "FX_UNAVAILABLE", "Exchange rates are unavailable right now");
+    cache.at = Date.now() - TTL + RETRY; // keep serving the last good copy; try again in a few minutes
   }
   return cache.value;
 }

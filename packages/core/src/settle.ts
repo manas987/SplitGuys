@@ -1,4 +1,5 @@
 // Settle-up and amount-typing helpers shared by web and mobile.
+import { getCurrency } from "./currencies";
 import { formatMoney, parseMoney } from "./money";
 import type { Minor } from "./types";
 
@@ -17,9 +18,14 @@ export function settleAmount(input: string, owed: Minor, code: string): SettleRe
   return { ok: true, minor, rest: owed - minor };
 }
 
-/** Accepts a keystroke only if the amount is still digits + maths ("10+20", "3 x 4"), one dot per number; "," is typed as ".". */
-export function sanitizeAmountInput(next: string, prev: string): string {
-  const v = next.replace(/,/g, ".");
+/**
+ * Accepts a keystroke only if the amount is still digits + maths ("10+20", "3 x 4"), one dot per number.
+ * "," is a decimal mark for 2-decimal currencies (typed as "."); for 0- and 3-decimal ones (JPY, KWD) it's a
+ * thousands separator and is dropped, so "1,000" never means 1.000.
+ */
+export function sanitizeAmountInput(next: string, prev: string, code?: string): string {
+  const thousands = code !== undefined && getCurrency(code).decimals !== 2;
+  const v = next.replace(/,/g, thousands ? "" : ".");
   return /^[\d.+\-*/()x×÷ ]*$/i.test(v) && v.split(/[^\d.]/).every((n) => /^\d*\.?\d*$/.test(n)) ? v : prev;
 }
 

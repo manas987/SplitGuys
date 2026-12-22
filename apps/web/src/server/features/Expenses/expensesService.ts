@@ -5,10 +5,10 @@ import type { z } from "zod";
 import { type Db, withTx } from "../../db/client";
 import { badRequest, notEligible, notFound } from "../../http/errors";
 import { decodeCursor, toPage } from "../../http/pagination";
-import { canSeeUser, lockUsers, requireMember, visibleTo } from "../shared/access";
+import { canSeeUser, requireMember } from "../shared/access";
 import { createOnce } from "../shared/idempotent";
 import { loadExpenses } from "./expenseView";
-import { type ExpenseData, checkEligibility, logExpenseActivity, requireVisible, requireWritable, writeExpense } from "./expenseWrite";
+import { type ExpenseData, lockEligible, logExpenseActivity, requireVisible, requireWritable, writeExpense } from "./expenseWrite";
 
 export { deleteExpense, restoreExpense } from "./lifecycle";
 
@@ -26,9 +26,7 @@ const involved = (i: Input) => [
 async function prepare(c: Db, me: string, i: Input, alsoLock: string[] = []): Promise<ExpenseData> {
   // Non-group with only me would show up nowhere (no friend, no group), so it's refused.
   if (!i.groupId && involved(i).length < 2) throw notEligible("Pick a group or a friend to split with");
-  await checkEligibility(c, me, i.groupId, involved(i));
-  // After the membership locks, all at once (sorted): a balance check waits for this write.
-  await lockUsers(c, [...involved(i), ...alsoLock]);
+  await lockEligible(c, me, i.groupId, involved(i), alsoLock); // a balance check waits for this write
   const shares = computeShares({ amountMinor: i.amountMinor, payers: i.payers, split: i.split });
   const { payers, split, ...rest } = i;
   return { ...rest, splitType: split.type, splitInput: { payers, split }, shares };
@@ -65,13 +63,27 @@ export async function updateExpense(db: Db, me: string, id: string, i: Input): P
     if (old.date !== d.date) notes.push(`Date changed from ${old.date} to ${d.date}`);
     notes.push(...(await shareNotes(c, before.rows, d, old.currencyCode)));
     await writeExpense(c, me, d, id);
-    for (const content of notes)
-      await c.query("INSERT INTO comments (expense_id, kind, content) VALUES ($1, 'system', $2)", [id, content]);
+    // One statement, a microsecond apart: same-tx rows would otherwise tie on created_at and list in random order.
+    await c.query(
+      `INSERT INTO comments (expense_id, kind, content, created_at)
+       SELECT $1, 'system', t.c, now() + t.n * interval '1 microsecond' FROM unnest($2::text[]) WITH ORDINALITY t(c, n)`,
+      [id, notes],
+    );
     const prevNetByUser = Object.fromEntries(before.rows.map((r) => [r.user_id, String(BigInt(r.paid_minor) - BigInt(r.owed_minor))]));
     await logExpenseActivity(c, me, "expense_updated", id, before.rows.map((r) => r.user_id),
       old.currencyCode === d.currencyCode ? { prevNetByUser } : {}); // a delta across currencies means nothing
   });
   return getExpense(db, me, id);
+}
+
+/** "Label: a, b, and 3 more" within the comments' 1000-character limit (a 50-person split with long names). */
+function capped(label: string, parts: string[], max = 1000): string {
+  for (let n = parts.length; n > 0; n--) {
+    const rest = parts.length - n;
+    const s = `${label}: ${parts.slice(0, n).join(", ")}${rest ? `, and ${rest} more` : ""}`;
+    if (s.length <= max) return s;
+  }
+  return `${label}: ${parts.length} people`;
 }
 
 /** Who paid / who owes changes, per person, so an edit that only moves money between people is never silent. */
@@ -86,7 +98,7 @@ async function shareNotes(c: Db, before: { user_id: string; paid_minor: string; 
       .filter((id) => (was.get(id)?.[k] ?? 0n) !== (now.get(id)?.[k] ?? 0n))
       .sort((x, y) => (name.get(x) ?? "").localeCompare(name.get(y) ?? ""))
       .map((id) => `${name.get(id) ?? "Someone"} ${formatMoney(was.get(id)?.[k] ?? 0n, oldCur)} → ${formatMoney(now.get(id)?.[k] ?? 0n, d.currencyCode)}`);
-    return parts.length ? [`${label}: ${parts.join(", ")}`] : [];
+    return parts.length ? [capped(label, parts)] : [];
   };
   return [...line("Paid by changed", "paid"), ...line("Shares changed", "owed")];
 }
@@ -106,7 +118,10 @@ export async function listExpenses(db: Db, me: string, q: ListQuery): Promise<Pa
       AND EXISTS (SELECT 1 FROM expense_shares s2 WHERE s2.expense_id = e.id AND s2.user_id = $2)`;
   } else {
     vals.push(me);
-    where = visibleTo(1);
+    // Same rule as visibleTo (a share, or a current member), but driven by two indexed id sets instead of a
+    // per-row check over the whole expenses table.
+    where = `e.id IN (SELECT expense_id FROM expense_shares WHERE user_id = $1
+      UNION SELECT id FROM expenses WHERE group_id IN (SELECT group_id FROM group_members WHERE user_id = $1))`;
   }
   // A deleted group's expenses only show inside that group (where it can be restored).
   if (!q.groupId) where += " AND NOT EXISTS (SELECT 1 FROM groups dg WHERE dg.id = e.group_id AND dg.deleted_at IS NOT NULL)";

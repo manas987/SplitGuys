@@ -3,6 +3,7 @@ import { dehydrate, hydrate, onlineManager, QueryClient } from "@tanstack/react-
 import { createApi } from "../endpoints.ts";
 import { fakeFetch, json } from "../testUtils.ts";
 import { ApiError, NetworkError } from "../errors.ts";
+import { mutations } from "./mutations.ts";
 import { CACHE_VERSION, cachedExpense, pendingWrite, persistOptions, queryDefaults, queuedOptions, registerQueue, retryWrite, send } from "./offline.ts";
 
 const exp = { groupId: "g", description: "Dinner", currencyCode: "INR", amountMinor: "120000", date: "2026-01-01",
@@ -144,4 +145,55 @@ test("queued writes wait out a dropped connection or a 429 (Retry-After), never 
   expect(o.retry(1, new ApiError(400, "VALIDATION", "bad"))).toBe(false);
   expect(o.retryDelay(1, limited)).toBe(30_000);
   expect(o.retryDelay(3, new NetworkError(new Error("x")))).toBeGreaterThan(0);
+});
+
+test("audit: queued writes are never garbage-collected (a failed one stays until dismissed)", () => {
+  const { qc, api } = setup();
+  expect(queuedOptions("createExpense", api, qc).gcTime).toBe(Infinity);
+});
+
+test("audit: retries gateway errors a few times, never a real 4xx", () => {
+  const { qc, api } = setup();
+  const retry = queuedOptions("createExpense", api, qc).retry;
+  expect(retry(0, new ApiError(503, "INTERNAL", "x"))).toBe(true);
+  expect(retry(0, new ApiError(502, "INTERNAL", "x"))).toBe(true);
+  expect(retry(5, new ApiError(503, "INTERNAL", "x"))).toBe(false);
+  expect(retry(0, new ApiError(500, "INTERNAL", "x"))).toBe(false);
+  expect(retry(0, new ApiError(422, "SPLIT_INVALID", "x"))).toBe(false);
+  expect(retry(3, new NetworkError(null))).toBe(true);
+  expect(retry(20, new NetworkError(null))).toBe(false); // an awaited save can't spin forever
+});
+
+test("audit: a failed write keeps its message across a restart", () => {
+  const one = setup();
+  one.qc.getMutationCache().build(one.qc, { mutationKey: ["createExpense"] }, {
+    context: undefined, data: undefined, failureCount: 1, failureReason: null, isPaused: false, submittedAt: 1,
+    status: "error", variables: exp, error: new ApiError(422, "SPLIT_INVALID", "Shares don't add up"),
+  });
+  const opts = persistOptions({ getItem: () => null, setItem: () => {}, removeItem: () => {} });
+  const state = JSON.parse(JSON.stringify(dehydrate(one.qc, opts.dehydrateOptions)));
+  const two = new QueryClient();
+  hydrate(two, state);
+  expect(pendingWrite(two.getMutationCache().getAll()[0]!)?.failed).toBe("Shares don't add up");
+});
+
+test("audit: writes that failed only because the session expired are re-sent when the same user signs back in", async () => {
+  const { qc, calls } = setup();
+  qc.setQueryData(["me"], { id: "u1" });
+  qc.getMutationCache().build(qc, { mutationKey: ["createExpense"] }, {
+    context: undefined, data: undefined, failureCount: 1, failureReason: null, isPaused: false, submittedAt: 1,
+    status: "error", variables: { ...exp, id: "e-1" }, error: { status: 401, code: "UNAUTHENTICATED", message: "Sign in" } as never,
+  });
+  await mutations.verifyCode.after(qc, { user: { id: "u1" } } as never);
+  await new Promise((r) => setTimeout(r, 10));
+  expect(calls.map((c) => JSON.parse(String(c.init.body)).id)).toEqual(["e-1"]);
+});
+
+test("audit: a queued write confirms without waiting for the lists to refetch", async () => {
+  const { qc, api } = setup();
+  let refetched = false;
+  qc.invalidateQueries = (() => new Promise(() => { refetched = true; })) as never; // a refetch that never finishes
+  const o = queuedOptions("createExpense", api, qc);
+  await o.onSuccess({} as never);
+  expect(refetched).toBe(true);
 });

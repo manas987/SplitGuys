@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { periodRange, summarizeSpending } from "./spending";
+import { NON_GROUP, PERIOD_LABELS, periodRange, spendingFilter, summarizeSpending } from "./spending";
 
 const row = (id: string, date: string, category: string, groupId: string | null, currencyCode: string, minor: string) =>
   ({ id, date, description: id, category, groupId, groupName: groupId && `G-${groupId}`, currencyCode, minor });
@@ -42,4 +42,14 @@ test("periodRange presets", () => {
   expect(periodRange("year", today)).toEqual({ from: "2026-01-01", to: "2026-12-31" });
   expect(periodRange("all", today)).toEqual({});
   expect(periodRange("lastMonth", "2026-01-10")).toEqual({ from: "2025-12-01", to: "2025-12-31" });
+});
+
+test("audit: converted is about the kept rows only; spendingFilter maps the UI choices", () => {
+  const r = (id: string, currencyCode: string, groupId: string | null) =>
+    ({ id, date: "2026-12-05", description: id, category: "general", groupId, groupName: groupId, currencyCode, minor: "100" });
+  const rows = [r("a", "INR", "g1"), r("b", "USD", "g2")];
+  expect(summarizeSpending(rows, spendingFilter("all", "g1", "", "2026-12-21"), "INR", {}).converted).toBe(false);
+  expect(summarizeSpending(rows, spendingFilter("all", "", "", "2026-12-21"), "INR", { INR: 85, USD: 1 }).converted).toBe(true);
+  expect(spendingFilter("month", NON_GROUP, "food", "2026-12-21")).toEqual({ from: "2026-12-01", to: "2026-12-31", groupIds: [null], categories: ["food"] });
+  expect(PERIOD_LABELS.map(([p]) => p)).toEqual(["month", "lastMonth", "3months", "year", "all"]);
 });

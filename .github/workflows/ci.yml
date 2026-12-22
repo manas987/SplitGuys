@@ -1,9 +1,18 @@
-# lint, check-size, check-types and every workspace's tests, against a throwaway Postgres (T-01).
+# lint, check-size, check-types and every workspace's tests, then the Playwright e2e suite (production build),
+# against a throwaway Postgres (T-01).
 name: CI
 on:
   push:
     branches: [main]
   pull_request:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch cancels the older run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
@@ -32,3 +41,13 @@ jobs:
       - run: bun run check-size
       - run: bun run check-types
       - run: bun run test
+      - name: Playwright browser
+        run: cd apps/web && bunx playwright install --with-deps chromium
+      - name: E2E (next build + start on :3100)
+        run: bun run e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-traces
+          path: apps/web/test-results
+          retention-days: 7

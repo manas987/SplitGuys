@@ -6,8 +6,9 @@ import { checkEligibility, logExpenseActivity, requireWritable } from "./expense
 
 /** Soft delete (works for payments too). Deleted expenses leave balances but stay listed. */
 export async function deleteExpense(db: Db, me: string, id: string): Promise<void> {
-  await requireWritable(db, id, me);
+  await requireWritable(db, id, me); // 404 before any lock
   await withTx(async (c) => {
+    await requireWritable(c, id, me, { lock: true }); // again under the row lock: a removal meanwhile wins
     await lockUsers(c, await shareUsers(c, id));
     const { rowCount } = await c.query(
       "UPDATE expenses SET deleted_at = now(), deleted_by = $2 WHERE id = $1 AND deleted_at IS NULL",
@@ -20,7 +21,8 @@ export async function deleteExpense(db: Db, me: string, id: string): Promise<voi
 /** Re-checks eligibility: a participant who left the group/friendship meanwhile would owe again → 422. */
 export async function restoreExpense(db: Db, me: string, id: string): Promise<Expense> {
   const e = await requireWritable(db, id, me);
-  await withTx(async (c) => {
+  if (e.deleted) await withTx(async (c) => {
+    await requireWritable(c, id, me, { lock: true }); // row lock first, like update: no lock-order deadlock
     const users = await shareUsers(c, id);
     await checkEligibility(c, me, e.groupId, users);
     await lockUsers(c, users);

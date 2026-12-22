@@ -6,8 +6,10 @@ import * as svc from "./coverService";
 
 export const COVER_LIMIT = { ...UPLOAD_LIMIT, name: "group-cover" };
 
-export const upload = async ({ req, user, params }: C) =>
-  json(await svc.uploadCover(pool(), user.id, params.id!, await readImageUpload(req, "Cover photo")), { status: 201 });
+export async function upload({ req, user, params }: C) {
+  await svc.requireCoverAccess(pool(), user.id, params.id!); // before buffering up to 4 MB of a stranger's body
+  return json(await svc.uploadCover(pool(), user.id, params.id!, await readImageUpload(req, "Cover photo")), { status: 201 });
+}
 
 export const remove = async ({ user, params }: C) => { await svc.removeCover(pool(), user.id, params.id!); };
 

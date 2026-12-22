@@ -8,7 +8,8 @@ import { publicUsers } from "../shared/users";
 
 /** Per currency, never converted. `friends` = my friends ∪ anyone I have a non-zero balance with. */
 export async function getBalances(db: Db, me: string): Promise<Balances> {
-  const [bal, friends, groups] = await Promise.all([balancesWith(db, me), listFriends(db, me), listGroups(db, me)]);
+  const bal = await balancesWith(db, me); // once: totals and friend rows come from the same ledger read
+  const [friends, groups] = await Promise.all([listFriends(db, me, bal), listGroups(db, me)]);
   const known = new Set(friends.map((f) => f.user.id));
   const others = await publicUsers(db, [...bal.keys()].filter((id) => !known.has(id)));
   const all = [...friends, ...others.map((user) => ({ user, balances: (bal.get(user.id) ?? []).map(money) }))].sort(

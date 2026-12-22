@@ -1,6 +1,6 @@
 # Me (server)
 
-> The signed-in user's profile, spending rows, and account deletion. Last verified against code: 2026-12-19.
+> The signed-in user's profile, spending rows, and account deletion. Last verified against code: 2026-12-22.
 
 ## Files
 | Path | Role |
@@ -17,9 +17,9 @@
 - **PATCH /me**: COALESCE update of `name`, `default_currency`. Logs no activity.
 - **GET /me/spending**: my `owed_minor` for every non-deleted, non-payment expense where owed > 0, excluding deleted groups, oldest first. Paged on (date, id): `?limit` (default 500, max 1000) and `?cursor`; the client fetches every page and aggregates with core `summarizeSpending`.
 - **DELETE /me** `{code}` (code obtained via `POST /auth/start` with my own email):
-  1. `guardCode(user.email, () => checkCode(...))`: same daily wrong-guess cap as sign-in; wrong → 400 `INVALID_CODE`. The code is consumed here.
+  1. `guardCode(user.email, () => checkCode(...))`: same daily wrong-guess cap as sign-in; wrong → 400 `INVALID_CODE`. The code is deleted atomically on use (single-use; a second request with it gets `INVALID_CODE`).
   2. `deleteAccount` in one tx: lock my user row; load my ledger; any non-zero group net, or any non-group per-friend balance → 409 `BALANCES_NOT_SETTLED`.
-  3. Leave every non-deleted group (`removeMemberIn`), delete friendships, sessions, my rate-limit keys (`code-fail:<email>`, `auth-code-email:<email>`) and email codes; rename `friend_added` payload names to "Deleted user"; set `name = 'Deleted user'`, `email = 'deleted+<id>@invalid'`, `status = 'deleted'`.
+  3. Leave every non-deleted group (`removeMemberIn`), delete friendships, sessions, my rate-limit keys (`code-fail:<email>`, `auth-code-email:<email>`) and email codes; rename `friend_added` payload names to "Deleted user"; set `name = 'Deleted user'`, `email = 'deleted+<id>@invalid'`, `status = 'deleted'`. Groups left with no members are soft-deleted. A deleted user can't be put on new expenses or payments (the eligibility query skips `status = 'deleted'`), even in a restored group.
   4. 204 with a clearing `Set-Cookie`.
 
 ## API / interface

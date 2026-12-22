@@ -174,3 +174,22 @@ test("unauthenticated → 401; foreign Origin → 403; bearer (mobile) works wit
   });
   expect((await delRoute(mobile)).status).toBe(204);
 });
+
+test("audit: a deleted user in a restored group can't be put in a new expense (422)", async () => {
+  const { a, b, g } = await settledWorld();
+  await pool().query("UPDATE groups SET deleted_at = now(), deleted_by = $2 WHERE id = $1", [g.id, a.id]);
+  expect((await del({ cookie: (await authed(b)).cookie }, await codeOf(b))).status).toBe(204);
+  await pool().query("UPDATE groups SET deleted_at = NULL, deleted_by = NULL WHERE id = $1", [g.id]);
+  const { createExpense } = await import("../Expenses/expensesService");
+  const { ExpenseInput } = await import("@repo/validator");
+  const body = ExpenseInput.parse({ groupId: g.id, description: "x", amountMinor: "100", currencyCode: "USD", date: "2026-12-01",
+    payers: [{ userId: a.id, amountMinor: "100" }], split: { type: "equal", userIds: [a.id, b.id] } });
+  expect(await createExpense(pool(), a.id, body).then(() => "ok", (e) => e.code)).toBe("NOT_PARTICIPANT_ELIGIBLE");
+});
+
+test("audit: the last member deleting their account deletes the now-empty group (its invite link dies)", async () => {
+  const a = await makeUser();
+  const g = await makeGroup(a, []);
+  expect((await del({ cookie: (await authed(a)).cookie }, await codeOf(a))).status).toBe(204);
+  expect((await one("SELECT deleted_at FROM groups WHERE id = $1", [g.id])).deleted_at).not.toBeNull();
+});

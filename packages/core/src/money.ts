@@ -26,6 +26,7 @@ function inRange(minor: Minor): Minor {
 /* "10+20", "(2+3)*4", "100/3", "1.5*3" in JPY: exact fractions in bigint (no floats), rounded half-up to the
    currency's minor unit once at the end. A recursive-descent parser, never eval. */
 function calc(input: string, decimals: number): Minor {
+  if (input.length > 200) throw new Error("Invalid amount: too long"); // bounds the recursion
   const toks = input.replace(/[x×]/gi, "*").replace(/÷/g, "/").match(/\d*\.\d+|\d+\.?|\S/g) ?? [];
   let i = 0;
   const bad = () => new Error(`Invalid amount: ${JSON.stringify(input)}`);

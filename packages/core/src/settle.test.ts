@@ -36,3 +36,10 @@ describe("groupSettleDebts", () => {
     expect(mineFirst([d("b", "me"), d("me", "c"), d("x", "me")], "me")).toEqual([d("me", "c"), d("b", "me"), d("x", "me")]);
   });
 });
+
+test("audit: comma is a decimal mark only for 2-decimal currencies; a thousands separator elsewhere", () => {
+  expect(sanitizeAmountInput("1,5", "1", "USD")).toBe("1.5");
+  expect(sanitizeAmountInput("1,000", "1,00", "KWD")).toBe("1000");
+  expect(sanitizeAmountInput("1,000", "1,00", "JPY")).toBe("1000");
+  expect(sanitizeAmountInput("1,5", "1")).toBe("1.5"); // no currency: old behaviour
+});

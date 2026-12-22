@@ -95,6 +95,8 @@ export const memberId = (g: GroupDetail, name: string) => g.members.find((m) => 
 export async function openBalances(page: Page, groupId: string) {
   await page.goto(`/groups/${groupId}`);
   await page.getByTestId("group-tab-balances").click();
+  // Loaded, so a "0" (row absent) check can't pass just because nothing has rendered yet.
+  await page.getByTestId("group-balances").waitFor();
 }
 
 /** Member's net in one currency. "0" means the row is absent or shows 0 (zero balances may be omitted). */

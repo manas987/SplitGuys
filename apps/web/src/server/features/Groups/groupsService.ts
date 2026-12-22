@@ -55,6 +55,7 @@ export async function updateGroup(
 ): Promise<GroupDetail> {
   await withTx(async (c) => {
     if ((await requireMember(c, groupId, me, true)).deletedAt) throw notFound();
+    if (Object.values(patch).every((v) => v === undefined)) return; // nothing to change: no write, no activity
     await c.query(
       `UPDATE groups SET name = coalesce($2, name), type = coalesce($3, type),
          simplify_debts = coalesce($4, simplify_debts), default_currency = coalesce($5, default_currency), updated_at = now()

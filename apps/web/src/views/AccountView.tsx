@@ -52,7 +52,8 @@ export function AccountView() {
   const u = me.data;
   const signOut = () => {
     if (waiting && !window.confirm(`${waiting} change${waiting > 1 ? "s haven't" : " hasn't"} synced yet and will be lost. Sign out anyway?`)) return;
-    logout.mutate(undefined, { onSettled: () => router.replace("/login") });
+    // Only leave once the server has ended the session: otherwise the cookie lives on and /login bounces back.
+    logout.mutate(undefined, { onSuccess: () => router.replace("/login"), onError: () => toast("Couldn't sign out. Check your connection and try again.") });
   };
 
   return (
@@ -67,7 +68,7 @@ export function AccountView() {
               <p className="truncate text-[13px] text-muted">{u.email}</p>
             </>
           ) : (
-            <Input data-testid="account-name-input" autoFocus value={name} maxLength={100} onChange={(e) => setName(e.target.value)} className="h-10" />
+            <Input data-testid="account-name-input" aria-label="Your name" autoFocus value={name} maxLength={100} onChange={(e) => setName(e.target.value)} className="h-10" />
           )}
         </div>
         {name === null ? (

@@ -139,7 +139,7 @@ describe("deleteAccount", () => {
 });
 
 // Compile-time only (never called): hook variables are inferred from the endpoint signatures.
-export function _typeChecks() {
+export function useTypeChecks() { // a "use…" name only so rules-of-hooks accepts it
   useCreateExpense().mutate(exp);
   // @ts-expect-error amountMinor must be a wire string
   useCreateExpense().mutate({ ...exp, amountMinor: 100n });

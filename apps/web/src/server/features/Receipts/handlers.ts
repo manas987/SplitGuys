@@ -2,12 +2,13 @@ import { pool } from "../../db/client";
 import { badRequest } from "../../http/errors";
 import { json } from "../../http/json";
 import type { AuthCtx as C } from "../../http/route";
+import { requireWritable } from "../Expenses/expenseWrite";
 import * as svc from "./receiptsService";
 
 export const UPLOAD_LIMIT = { name: "receipt", limit: 30, windowMs: 3_600_000, per: "user" as const };
 const MAX_BODY = svc.MAX_RECEIPT_BYTES + 64 * 1024; // multipart overhead
 
-/** Multipart field `file` (≤5 MB). Rejects by Content-Length before formData() buffers anything, then re-checks the file size. */
+/** Multipart field `file` (≤4 MB). Rejects by Content-Length before formData() buffers anything, then re-checks the file size. */
 export async function readImageUpload(req: Request, what = "Receipt"): Promise<Uint8Array> {
   const len = Number(req.headers.get("content-length"));
   if (!len || len > MAX_BODY) throw svc.tooLarge(what);
@@ -18,6 +19,7 @@ export async function readImageUpload(req: Request, what = "Receipt"): Promise<U
 }
 
 export async function upload({ req, user, params }: C) {
+  await requireWritable(pool(), params.id!, user.id, { live: true }); // before buffering a stranger's body
   return json(await svc.uploadReceipt(pool(), user.id, params.id!, await readImageUpload(req)), { status: 201 });
 }
 

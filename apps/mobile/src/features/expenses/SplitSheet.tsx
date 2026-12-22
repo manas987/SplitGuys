@@ -54,7 +54,7 @@ export function SplitSheet({ visible, onClose, form, set, people }: Props) {
                   placeholder={mode === "adjustment" ? "+0.00" : "0"} style={{ minHeight: 44 }}
                   trailing={<Text variant="caption" color="textMuted">{unit}</Text>}
                   keyboardType={mode === "shares" ? "number-pad" : mode === "adjustment" ? "numeric" : "decimal-pad"}
-                  onChangeText={(v) => set({ values: { ...form.values, [p.id]: sanitizeAmountInput(v, form.values[p.id] ?? "") } })} />
+                  onChangeText={(v) => set({ values: { ...form.values, [p.id]: sanitizeAmountInput(v, form.values[p.id] ?? "", form.currencyCode) } })} />
               </View>
             ) : null}
           </View>

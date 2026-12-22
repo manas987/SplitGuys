@@ -4,18 +4,18 @@ import type { Expense } from "@repo/validator/responses";
 import type { z } from "zod";
 import { type Db, withTx } from "../../db/client";
 import { getExpense } from "../Expenses/expensesService";
-import { alreadyCreated } from "../shared/idempotent";
-import { checkEligibility, logExpenseActivity, writeExpense } from "../Expenses/expenseWrite";
+import { conflict } from "../../http/errors";
+import { createOnce } from "../shared/idempotent";
+import { lockEligible, logExpenseActivity, writeExpense } from "../Expenses/expenseWrite";
 
 /**
  * Settle up: an expense with is_payment where `from` paid and `to` owes the amount.
  * Group: me + both parties are members. No group: I'm a party and the two are friends.
  */
 export async function createPayment(db: Db, me: string, p: z.output<typeof PaymentInput>): Promise<Expense> {
-  if (await alreadyCreated(db, "expenses", p.id, me)) return getExpense(db, me, p.id!);
   const amount = String(p.amountMinor);
-  const id = await withTx(async (c) => {
-    await checkEligibility(c, me, p.groupId, [p.fromUserId, p.toUserId]);
+  const id = await createOnce(db, "expenses", p.id, me, () => withTx(async (c) => {
+    await lockEligible(c, me, p.groupId, [p.fromUserId, p.toUserId]);
     const id = await writeExpense(c, me, {
       id: p.id,
       groupId: p.groupId,
@@ -35,6 +35,9 @@ export async function createPayment(db: Db, me: string, p: z.output<typeof Payme
     });
     await logExpenseActivity(c, me, "payment_created", id);
     return id;
-  });
-  return getExpense(db, me, id);
+  }));
+  // A replayed id must be a payment: one of my normal expenses is not what the client sent.
+  const e = await getExpense(db, me, id);
+  if (!e.isPayment) throw conflict("ID_TAKEN", "This id is already taken");
+  return e;
 }

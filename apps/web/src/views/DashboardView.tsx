@@ -56,7 +56,7 @@ function RowList({ rows, kind }: { rows: Row[]; kind: "friends" | "groups" }) {
       {open.length === 0 && <li className="px-4 py-6 text-center text-muted">You&apos;re all settled up.</li>}
       {settled.length > 0 && (
         <li>
-          <button onClick={() => setShowSettled(!showSettled)} className="flex w-full items-center justify-between px-4 py-3 text-[13px] font-semibold text-muted hover:bg-bg-subtle">
+          <button type="button" aria-expanded={showSettled} onClick={() => setShowSettled(!showSettled)} className="flex w-full items-center justify-between px-4 py-3 text-[13px] font-semibold text-muted hover:bg-bg-subtle">
             Settled up ({settled.length}) <ChevronDown className={cn("size-4 transition", showSettled && "rotate-180")} />
           </button>
         </li>

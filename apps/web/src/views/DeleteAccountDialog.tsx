@@ -15,6 +15,7 @@ export function deleteMessage(e: unknown): { text: string; settle?: true } {
   if (isApiError(e, "BALANCES_NOT_SETTLED")) return { text: "Settle up with everyone before deleting your account.", settle: true };
   if (isApiError(e, "RATE_LIMITED")) return { text: `Too many attempts. Try again ${wait(e.retryAfterSec)}.` };
   if (isApiError(e, "VALIDATION_ERROR")) return { text: "Enter the 6-digit code." };
+  if (isApiError(e)) return { text: "Something went wrong on our side. Try again." };
   return { text: "Couldn't reach the server. Try again." };
 }
 
@@ -51,10 +52,17 @@ export function DeleteAccountDialog({ email, onClose }: { email: string; onClose
             Email me a confirmation code
           </Button>
         ) : (
-          <Field label="Code" hint={`Sent to ${email}. It expires in 10 minutes.`}>
-            <Input data-testid="delete-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} autoFocus
-              value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} aria-invalid={Boolean(msg)} />
-          </Field>
+          <>
+            <Field label="Code" hint={`Sent to ${email}. It expires in 10 minutes.`}>
+              <Input data-testid="delete-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} autoFocus
+                value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} aria-invalid={Boolean(msg)} />
+            </Field>
+            <button type="button" data-testid="delete-resend" disabled={send.isPending}
+              onClick={() => (del.reset(), setCode(""), send.mutate({ email }))}
+              className="text-[13px] font-semibold underline underline-offset-4 disabled:opacity-50">
+              Send a new code
+            </button>
+          </>
         )}
         {msg && (
           <p role="alert" data-testid="delete-error" className="rounded-md bg-danger-bg px-4 py-2.5 text-[13px] text-danger">

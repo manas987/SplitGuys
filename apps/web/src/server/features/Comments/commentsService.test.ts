@@ -51,3 +51,13 @@ test("routes: list 200, create 201, delete 204", async () => {
   expect((await call(listRoute, { params, as })).status).toBe(200);
   expect((await call(delRoute, { method: "DELETE", params: { id: c.id }, as })).status).toBe(204);
 });
+
+test("audit: deleting a comment removes its text from everyone's activity feed", async () => {
+  const [a, b] = [await makeUser(), await makeUser()];
+  const g = await makeGroup(a, [b]);
+  const e = await makeExpense({ by: a, participants: [a, b], groupId: g.id });
+  const c = await createComment(pool(), a.id, e.id, "my secret pin is 1234");
+  await deleteComment(pool(), a.id, c.id);
+  const { rows } = await pool().query("SELECT payload FROM activities WHERE type = 'comment_created' AND expense_id = $1", [e.id]);
+  expect(JSON.stringify(rows)).not.toContain("1234");
+});

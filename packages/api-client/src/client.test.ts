@@ -82,7 +82,7 @@ describe("createClient", () => {
     const { client, calls } = setup();
     const ctrl = new AbortController();
     await client.request("GET", "/me", { signal: ctrl.signal });
-    expect(calls[0]!.init.signal).toBe(ctrl.signal);
+    expect(calls[0]!.init.signal).toBeInstanceOf(AbortSignal); // wrapped: the caller's abort or the timeout
   });
 
   test("JSON error body → ApiError{status, code, message, details}", async () => {
@@ -172,4 +172,25 @@ describe("createClient", () => {
     const junk = await rejection(setup({}, () => json(429, { error: { code: "RATE_LIMITED", message: "slow" } }, { "Retry-After": "soon" })).client.request("GET", "/me"));
     expect((junk as ApiError).retryAfterSec).toBeUndefined();
   });
+});
+
+test("audit: a request that never answers times out as a NetworkError (so queued writes wait and retry)", async () => {
+  const client = createClient({ baseUrl: "", timeoutMs: 20, fetch: ((_: unknown, init: RequestInit) =>
+    new Promise((_r, reject) => {
+      const no = () => reject(Object.assign(new Error("aborted"), { name: "AbortError" }));
+      if (init.signal?.aborted) no(); else init.signal?.addEventListener("abort", no); // like real fetch
+    })) as never });
+  await expect(client.request("GET", "/me")).rejects.toBeInstanceOf(NetworkError);
+});
+
+test("audit: a caller's own abort still surfaces as AbortError", async () => {
+  const ctl = new AbortController();
+  const client = createClient({ baseUrl: "", fetch: ((_: unknown, init: RequestInit) =>
+    new Promise((_r, reject) => {
+      const no = () => reject(Object.assign(new Error("aborted"), { name: "AbortError" }));
+      if (init.signal?.aborted) no(); else init.signal?.addEventListener("abort", no); // like real fetch
+    })) as never });
+  const p = client.request("GET", "/me", { signal: ctl.signal });
+  ctl.abort();
+  await expect(p).rejects.toMatchObject({ name: "AbortError" });
 });

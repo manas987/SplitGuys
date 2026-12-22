@@ -15,7 +15,8 @@ const LOCAL = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
 export function poolConfig(url: string, max: number): pg.PoolConfig {
   const u = new URL(url);
   const ssl = u.searchParams.get("sslmode") === "require" || !LOCAL.has(u.hostname) ? true : undefined;
-  return { connectionString: url, max, idleTimeoutMillis: 10_000, ssl };
+  // Fail fast (500) instead of hanging to the function timeout when the pool is exhausted or Neon won't wake.
+  return { connectionString: url, max, idleTimeoutMillis: 10_000, connectionTimeoutMillis: 10_000, ssl };
 }
 
 /** A socket the server closed while this instance was frozen (Vercel) or idle: the query never ran. */
@@ -70,12 +71,10 @@ export async function withTx<T>(
   });
   const committed: (() => void)[] = [];
   onCommit.set(c, committed);
+  let result: T;
   try {
-    const result = await fn(c);
+    result = await fn(c);
     await c.query("COMMIT");
-    onCommit.delete(c);
-    for (const f of committed) f();
-    return result;
   } catch (e) {
     await c.query("ROLLBACK").catch(() => {});
     throw e;
@@ -83,4 +82,13 @@ export async function withTx<T>(
     onCommit.delete(c);
     c.release();
   }
+  // Committed: a failing callback (a ping, a mail) must not turn the saved write into an error the client retries.
+  for (const f of committed) {
+    try {
+      f();
+    } catch (e) {
+      console.warn("after-commit callback failed", e);
+    }
+  }
+  return result;
 }

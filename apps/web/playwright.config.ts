@@ -11,6 +11,7 @@ export default defineConfig({
   globalSetup: "./e2e/global-setup.ts",
   workers: 1,
   retries: 0,
+  forbidOnly: !!process.env.CI,
   fullyParallel: false,
   reporter: "list",
   use: {
@@ -32,7 +33,12 @@ export default defineConfig({
       APP_ORIGIN: BASE_URL,
       RECEIPTS_DIR: "./.data/receipts-e2e",
       MAIL_OUTBOX_DIR: OUTBOX_DIR,
-      RESEND_API_KEY: "", // never send real mail from e2e, even if apps/web/.env has a key
+      // Never reach real services from e2e, even if apps/web/.env has keys.
+      DATABASE_URL_UNPOOLED: "",
+      RESEND_API_KEY: "",
+      ABLY_API_KEY: "",
+      BLOB_READ_WRITE_TOKEN: "",
+      NEXT_PUBLIC_PLAY_STORE_URL: "",
     },
   },
 });

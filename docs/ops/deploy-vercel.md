@@ -66,18 +66,19 @@ Do **not** set on Vercel: `MAIL_OUTBOX_DIR` (writes files; unset in production m
 `schema_migrations`, each in a transaction holding a transaction-scoped advisory lock that
 re-checks `schema_migrations`, so it's safe on every deploy, when two deploys overlap, and even
 through Neon's pooled (pgbouncer) URL. A failing migration fails the build, so a broken schema
-never goes live. To run by hand: `DATABASE_URL=<direct url> bun run db:migrate` in `apps/web`.
+never goes live. To run by hand: `DATABASE_URL=<direct url> DATABASE_URL_UNPOOLED= bun run db:migrate` in `apps/web` (the migrator prefers `DATABASE_URL_UNPOOLED`). Migrations must be expand-only: the previous deploy (and an instant rollback) runs against the new schema, so drop columns or tables only in a later deploy. Never edit an applied file.
 
 ## 6. Seeding
 
-**Never run `bun run db:seed` against production.** It truncates every table (it also refuses when
-`NODE_ENV=production`). Production starts empty; users sign up. For a demo preview, seed only a
-separate Neon branch, from your machine: `DATABASE_URL=<branch direct url> bun run db:seed`.
+**Never run `bun run db:seed` against production.** It truncates every table. It refuses when
+`NODE_ENV=production`, when `BLOB_READ_WRITE_TOKEN` is set, or when the database host isn't local (override with
+`SEED_ALLOW_REMOTE=<host>`). Production starts empty; users sign up. For a demo preview, seed only a
+separate Neon branch, from your machine: `DATABASE_URL=<branch direct url> SEED_ALLOW_REMOTE=<branch host> bun run db:seed`.
 
 ## 7. First deploy and verify
 
 1. **Deployments → Redeploy** (or push to the production branch). In the build log expect
-   `applied: 0001_init.sql … 0005_email_first_auth.sql` (later: `up to date`).
+   `applied: 0001_init.sql … <latest>.sql` (later: `up to date`).
 2. `curl https://<project>.vercel.app/api/health` → 200.
 3. In the browser: sign up, log in, add an expense, upload a receipt and open it (served from
    `/api/receipts/<id>`; the Blob dashboard shows `receipts/<uuid>.jpg`, private).

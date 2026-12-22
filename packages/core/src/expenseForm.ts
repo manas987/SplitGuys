@@ -96,7 +96,12 @@ const money = (s: string, code: string) => {
     return fail("INVALID_NUMBER");
   }
 };
-const signedMoney = (s: string, code: string) => (s.trim().startsWith("-") ? -money(s.trim().slice(1), code) : money(s, code));
+// A leading "-" negates a plain number only: "-5+2" would otherwise read as -(5+2).
+const signedMoney = (s: string, code: string) => {
+  const t = s.trim();
+  if (!t.startsWith("-")) return money(t, code);
+  return /^-\s*\d*\.?\d*$/.test(t) ? -money(t.slice(1), code) : fail("INVALID_NUMBER");
+};
 const EMPTY: Partial<Record<SplitType, FormErrorCode>> = { exact: "EXACT_SUM_MISMATCH", percent: "PERCENT_NOT_100", shares: "ZERO_SHARES" };
 const filled = (f: ExpenseForm) => {
   const ids = f.people.filter((id) => (f.values[id] ?? "").trim() !== "");

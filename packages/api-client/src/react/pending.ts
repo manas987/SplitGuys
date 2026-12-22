@@ -4,6 +4,7 @@ import { computeShares } from "@repo/core";
 import { ExpenseInput, PaymentInput } from "@repo/validator";
 import type { Expense, PublicUser } from "@repo/validator/responses";
 import { type Mutation, useMutationState } from "@tanstack/react-query";
+import { failMessage } from "./offline.ts";
 import { useFriends, useMe } from "./queries.ts";
 
 export type PendingExpense = Expense & { pendingKey: number; failed?: string };
@@ -43,14 +44,14 @@ export function pendingExpense(m: Mutation<any, any, any, any>, meId: string, us
     users: users.filter((u) => shares.some((s) => s.userId === u.id)),
     receipt: null, commentsCount: 0, myNetMinor: mine ? str(mine.paidMinor - mine.owedMinor) : "0",
     createdBy: meId, updatedBy: meId, createdAt: now, updatedAt: now, deletedAt: null, deletedBy: null,
-    ...(m.state.status === "error" && { failed: err instanceof Error ? err.message : "Couldn't save" }),
+    ...(m.state.status === "error" && { failed: failMessage(err) }),
   };
 }
 
 export type Change = { kind: "add" | "edit"; e: PendingExpense } | { kind: "delete"; id: string; pendingKey: number; failed?: string };
 
 const failure = (m: Mutation<any, any, any, any>) =>
-  m.state.status === "error" ? (m.state.error instanceof Error ? m.state.error.message : "Couldn't save") : undefined;
+  m.state.status === "error" ? failMessage(m.state.error) : undefined;
 
 /**
  * A list with my unconfirmed writes applied in place: adds inserted (newest date first, above same-day rows),

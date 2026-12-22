@@ -1,6 +1,7 @@
 import { isCategory } from "@repo/core";
 import { z } from "zod";
 import {
+  OptionalText,
   AmountMinor,
   CurrencyCode,
   IsoDate,
@@ -42,7 +43,7 @@ export const ExpenseInput = z.object({
   id: Uuid.optional(),
   groupId: Uuid.nullable(),
   description: z.string().trim().min(1).max(140),
-  details: z.string().max(2000).optional(),
+  details: OptionalText(2000),
   category: z
     .string()
     .refine(isCategory, "Unknown category")
@@ -71,7 +72,7 @@ export const PaymentInput = z
     amountMinor: AmountMinor,
     currencyCode: CurrencyCode,
     date: IsoDate,
-    details: z.string().max(2000).optional(),
+    details: OptionalText(2000),
   })
   .refine((p) => p.fromUserId !== p.toUserId, {
     message: "Cannot pay yourself",
