@@ -80,7 +80,7 @@ export function held<Q extends { data: unknown; error: unknown; fetchStatus?: st
   // Offline with nothing cached: the fetch waits for the network, so say so instead of loading forever (hunt #32).
   // It clears itself when the connection is back and the fetch runs.
   if (q.data === undefined && q.error === null && q.fetchStatus === "paused")
-    return { ...q, error: new NetworkError("offline"), isError: true } as Q;
+    return { ...q, error: new NetworkError("offline"), isError: true, isPending: false, isLoading: false, status: "error" } as Q;
   if (q.data === undefined || q.error === null) return q;
   const s = (q.error as { status?: number }).status;
   return s === 403 || s === 404 ? q : ({ ...q, error: null, isError: false } as Q);
