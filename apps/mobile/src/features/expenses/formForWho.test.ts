@@ -32,3 +32,13 @@ test("changing who keeps what was typed", () => {
   expect(b.form.description).toBe("Lunch");
   expect(formForWho(b, { ...base, key: "g1|", groupId: "g1", people: ["me", "bob"] }).form.description).toBe("Lunch");
 });
+
+test("hunt #19: a newer version of the expense rebuilds an untouched form; a touched one is kept", () => {
+  const who = { ...base, key: "g1|", groupId: "g1", people: ["me", "bob"] };
+  const a = formForWho(null, who);
+  const newer = { ...expense, description: "Dinner (edited)", updatedAt: "2026-12-02T00:00:00Z" };
+  const b = formForWho(a, { ...who, expense: newer });
+  expect(b.form).toMatchObject({ description: "Dinner (edited)", baseUpdatedAt: "2026-12-02T00:00:00Z" });
+  const typed = { ...a, form: { ...a.form, description: "Lunch" } };
+  expect(formForWho(typed, { ...who, expense: newer }).form.description).toBe("Lunch"); // the server's 409 explains
+});

@@ -40,7 +40,11 @@ export function AddExpenseModal({ onClose, groupId, friendId, editId }: Props) {
   // Esc, overlay click, swipe down, ✕ and Cancel all land here; Save closes through onClose directly.
   const dirty = useRef(false);
   const requestClose = () => {
-    if (dirty.current && !window.confirm(editing ? "Discard your changes?" : "Discard this expense? What you typed will be lost.")) return;
+    // Already saved (only the receipt failed) or still saving: nothing typed is lost, so don't say it is (hunt #21).
+    const ask = mine ? "The expense is saved, but the receipt isn't attached. Close anyway?"
+      : create.isPending || update.isPending ? "It's still saving and will finish in the background. Close?"
+      : dirty.current ? (editing ? "Discard your changes?" : "Discard this expense? What you typed will be lost.") : null;
+    if (ask && !window.confirm(ask)) return;
     onClose();
   };
   const ready = me.data && groups.data && friends.data && (!editing || existing.data);

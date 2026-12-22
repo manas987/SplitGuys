@@ -88,6 +88,9 @@
 | B-78 | ✅ | **Fixed** (hunt #86, UI) · Mobile Spending showed a partial total while rates loaded; web waited forever offline (`isLoading`, not `isPending`); "today's rates" was claimed for rates of any age, now "rates from <date>" past 2 days | core `fx.ts` `ratesLabel`, `SpendingView.tsx`, `SpendingScreen.tsx`, `BalanceHero.tsx`, `HomeHero.tsx` |
 | B-79 | ✅ | **Fixed** (hunt #17) · Tapping the already-selected split tab wiped every typed value; mobile `Segmented` and web split tabs ignore a re-tap | mobile `ui/Segmented.tsx`, web `SplitEditor.tsx` |
 | B-80 | ✅ | **Fixed** (hunt #15, #16, #18 low) · Members who joined while the form was open showed but their values were ignored (core `withPeople`, applied on both apps); web edit hid a member who left yet changed their share, so Save failed (now listed as "(left)" and kept); re-ticking someone dropped an imported expense's payers (`moneyKey` order-insensitive) | core `expenseForm.ts`, web `ExpenseComposer.tsx`, `AddExpenseModal.tsx`, mobile `ExpenseFormScreen.tsx` |
+| B-81 | ✅ | **Fixed** (hunt #19) · Mobile edit opened on a stale cached copy kept it after the refetch, so Save 409'd; an untouched form now rebuilds on a newer `updatedAt` (a touched one is kept; the 409 explains) | mobile `formForWho.ts`, `ExpenseFormScreen.tsx` |
+| B-82 | ✅ | **Fixed** (hunt #21, part) · "Discard? What you typed will be lost" during or after a save: mobile no longer asks once saving; web says "saved, receipt not attached" / "still saving" instead | mobile `ExpenseFormScreen.tsx`, web `AddExpenseModal.tsx` |
+| B-83 | open | (hunt #21, rest) · Web browser/Android Back closes a half-typed expense without asking. Needs a sessionStorage draft (intercepting popstate in the app router remounts the modal) | web `Overlays.tsx`, `AddExpenseModal.tsx` |
 
 ## U: UX and UI
 

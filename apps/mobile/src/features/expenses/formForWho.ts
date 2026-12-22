@@ -13,7 +13,13 @@ export type Built = { form: ExpenseForm; builtFor: string; base?: ExpenseForm };
  */
 export function formForWho(prev: Built | null, w: Who): Built {
   const f = prev?.form;
-  if (prev && prev.builtFor === w.key) return prev;
+  if (prev && prev.builtFor === w.key) {
+    // Opened on a stale cached copy and not touched yet: the newer version replaces it, so Save doesn't 409 (hunt #19).
+    const untouched = prev.base && JSON.stringify(prev.base) === JSON.stringify(prev.form);
+    if (!(w.expense && w.key === w.firstKey && untouched && w.expense.updatedAt && w.expense.updatedAt !== prev.form.baseUpdatedAt)) return prev;
+    const base = formFromExpense(w.expense, w.people);
+    return { form: base, builtFor: w.key, base };
+  }
   const typed = f && { description: f.description, amount: f.amount, category: f.category, details: f.details };
   if (w.expense && w.key === w.firstKey) {
     const base = formFromExpense(w.expense, w.people);

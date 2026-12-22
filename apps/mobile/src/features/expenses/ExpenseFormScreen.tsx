@@ -63,7 +63,7 @@ export function ExpenseFormScreen({ initial, expense }: { initial: With; expense
       const n = formForWho(b, who);
       return n.base ? n : { ...n, base: b?.base };
     });
-  }, [ready, withKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ready, withKey, expense?.updatedAt]); // eslint-disable-line react-hooks/exhaustive-deps
   // Someone joined the group while the form was open: their row shows, so its values must count (hunt #15).
   const peopleKey = people.map((p) => p.id).join();
   useEffect(() => {
@@ -72,7 +72,8 @@ export function ExpenseFormScreen({ initial, expense }: { initial: With; expense
 
   // Closing a filled form asks first (X, back gesture, hardware back).
   const dirty = !!form && (isDirty(made?.base ?? null, form) || !!receipt);
-  const allowLeave = usePreventRemove(dirty && !leaving, ({ repeat }) =>
+  // Not once saving: it is saved or queued, so "What you typed will be lost" would be false (hunt #21).
+  const allowLeave = usePreventRemove(dirty && !leaving && !(create.isPending || update.isPending || upload.isPending), ({ repeat }) =>
     ask({ title: "Discard changes?", message: "What you typed will be lost.", confirmLabel: "Discard", onConfirm: () => { setLeaving(true); repeat(); } }));
 
   if (!form || !me) return <Screen><Header close title={title} testID="expense-close" /><Loading /></Screen>;
