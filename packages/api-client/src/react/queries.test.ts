@@ -3,7 +3,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { createApi } from "../endpoints.ts";
 import { keys } from "../keys.ts";
 import { fakeFetch, json } from "../testUtils.ts";
-import { queries } from "./queries.ts";
+import { held, queries } from "./queries.ts";
 
 function setup(body: unknown = {}) {
   const f = fakeFetch(() => json(200, body));
@@ -73,4 +73,11 @@ test("spending walks every page (T-08) and returns all rows in one list", async 
   const out = await new QueryClient().fetchQuery(queries.spending(api));
   expect(out.rows.map((r) => r.id)).toEqual(["1", "2", "3"]);
   expect(f.calls.map((c) => c.url)).toEqual(["/api/me/spending", "/api/me/spending?cursor=c1"]);
+});
+
+test("hunt #31: held() keeps data over a failed refetch, but reports 403/404 and first-load errors", () => {
+  const e = (status: number) => ({ status });
+  expect(held({ data: [1], error: e(500), isError: true }).error).toBeNull();
+  expect(held({ data: [1], error: e(404), isError: true }).error).toEqual(e(404));
+  expect(held({ data: undefined, error: e(500), isError: true }).error).toEqual(e(500));
 });

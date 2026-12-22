@@ -16,10 +16,15 @@ const invalidate =
   (...ks: QueryKey[]) =>
   (qc: QueryClient) =>
     Promise.all(ks.map((queryKey) => qc.invalidateQueries({ queryKey })));
+/** Who queued the writes in the cache (stored on each, see offline.ts ownerMeta). */
+const queueOwner = (qc: QueryClient): string | undefined =>
+  qc.getMutationCache().getAll().map((m) => m.meta?.owner as string | undefined).find(Boolean);
+
 const signedIn = (qc: QueryClient, r: AuthResponse) => {
   // Never show the previous user's cached data. Writes queued offline survive signing back in as the
   // same person (e.g. after a 401), but are never sent as someone else.
-  const prev = qc.getQueryData<AuthResponse["user"]>(keys.me())?.id;
+  // `me` can be gone (a failed refetch, a restart after the 401): the queued writes record who made them.
+  const prev = qc.getQueryData<AuthResponse["user"]>(keys.me())?.id ?? queueOwner(qc);
   if (prev === r.user.id) qc.getQueryCache().clear();
   else qc.clear();
   qc.setQueryData(keys.me(), r.user);
@@ -112,8 +117,12 @@ export function mutationOptions<N extends keyof Mutations>(name: N, api: Api, qc
   };
 }
 
+/**
+ * Not queueable: sent now or failing now. Offline it fails at once with a NetworkError (the screen says so)
+ * instead of pausing silently and running later by surprise, e.g. a delete-account after the user gave up (hunt #33).
+ */
 function useNamed<N extends keyof Mutations>(name: N) {
-  return useMutation(mutationOptions(name, useApi(), useQueryClient()));
+  return useMutation({ ...mutationOptions(name, useApi(), useQueryClient()), networkMode: "always" });
 }
 
 // The money writes (useCreateExpense, …) are queueable offline: see offline.ts.

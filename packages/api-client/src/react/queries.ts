@@ -71,16 +71,26 @@ export function useHeld<T extends { queryKey: readonly unknown[] }>(o: T): T {
   return useHydrated() ? o : ({ ...o, queryKey: ["__hydrating", ...o.queryKey], enabled: false } as T);
 }
 
-export const useMe = () => useQuery(useHeld(queries.me(useApi())));
-export const useFriends = () => useQuery(useHeld(queries.friends(useApi())));
-export const useFriend = (userId: string) => useQuery(useHeld(queries.friend(useApi(), userId)));
-export const useGroups = () => useQuery(useHeld(queries.groups(useApi())));
-export const useGroup = (groupId: string) => useQuery(useHeld(queries.group(useApi(), groupId)));
-export const useExpense = (expenseId: string) => useQuery(useHeld(queries.expense(useApi(), expenseId)));
-export const useComments = (expenseId: string) => useQuery(useHeld(queries.comments(useApi(), expenseId)));
-export const useBalances = () => useQuery(useHeld(queries.balances(useApi())));
-export const useExpenses = (filter?: ExpenseFilter) => useInfiniteQuery(useHeld(queries.expenses(useApi(), filter)));
-export const useActivity = () => useInfiniteQuery(useHeld(queries.activity(useApi())));
-export const useFx = () => useQuery(useHeld(queries.fx(useApi())));
-export const useSpending = () => useQuery(useHeld(queries.spending(useApi())));
-export const useInvitePreview = (code: string) => useQuery(useHeld(queries.invite(useApi(), code)));
+/**
+ * A failed refetch (or "load more") over data already on screen keeps showing that data: the error is only
+ * reported when there is nothing to show, or when the thing is gone for me (403/404: removed, deleted). Hunt #31.
+ */
+export function held<Q extends { data: unknown; error: unknown }>(q: Q): Q {
+  if (q.data === undefined || q.error === null) return q;
+  const s = (q.error as { status?: number }).status;
+  return s === 403 || s === 404 ? q : ({ ...q, error: null, isError: false } as Q);
+}
+
+export const useMe = () => held(useQuery(useHeld(queries.me(useApi()))));
+export const useFriends = () => held(useQuery(useHeld(queries.friends(useApi()))));
+export const useFriend = (userId: string) => held(useQuery(useHeld(queries.friend(useApi(), userId))));
+export const useGroups = () => held(useQuery(useHeld(queries.groups(useApi()))));
+export const useGroup = (groupId: string) => held(useQuery(useHeld(queries.group(useApi(), groupId))));
+export const useExpense = (expenseId: string) => held(useQuery(useHeld(queries.expense(useApi(), expenseId))));
+export const useComments = (expenseId: string) => held(useQuery(useHeld(queries.comments(useApi(), expenseId))));
+export const useBalances = () => held(useQuery(useHeld(queries.balances(useApi()))));
+export const useExpenses = (filter?: ExpenseFilter) => held(useInfiniteQuery(useHeld(queries.expenses(useApi(), filter))));
+export const useActivity = () => held(useInfiniteQuery(useHeld(queries.activity(useApi()))));
+export const useFx = () => held(useQuery(useHeld(queries.fx(useApi()))));
+export const useSpending = () => held(useQuery(useHeld(queries.spending(useApi()))));
+export const useInvitePreview = (code: string) => held(useQuery(useHeld(queries.invite(useApi(), code))));

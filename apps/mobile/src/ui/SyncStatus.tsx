@@ -23,7 +23,7 @@ export function PendingWritesView({ writes, online = false, onDismiss }: Props) 
   if (!writes.length) return null;
   return (
     <View testID="pending-writes" style={{ gap: 6 }}>
-      <Text variant="caption" color="textMuted">{online ? "Saving…" : "Waiting to sync"}</Text>
+      <Text variant="caption" color="textMuted">{writes.every((w) => w.failed) ? "Couldn't save" : online ? "Saving…" : "Waiting to sync"}</Text>
       <View style={{ borderWidth: 1, borderStyle: "dashed", borderColor: c.border, borderRadius: radius.md }}>
         {writes.map((w) => (
           <View key={w.key} style={{ flexDirection: "row", gap: 12, paddingHorizontal: 16, paddingVertical: 12 }}>
@@ -46,7 +46,8 @@ export function PendingWritesView({ writes, online = false, onDismiss }: Props) 
 
 export function PendingWrites({ only }: { only?: { groupId?: string; friendId?: string } }) {
   const qc = useQueryClient();
-  // Adds, edits and deletes show in place in the lists; this only lists queued comments.
-  const writes = usePendingWrites(only).filter((w) => w.kind === "comment");
+  // Adds, edits and deletes show in place in the lists; this lists queued comments and anything the server
+  // refused for good (with the reason and Dismiss), which no longer shows in the lists.
+  const writes = usePendingWrites(only).filter((w) => w.kind === "comment" || w.final);
   return <PendingWritesView writes={writes} online={useOnline()} onDismiss={(k) => dismissWrite(qc, k)} />;
 }

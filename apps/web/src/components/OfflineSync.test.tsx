@@ -22,10 +22,10 @@ test("pending writes: one row per queued write with its amount; nothing when the
   expect(out).toContain("Comment: hi");
 });
 
-test("pending writes online read 'Saving…'; a rejected one says why", () => {
-  const out = text(html(<PendingWritesView online onDismiss={() => {}} writes={[
-    { key: 1, kind: "expense", description: "Dinner", userIds: [], failed: "Not in group" },
-  ]} />));
+test("pending writes online read 'Saving…'; a rejected one says why; only rejected ones read 'Couldn't save'", () => {
+  const failed = { key: 1, kind: "expense" as const, description: "Dinner", userIds: [], failed: "Not in group" };
+  const out = text(html(<PendingWritesView online onDismiss={() => {}} writes={[failed, { key: 2, kind: "comment", description: "hi", userIds: [] }]} />));
   expect(out).toContain("Saving…");
   expect(out).toContain("Not in group");
+  expect(text(html(<PendingWritesView online onDismiss={() => {}} writes={[failed]} />))).toMatch(/^Couldn(&#x27;|')t save/);
 });

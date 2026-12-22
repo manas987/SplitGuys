@@ -1,7 +1,7 @@
 "use client";
 // Account → Delete account: confirmed with an emailed code, irreversible. Success clears the session and lands on /?deleted=1.
 import { isApiError } from "@repo/api-client";
-import { useAuthStart, useDeleteAccount } from "@repo/api-client/react";
+import { CACHE_KEY, useAuthStart, useDeleteAccount } from "@repo/api-client/react";
 import Link from "next/link";
 import { useState } from "react";
 import { Button } from "../components/ui/button";
@@ -42,7 +42,7 @@ export function DeleteAccountDialog({ email, onClose }: { email: string; onClose
         className="space-y-5 px-6 pb-6 pt-1"
         onSubmit={(e) => {
           e.preventDefault();
-          if (code.length === 6) del.mutate({ code }, { onSuccess: () => leaveTo("/?deleted=1") });
+          if (code.length === 6) del.mutate({ code }, { onSuccess: () => { localStorage.removeItem(CACHE_KEY); leaveTo("/?deleted=1"); } });
         }}
       >
         <DeleteConsequences />

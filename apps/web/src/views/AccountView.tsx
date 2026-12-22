@@ -1,6 +1,8 @@
 "use client";
 // Profile card, grouped settings rows, theme, sign out.
-import { useLogout, useMe, usePendingWrites, useUpdateMe } from "@repo/api-client/react";
+import { isApiError } from "@repo/api-client";
+import { CACHE_KEY, useLogout, useMe, usePendingWrites, useUpdateMe } from "@repo/api-client/react";
+import { useQueryClient } from "@tanstack/react-query";
 import { CURRENCIES } from "@repo/core";
 import { useRouter } from "next/navigation";
 import { ChartColumn, Coins, ExternalLink, FileUp, List, LogOut, Palette, Trash2 } from "lucide-react";
@@ -42,6 +44,7 @@ export function AccountView() {
   const me = useMe();
   const update = useUpdateMe();
   const logout = useLogout();
+  const qc = useQueryClient();
   const waiting = usePendingWrites().length;
   const router = useRouter();
   const [theme, setTheme] = useTheme();
@@ -53,7 +56,13 @@ export function AccountView() {
   const signOut = () => {
     if (waiting && !window.confirm(`${waiting} change${waiting > 1 ? "s haven't" : " hasn't"} synced yet and will be lost. Sign out anyway?`)) return;
     // Only leave once the server has ended the session: otherwise the cookie lives on and /login bounces back.
-    logout.mutate(undefined, { onSuccess: () => router.replace("/login"), onError: () => toast("Couldn't sign out. Check your connection and try again.") });
+    // Wipe the stored copy now: the throttled cache write may not run before the next page (hunt #29).
+    const done = () => { localStorage.removeItem(CACHE_KEY); router.replace("/login"); };
+    logout.mutate(undefined, {
+      onSuccess: done,
+      // A session that already died is as good as signed out.
+      onError: (e) => (isApiError(e, "UNAUTHENTICATED") ? (qc.clear(), done()) : toast("Couldn't sign out. Check your connection and try again.")),
+    });
   };
 
   return (

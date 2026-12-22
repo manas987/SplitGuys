@@ -4,7 +4,7 @@ import { computeShares } from "@repo/core";
 import { ExpenseInput, ExpenseUpdate, PaymentInput } from "@repo/validator";
 import type { Expense, PublicUser } from "@repo/validator/responses";
 import { type Mutation, useMutationState } from "@tanstack/react-query";
-import { failMessage } from "./offline.ts";
+import { failMessage, isFinalError } from "./offline.ts";
 import { useFriends, useMe } from "./queries.ts";
 
 export type PendingExpense = Expense & { pendingKey: number; failed?: string };
@@ -63,7 +63,8 @@ export function useWithPending(saved: Expense[], only: { groupId?: string; frien
   const changes = useMutationState({
     filters: { predicate: (m) => m.state.status === "pending" || m.state.status === "error" },
     select: (m): Change | null => {
-      if (!me) return null;
+      // Refused for good: show the server's row again (openable); the pending box lists it to dismiss (hunt #26).
+      if (!me || (m.state.status === "error" && isFinalError(m.state.error))) return null;
       if (m.options.mutationKey?.[0] === "deleteExpense")
         return { kind: "delete", id: m.state.variables as string, pendingKey: m.mutationId, failed: failure(m) };
       const e = pendingExpense(m, me.id, [me, ...friends.map((f) => f.user)]);

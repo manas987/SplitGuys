@@ -189,4 +189,5 @@ Go through `raw/` one scope at a time. Anything not already covered by phases 1�
 - ✅ Phase 2 (ledger rules, #2–#4, B9): `a61cfc5` (B-48..B-50).
 - ✅ Phase 3a: `2ae0a10` (B-51..B-56): import limits, 200-person cap, deletion races, last member closes the group, NUL input, mail caps, EXIF strip, activities index.
 - ✅ Phase 3b: live sync. Moving an expense pings the old group; Ably pings are batched in 100s (B-57).
-- Next: Phase 3 leftovers (activity "left" wording #73, deadlock #59, deleted-group writes #64/#65, health check #84, FX #86), then Phase 4 (offline queue).
+- ✅ Phase 4 (offline queue core #26–#33): B-58..B-60.
+- Next: Phase 3 leftovers (#59, #64, #65, #73, #84, #86), then Phase 5 web UI, Phase 6 mobile UI, Phase 7 Play/privacy/licence, Phase 8 sweep.

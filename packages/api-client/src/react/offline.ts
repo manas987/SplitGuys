@@ -12,7 +12,7 @@ import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persi
 import { type PersistedClient, removeOldestQuery } from "@tanstack/react-query-persist-client";
 import { keys } from "../keys.ts";
 import type { Api, ExpenseInputBody, ExpenseUpdateBody, PaymentInputBody } from "../endpoints.ts";
-import { isApiError, NetworkError } from "../errors.ts";
+import { ApiError, isApiError, NetworkError } from "../errors.ts";
 import { useApi } from "./ApiProvider.tsx";
 import { mutationOptions, mutations, type Mutations } from "./mutations.ts";
 
@@ -55,12 +55,29 @@ export function withId<N extends Queued>(name: N, v: Vars<N>): Vars<N> {
 // Server-side blips worth another go (500: e.g. a database connect timeout). Every queued write is safe to repeat.
 const TRANSIENT = new Set([500, 502, 503, 504]);
 
+/**
+ * The server refused it for good (4xx other than 429): retrying sends the same thing and fails again.
+ * Such a write leaves the lists (the server's own row shows again) and waits in the pending box to be dismissed.
+ * Read from `status`, which survives a restart (the error is then a plain object).
+ */
+export const isFinalError = (e: unknown) => {
+  const s = (e as { status?: unknown } | null)?.status;
+  return typeof s === "number" && s >= 400 && s < 500 && s !== 429;
+};
+
 /** A failed write's message; ApiError.message is not enumerable, so after a restart it's a plain object. */
 export const failMessage = (e: unknown) => (e as { message?: unknown } | null)?.message as string | undefined || "Couldn't save";
 
 /** One serial lane ("sync" scope) so a comment on an expense created offline waits for that expense. */
 export const queuedOptions = <N extends Queued>(name: N, api: Api, qc: QueryClient) => ({
   ...mutationOptions(name, api, qc),
+  // A write still retrying when its owner signed out must never go out as whoever signs in next (hunt #29).
+  mutationFn: (vars: Vars<N>, ctx?: { meta?: Record<string, unknown> }) => {
+    const owner = ctx?.meta?.owner as string | undefined;
+    const me = qc.getQueryData<{ id: string }>(keys.me())?.id;
+    if (owner && me && me !== owner) return Promise.reject(new ApiError(401, "UNAUTHENTICATED", "Signed out"));
+    return mutationOptions(name, api, qc).mutationFn(vars as never);
+  },
   // Confirmed once the server says so: refreshing the lists happens after, so a dropped connection
   // mid-refetch can't leave a saved write "pending" (and replayed after a restart).
   onSuccess: (data: Data<N>, vars: Vars<N>) => {
@@ -100,6 +117,9 @@ export const watchConflicts = (qc: QueryClient, show: (message: string) => void)
     if (e.type === "updated" && e.action.type === "error" && isApiError(e.action.error, "STALE_EDIT")) show(e.action.error.message);
   });
 
+/** Who queued a write: stored on it (and persisted), so signing back in can tell it is theirs without `me`. */
+const ownerMeta = (qc: QueryClient) => ({ owner: qc.getQueryData<{ id: string }>(keys.me())?.id });
+
 /** Writes restored from storage after a restart only carry their key: this tells them what to run. */
 export function registerQueue(qc: QueryClient, api: Api): void {
   for (const n of QUEUED) qc.setMutationDefaults([n], queuedOptions(n, api, qc) as never);
@@ -111,7 +131,7 @@ export function registerQueue(qc: QueryClient, api: Api): void {
  * Waiting: resolves with the server response.
  */
 export function send<N extends Queued>(qc: QueryClient, name: N, vars: Vars<N>, wait = onlineManager.isOnline()): Promise<Data<N> | null> {
-  const run = new MutationObserver(qc, { mutationKey: [name] }).mutate(withId(name, vars) as never) as Promise<Data<N>>;
+  const run = new MutationObserver(qc, { mutationKey: [name], meta: ownerMeta(qc) }).mutate(withId(name, vars) as never) as Promise<Data<N>>;
   if (wait) return run;
   run.catch(() => {}); // a rejected write stays in the pending list as failed
   return Promise.resolve(null);
@@ -123,7 +143,7 @@ type Callbacks<R> = { onSuccess?: (r: R | null) => void; onError?: (e: Error) =>
 function useQueued<N extends Queued>(name: N) {
   const api = useApi();
   const qc = useQueryClient();
-  const m = useMutation(queuedOptions(name, api, qc) as unknown as UseMutationOptions<Data<N>, Error, Vars<N>>);
+  const m = useMutation({ ...queuedOptions(name, api, qc), meta: ownerMeta(qc) } as unknown as UseMutationOptions<Data<N>, Error, Vars<N>>);
   const mutateAsync = (v: Vars<N>): Promise<Data<N> | null> =>
     onlineManager.isOnline() ? m.mutateAsync(withId(name, v)) : send(qc, name, v);
   const mutate = (v: Vars<N>, o: Callbacks<Data<N>> = {}) =>
@@ -149,6 +169,7 @@ export type PendingWrite = {
   groupId?: string | null;
   userIds: string[];
   failed?: string; // the server rejected it: shown until dismissed
+  final?: boolean; // rejected for good (isFinalError): dismiss only, a retry can't work
 };
 
 const people = (b: ExpenseInputBody | ExpenseUpdateBody) => [
@@ -179,7 +200,7 @@ export function pendingWrite(m: Mutation<any, any, any, any>, lookup: Lookup = (
   if (!isQueued(name) || v === undefined) return null;
   const w = describe(name, v, key, lookup);
   const e = m.state.error;
-  return m.state.status === "error" ? { ...w, failed: failMessage(e) } : w;
+  return m.state.status === "error" ? { ...w, failed: failMessage(e), final: isFinalError(e) } : w;
 }
 
 function describe(name: Queued, v: any, key: number, lookup: Lookup): PendingWrite {
@@ -242,14 +263,18 @@ export const persistOptions = (storage: Storage) => {
     if (!c) return c;
     const stale = c.buster !== CACHE_VERSION || Date.now() - c.timestamp > WEEK;
     const mutations = c.clientState.mutations.map((m) => (m.state.status === "pending" ? { ...m, state: { ...m.state, isPaused: true } } : m));
-    return { buster: CACHE_VERSION, timestamp: stale ? Date.now() : c.timestamp, clientState: { mutations, queries: stale ? [] : c.clientState.queries } };
+    // A read kept after a failed refetch comes back as plain cached data, not as an error screen.
+    const queries = c.clientState.queries.map((q) =>
+      q.state.status === "error" && q.state.data !== undefined ? { ...q, state: { ...q.state, status: "success" as const, error: null, fetchFailureReason: null } } : q);
+    return { buster: CACHE_VERSION, timestamp: stale ? Date.now() : c.timestamp, clientState: { mutations, queries: stale ? [] : queries } };
   };
   return {
     persister: { ...persister, restoreClient },
     maxAge: WEEK,
     buster: CACHE_VERSION,
     dehydrateOptions: {
-      shouldDehydrateQuery: (q: { state: { status: string } }) => q.state.status === "success",
+      // Anything with data, even if its last refetch failed: an error must not wipe the offline copy (hunt #30).
+      shouldDehydrateQuery: (q: { state: { status: string; data?: unknown } }) => q.state.data !== undefined,
       shouldDehydrateMutation: (m: Mutation<any, any, any, any>) =>
         isQueued(m.options.mutationKey?.[0]) && (m.state.status === "pending" || m.state.status === "error"),
     },

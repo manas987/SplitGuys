@@ -1,10 +1,10 @@
 // C3: signing back in after a 401 must not end in a login loop. Writes resent on sign-in carry the new token,
 // and a 401 from a request that did not carry the current token does not sign the user out.
 import { expect, test } from "bun:test";
-import { MutationObserver, QueryClient } from "@tanstack/react-query";
+import { MutationObserver, onlineManager, QueryClient } from "@tanstack/react-query";
 import { createApi } from "../endpoints.ts";
 import { mutationOptions } from "./mutations.ts";
-import { queryDefaults, registerQueue } from "./offline.ts";
+import { persistOptions, queryDefaults, registerQueue, send } from "./offline.ts";
 
 test("re-login: the resent write carries the new token and nobody is signed out", async () => {
   let stored: string | null = "OLD";
@@ -36,4 +36,40 @@ test("re-login: the resent write carries the new token and nobody is signed out"
   expect(stored).toBe("NEW");
   expect(signOuts).toBe(1);
   expect(sent.at(-1)).toBe("Bearer NEW");
+});
+
+test("hunt #28/#30: same person signing back in keeps queued writes even when `me` is gone from the cache", async () => {
+  const user = { id: "u1", name: "U", email: "u@x.dev", defaultCurrency: "USD" };
+  const api = createApi({
+    baseUrl: "",
+    fetch: (async (url: string) => (url.includes("/auth/verify") ? Response.json({ user }) : new Promise(() => {}))) as typeof fetch,
+  });
+  const qc = new QueryClient({ defaultOptions: queryDefaults });
+  registerQueue(qc, api);
+  qc.setQueryData(["me"], user);
+  onlineManager.setOnline(false);
+  void send(qc, "createExpense", { id: "e1" } as never, false);
+  qc.removeQueries({ queryKey: ["me"] }); // e.g. dropped after a failed refetch / restart
+  onlineManager.setOnline(true);
+  await new MutationObserver(qc, mutationOptions("verifyCode", api, qc)).mutate({ email: "u@x.dev", code: "123456" } as never);
+  expect(qc.getMutationCache().getAll().some((m) => m.options.mutationKey?.[0] === "createExpense")).toBe(true);
+});
+
+test("hunt #30: a query whose refetch failed is still persisted with its data", () => {
+  const q = { state: { status: "error", data: { a: 1 } } };
+  expect(persistOptions(undefined as never).dehydrateOptions.shouldDehydrateQuery(q)).toBe(true);
+});
+
+test("hunt #29: a write queued by one person is never sent while someone else is signed in", async () => {
+  const calls: string[] = [];
+  const api = createApi({ baseUrl: "", fetch: (async (url: string) => (calls.push(url), Response.json({ id: "e1" }, { status: 201 }))) as typeof fetch });
+  const qc = new QueryClient({ defaultOptions: queryDefaults });
+  registerQueue(qc, api);
+  qc.setQueryData(["me"], { id: "alice" });
+  onlineManager.setOnline(false);
+  void send(qc, "createExpense", { id: "e1" } as never, false);
+  qc.setQueryData(["me"], { id: "bob" }); // bob signed in on this device
+  onlineManager.setOnline(true);
+  await qc.resumePausedMutations();
+  expect(calls.filter((u) => u.includes("/expenses"))).toEqual([]);
 });

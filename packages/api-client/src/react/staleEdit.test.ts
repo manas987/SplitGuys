@@ -2,7 +2,7 @@ import { afterEach, expect, test } from "bun:test";
 import { onlineManager, QueryClient } from "@tanstack/react-query";
 import { createApi } from "../endpoints.ts";
 import { fakeFetch, json } from "../testUtils.ts";
-import { pendingWrite, queryDefaults, registerQueue, send, watchConflicts } from "./offline.ts";
+import { dismissWrite, isFinalError, pendingWrite, queryDefaults, registerQueue, send, watchConflicts } from "./offline.ts";
 
 afterEach(() => onlineManager.setOnline(true));
 const input = { groupId: "g", description: "Dinner", currencyCode: "USD", amountMinor: "100", date: "2026-01-01",
@@ -38,4 +38,17 @@ test("my own two queued edits of one expense don't conflict with each other", as
   onlineManager.setOnline(true);
   await qc.resumePausedMutations();
   expect(calls.map((c) => JSON.parse(String(c.init.body)).baseUpdatedAt)).toEqual(["v1", "v2"]);
+});
+
+test("hunt #26: a stale edit is final, so it leaves the lists and is listed to dismiss; dismissing removes it", async () => {
+  const { qc } = setup(() => json(409, { error: { code: "STALE_EDIT", message: "changed" } }));
+  await send(qc, "updateExpense", { expenseId: "e1", input }, true).catch(() => {});
+  const [m] = qc.getMutationCache().getAll();
+  const w = pendingWrite(m!, () => undefined)!;
+  expect(w.final).toBe(true);
+  expect(isFinalError({ status: 409 })).toBe(true);
+  expect(isFinalError({ status: 429 })).toBe(false);
+  expect(isFinalError({ status: 503 })).toBe(false);
+  dismissWrite(qc, m!.mutationId);
+  expect(qc.getMutationCache().getAll()).toHaveLength(0);
 });

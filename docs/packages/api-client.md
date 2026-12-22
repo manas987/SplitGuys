@@ -93,3 +93,11 @@ Offline queue and live sync: see [../architecture/offline-and-sync.md](../archit
 
 ## Known issues
 None.
+
+## Offline rules added 2026-12-23 (hunt)
+
+- `isFinalError(e)`: a 4xx other than 429. Such a failed write leaves `useWithPending` lists and is listed by `PendingWrites` with Dismiss (`dismissWrite`); retry only for the others.
+- Queued writes carry `meta.owner` (the signed-in user id). `signedIn` uses it when `me` is missing, and `queuedOptions.mutationFn` refuses to send a write while someone else is signed in.
+- `shouldDehydrateQuery` persists any query with data (also after a failed refetch); restore turns such entries back into `success`.
+- Query hooks are wrapped in `held()`: with data on screen, an error is hidden except 403/404.
+- Non-queued mutations (`useNamed`) use `networkMode: "always"`: offline they fail at once with `NetworkError`.
