@@ -12,7 +12,7 @@ import Paperclip from "lucide-react-native/icons/paperclip";
 import Wallet from "lucide-react-native/icons/wallet";
 import X from "lucide-react-native/icons/x";
 import { type ComponentRef, useEffect, useRef, useState } from "react";
-import { Pressable, ScrollView, TextInput, View } from "react-native";
+import { Pressable, TextInput, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { errorMessage, payerSummary } from "@/features/format";
 import { haptic, Button, Card, Chip, Header, Input, Loading, Screen, Text, radius, toast, type, useColors, useConfirm } from "@/ui";
@@ -154,7 +154,7 @@ export function ExpenseFormScreen({ initial, expense }: { initial: With; expense
         </View>
         {summary ? <Animated.View entering={FadeIn}><Text testID="expense-preview" variant="caption" color="textMuted">{summary}</Text></Animated.View> : null}
       </Card>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8 }}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         <Chip testID="expense-payer" icon={optIcon(Wallet)} label={`${payerSummary(form.payer, me.id, nameOf)} ▾`} onPress={() => setSheet("payer")} />
         <Chip testID="expense-split" icon={optIcon(Divide)} label={`${SPLIT_LABEL[form.splitType]} ▾`} error={splitErr} onPress={() => setSheet("split")} />
         <Chip testID="expense-date" icon={optIcon(Calendar)} label={form.date === todayIso() ? "Today" : shortDate(form.date)} onPress={() => setSheet("date")} />
@@ -163,7 +163,7 @@ export function ExpenseFormScreen({ initial, expense }: { initial: With; expense
           onPress={async () => setReceipt((await pickReceipt()) ?? receipt)} />
         {receipt ? <Chip testID="expense-receipt-remove" icon={optIcon(X)} label="Remove receipt" onPress={() => setReceipt(null)} /> : null}
         {showNotes ? null : <Chip testID="expense-add-note" icon={optIcon(NotebookPen)} label="Note" onPress={() => setShowNotes(true)} />}
-      </ScrollView>
+      </View>
       {splitErr ? <Text testID="expense-error" color="danger">{built.error}</Text> : null}
       {hint ? <Text testID="expense-hint" variant="caption" color="textMuted">{hint}</Text> : null}
       {showNotes ? (
