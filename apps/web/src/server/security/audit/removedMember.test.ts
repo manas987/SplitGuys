@@ -83,3 +83,14 @@ describe("soft-deleted expense (B-13)", () => {
     expect((await api("POST", "expenses/[id]/comments", { auth: w.A, ...id(w), body: { content: "hi" } })).status).toBe(201);
   });
 });
+
+describe("upper-case ids (C1)", () => {
+  test("upper-case userId cannot remove a member who owes, nor a friend with a balance", async () => {
+    const w = await world();
+    const userId = w.c.id.toUpperCase();
+    const r = await api("DELETE", "groups/[id]/members/[userId]", { auth: w.A, params: { id: w.g.id.toUpperCase(), userId } });
+    expect(r.status).toBe(409);
+    const f = await api("DELETE", "friends/[userId]", { auth: w.A, params: { userId } });
+    expect(f.status).toBe(409);
+  });
+});

@@ -105,3 +105,9 @@ test("audit: Name rejects control and bidi-override characters (keeps emoji ZWJ 
   expect(Name.safeParse("a\u0007b").success).toBe(false);
   expect(Name.safeParse("👨‍👩‍👧 Family").success).toBe(true);
 });
+
+test("Uuid lower-cases, so ids from bodies match Postgres and lock keys", () => {
+  expect(Uuid.parse("6F1C2A8E-3B4D-4E5F-9A6B-7C8D9E0F1A2B")).toBe(
+    "6f1c2a8e-3b4d-4e5f-9a6b-7c8d9e0f1a2b",
+  );
+});

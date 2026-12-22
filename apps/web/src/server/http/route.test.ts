@@ -212,6 +212,12 @@ test("path params must be UUIDs (else 404) and are passed through", async () => 
   expect((await call(h, { params: { id: "1 OR 1=1" } })).status).toBe(404);
 });
 
+test("path params are lower-cased so Map lookups and locks match Postgres ids", async () => {
+  const h = route({ auth: false }, ({ params }) => params);
+  const res = await call(h, { params: { id: ID.toUpperCase() } });
+  expect(await res.json()).toEqual({ id: ID.toLowerCase() });
+});
+
 describe("rate limit", () => {
   test("per client: over the limit → 429 RATE_LIMITED with Retry-After", async () => {
     const h = route(

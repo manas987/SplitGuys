@@ -52,6 +52,9 @@
 | B-42 | ✅ | **Fixed** · A create re-sent with the same id and changed fields returned the old expense; now 409, clients renew the id | `shared/idempotent.ts` |
 | B-43 | ✅ | **Fixed** · The offline queue did not retry a 500 | `api-client/react/offline.ts` |
 | B-44 | ✅ | **Fixed** · Invite emails could be used for spam or phishing: per-sender, per-address and app-wide caps; names stripped of links | `mail/invite.ts` |
+| B-45 | ✅ | **Fixed** (hunt C1) · An upper-case user id in the path skipped the zero-balance check on remove/leave/remove-friend; path params and body uuids are now lower-cased | `http/route.ts`, `validator/common.ts` |
+| B-46 | ✅ | **Fixed** (hunt C2) · Mobile edit: changing who and back kept the other group's form; the form now tracks the key it was built for | `mobile/features/expenses/formForWho.ts` |
+| B-47 | ✅ | **Fixed** (hunt C3) · Mobile login loop after an expired session: resent writes went out before the new token was stored and their 401 signed out again | `api-client/client.ts`, `endpoints.ts`, `mobile/state/api.ts` |
 
 ## U: UX and UI
 

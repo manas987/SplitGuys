@@ -1,7 +1,7 @@
 import type { Expense } from "@repo/api-client";
 import { onlineManager } from "@tanstack/react-query";
 import { useCreateExpense, useUpdateExpense, useUploadReceipt } from "@repo/api-client/react";
-import { buildExpenseInput, type ExpenseForm, formFromExpense, freshIdOnChange, getCurrency, hasKeptPayers, isDirty, todayIso, newForm, preview, sanitizeAmountInput, shortDate, suggestCategory } from "@repo/core";
+import { buildExpenseInput, type ExpenseForm, freshIdOnChange, getCurrency, hasKeptPayers, isDirty, preview, todayIso, sanitizeAmountInput, shortDate, suggestCategory } from "@repo/core";
 import { randomUUID } from "expo-crypto";
 import { Image } from "expo-image";
 import { router, useNavigation, usePreventRemove } from "expo-router";
@@ -22,6 +22,7 @@ import { pickReceipt, type PickedReceipt } from "./receipt";
 import { SPLIT_CHIP, SplitSheet } from "./SplitSheet";
 import { usePeople, type With } from "./usePeople";
 import { WhoField } from "./WhoField";
+import { type Built, formForWho } from "./formForWho";
 
 type SheetName = "payer" | "split" | "currency" | "category" | "date" | null;
 
@@ -36,8 +37,8 @@ export function ExpenseFormScreen({ initial, expense }: { initial: With; expense
   // Editing: people on the expense stay nameable (non-friends) and, in its own group, kept even if they left.
   const { me, people, ready, defaultCurrency, groupName, left } =
     usePeople(w, expense && (!w.groupId || w.groupId === expense.groupId) ? expense.users : []);
-  const [form, setForm] = useState<ExpenseForm | null>(null);
-  const base = useRef<ExpenseForm | null>(null);
+  const [made, setMade] = useState<Built | null>(null);
+  const form = made?.form ?? null;
   const [leaving, setLeaving] = useState(false);
   const [sheet, setSheet] = useState<SheetName>(null);
   const [receipt, setReceipt] = useState<PickedReceipt | null>(null);
@@ -57,23 +58,20 @@ export function ExpenseFormScreen({ initial, expense }: { initial: With; expense
 
   useEffect(() => {
     if (!ready || !me) return;
-    const ids = people.map((p) => p.id);
-    setForm((f) => {
-      if (expense && withKey === firstKey) return f ?? (base.current = formFromExpense(expense, ids));
-      // A picked group brings its own currency (as on web); picking friends keeps what's set.
-      const currencyCode = (w.groupId ? defaultCurrency : f?.currencyCode) ?? defaultCurrency;
-      const fresh = newForm({ me: me.id, people: ids, currencyCode, groupId: w.groupId, date: f?.date ?? todayIso() });
-      return f ? { ...fresh, description: f.description, amount: f.amount, category: f.category, details: f.details, baseUpdatedAt: f.baseUpdatedAt } : (base.current = fresh);
+    const who = { me: me.id, key: withKey, firstKey, groupId: w.groupId, people: people.map((p) => p.id), defaultCurrency, expense };
+    setMade((b) => {
+      const n = formForWho(b, who);
+      return n.base ? n : { ...n, base: b?.base };
     });
   }, [ready, withKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Closing a filled form asks first (X, back gesture, hardware back).
-  const dirty = !!form && (isDirty(base.current, form) || !!receipt);
+  const dirty = !!form && (isDirty(made?.base ?? null, form) || !!receipt);
   const allowLeave = usePreventRemove(dirty && !leaving, ({ repeat }) =>
     ask({ title: "Discard changes?", message: "What you typed will be lost.", confirmLabel: "Discard", onConfirm: () => { setLeaving(true); repeat(); } }));
 
   if (!form || !me) return <Screen><Header close title={title} testID="expense-close" /><Loading /></Screen>;
-  const set = (p: Partial<ExpenseForm>) => setForm({ ...form, ...p });
+  const set = (p: Partial<ExpenseForm>) => setMade((b) => b && { ...b, form: { ...b.form, ...p } });
   const gone = [...(left ?? [])].filter((id) => form.payer === id || form.included.includes(id));
   const built = buildExpenseInput(form);
   const nameOf = (id: string) => people.find((p) => p.id === id)?.name ?? "Someone";

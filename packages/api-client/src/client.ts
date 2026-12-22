@@ -9,8 +9,10 @@ export type ClientOptions = {
   credentials?: RequestCredentials;
   /** Mobile bearer mode. */
   getToken?: () => string | null | undefined | Promise<string | null | undefined>;
-  /** Called on 401 UNAUTHENTICATED (expired/missing session). */
-  onUnauthorized?: () => void;
+  /** Mobile bearer mode: stores the token from a sign-in before that call resolves, so writes resent on sign-in carry it. */
+  onToken?: (token: string) => unknown;
+  /** Called on 401 UNAUTHENTICATED (expired/missing session) with the token the request carried (null: none). */
+  onUnauthorized?: (tokenSent: string | null) => void;
   fetch?: typeof fetch;
   /** A request with no answer by then fails as a NetworkError (uploads get 4×). */
   timeoutMs?: number;
@@ -87,7 +89,7 @@ export function createClient(opts: ClientOptions) {
 
     if (!res.ok) {
       const err = await toApiError(res);
-      if (err.code === "UNAUTHENTICATED") opts.onUnauthorized?.();
+      if (err.code === "UNAUTHENTICATED") opts.onUnauthorized?.(token ?? null);
       throw err;
     }
     if (res.status === 204) return undefined as T;

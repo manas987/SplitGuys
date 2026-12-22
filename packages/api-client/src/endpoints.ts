@@ -44,7 +44,11 @@ export function createApi(opts: ClientOptions) {
       /** Mails a 6-digit code (10 min, 5 guesses). `newUser`: no account yet, so verify needs a name. 429. */
       start: (body: AuthStartInput) => r<{ newUser: boolean }>("POST", "/auth/start", { body }),
       /** Code → session (creates/claims the account). 400 INVALID_CODE, NAME_REQUIRED; 429. */
-      verify: (body: VerifyCodeInput) => r<AuthResponse>("POST", "/auth/verify", { body }),
+      verify: async (body: VerifyCodeInput) => {
+        const res = await r<AuthResponse>("POST", "/auth/verify", { body });
+        if (res.token) await opts.onToken?.(res.token);
+        return res;
+      },
       logout: () => r<void>("POST", "/auth/logout"),
     },
     me: {

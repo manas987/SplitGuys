@@ -18,7 +18,7 @@ Routes pass a schema to `route({ body, query })` (`apps/web/src/server/http/rout
 
 ## API / interface
 ### common.ts
-- `Uuid` z.uuid.
+- `Uuid` z.uuid, lower-cased (ids are compared as text in Maps and lock keys).
 - `CurrencyCode` string refined by core `isCurrency`.
 - `MinorString` `^(0|[1-9]\d{0,11})$` → bigint (no leading zeros, ≤12 digits).
 - `AmountMinor` MinorString with `0 < v ≤ 100000000000`.

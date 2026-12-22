@@ -126,8 +126,10 @@ export function route<
       const user = opts.auth ? await resolveUser(req) : null;
       if (opts.auth && !user) throw unauthenticated(staleCookie(req));
       if (rl?.per === "user") await limit(rl, user?.id ?? clientKey(req));
-      const params = (await next?.params) ?? {};
-      if (!Object.values(params).every((p) => UUID_RE.test(p))) throw notFound(); // every §5 path param is a uuid
+      const raw = (await next?.params) ?? {};
+      if (!Object.values(raw).every((p) => UUID_RE.test(p))) throw notFound(); // every §5 path param is a uuid
+      // Lower-case once: Postgres returns lower-case uuids, and Map keys / advisory-lock hashes are case-sensitive.
+      const params = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, v.toLowerCase()]));
       const body = opts.body ? parse(opts.body, await readJson(req)) : undefined;
       const query = opts.query
         ? parse(opts.query, Object.fromEntries(new URL(req.url).searchParams))

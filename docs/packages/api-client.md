@@ -22,10 +22,10 @@
 Imports: `@repo/api-client` (non-React), `@repo/api-client/react`. Peer deps: `@tanstack/react-query`, `react`.
 
 ## How it works
-`createApi({baseUrl, credentials?, getToken?, onUnauthorized?, fetch?})` → `request(method, path, {body, query, signal})`:
+`createApi({baseUrl, credentials?, getToken?, onToken?, onUnauthorized?, fetch?})` → `request(method, path, {body, query, signal})`:
 1. Prefix `/api`; JSON body sets `Content-Type`; `FormData` passes through (multipart).
 2. `getToken()` → `Authorization: Bearer` (mobile); web passes `credentials: "include"` and `baseUrl: ""`.
-3. fetch throws → `NetworkError` (AbortError re-thrown). Non-2xx → `ApiError(status, code, message, details, retryAfterSec)` from the `{error}` body (unparsable → code `INTERNAL`); `UNAUTHENTICATED` calls `onUnauthorized()`.
+3. fetch throws → `NetworkError` (AbortError re-thrown). Non-2xx → `ApiError(status, code, message, details, retryAfterSec)` from the `{error}` body (unparsable → code `INTERNAL`); `UNAUTHENTICATED` calls `onUnauthorized(tokenSent)` with the token the request carried. `auth.verify` awaits `onToken(token)` before resolving, so writes resent on sign-in carry the new token.
 4. 204 → undefined; else `JSON.parse(text)`. Money stays as strings.
 
 Offline queue and live sync: see [../architecture/offline-and-sync.md](../architecture/offline-and-sync.md).

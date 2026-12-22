@@ -1,7 +1,7 @@
 import { isCurrency } from "@repo/core";
 import { z } from "zod";
 
-export const Uuid = z.uuid();
+export const Uuid = z.uuid().toLowerCase(); // ids are compared as JS strings (Maps, lock keys)
 /** Any 8-4-4-4-12 hex id (route params, cursors, join links); looser than `Uuid`, which checks the RFC version bits. */
 export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Receipt upload cap, checked by the server and before upload on web. */

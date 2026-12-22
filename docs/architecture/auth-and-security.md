@@ -40,7 +40,7 @@
 
 ### Clients
 - Web: cookie only, `credentials: "include"`. `onUnauthorized` → `toLogin()` replaces location with `/login?next=…` (`apps/web/src/lib/api.ts`). `proxy.ts` only checks cookie presence for `/dashboard`, `/groups`, … and redirects `/login` → `/dashboard` when a cookie exists.
-- Mobile: token in `expo-secure-store` under `sw.token` (never AsyncStorage). `onUnauthorized` → `signOut()` clears token and `queryClient`; `Stack.Protected` routes to `(auth)/login`.
+- Mobile: token in `expo-secure-store` under `sw.token` (never AsyncStorage). `onUnauthorized` → `signOut()` clears token and `queryClient`, but only when the 401 was for the token stored now (a request sent before a fresh sign-in is ignored, C3); `auth.verify` stores the new token via `onToken` before resolving; `Stack.Protected` routes to `(auth)/login`.
 
 Invite emails carry sender-typed names (inviter, group) with links, domains, IPs and control characters stripped, capped at 60 characters (`mail/invite.ts` `cleanName`).
 
