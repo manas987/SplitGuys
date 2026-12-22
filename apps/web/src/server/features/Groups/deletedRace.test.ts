@@ -1,7 +1,9 @@
 import { beforeEach, expect, test } from "bun:test";
 import { pool } from "../../db/client";
 import { makeGroup, makeUser, resetDb, waitForLockWaiters } from "../../test/fixtures";
-import { updateGroup } from "./groupsService";
+import { deleteAccount } from "../Me/deleteAccount";
+import { groupDetail } from "./groupView";
+import { restoreGroup, updateGroup } from "./groupsService";
 import { addMember } from "./membersService";
 
 beforeEach(resetDb);
@@ -30,3 +32,12 @@ for (const [what, write] of [
     expect(rows[0]).toMatchObject({ n: 1 });
     expect(rows[0].name).not.toBe("Renamed");
   }, 15000);
+
+test("hunt #63: a restored group doesn't list deleted accounts as members (apps would preselect them)", async () => {
+  const [a, x] = [await makeUser(), await makeUser()];
+  const g = await makeGroup(a, [x]);
+  await pool().query("UPDATE groups SET deleted_at = now(), deleted_by = $2 WHERE id = $1", [g.id, a.id]);
+  await deleteAccount(pool(), x.id); // keeps the membership in the deleted group
+  await restoreGroup(pool(), a.id, g.id);
+  expect((await groupDetail(pool(), g.id, a.id)).members.map((m) => m.id)).toEqual([a.id]);
+});

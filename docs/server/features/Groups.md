@@ -61,3 +61,4 @@ All need auth. Invite codes are uuids, so `route()`'s uuid param check applies.
 F-01, F-08, F-09.
 
 - Lock order (hunt #59): user advisory locks before row locks. Member removal holds rows, so it only *tries* the user lock; busy → 409 `BALANCE_NOT_ZERO` "being saved; try again".
+- Group detail `members` leaves out deleted accounts (hunt #63); `memberBalances` still has their zero rows.

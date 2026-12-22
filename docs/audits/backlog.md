@@ -76,6 +76,7 @@
 | B-66 | ✅ | **Fixed** (hunt #48, #50) · Mobile login: a double submit (keyboard + button) lost the session; a failed/limited resend was invisible or locked "Sign in" | mobile `AuthForm.tsx` |
 | B-67 | ✅ | **Fixed** (hunt #59) · Account deletion deadlocked (500) with an expense being saved (row lock before the user lock) and with a member removal (rows then user lock, the reverse order); deletion takes the user lock first with `FOR NO KEY UPDATE`, removal uses a try-lock → retryable 409 | `Me/deleteAccount.ts`, `Groups/membersService.ts`, `Me/deleteLocks.test.ts` |
 | B-68 | ✅ | **Fixed** (hunt #65) · Settings, cover and add-member could land in a group deleted at the same moment (only the membership row was locked); they now lock the group row (`requireMember(…, "group")`), wait for the delete and 404. Moving an expense in is still covered by delete's ledger check (accepted: a zero-net expense can move in at the same instant) | `shared/access.ts`, `groupsService.ts`, `coverService.ts`, `membersService.ts` |
+| B-69 | ✅ | **Fixed** (hunt #63) · A restored group listed deleted accounts as members, so web and mobile preselected them and every new expense failed; group detail now leaves them out of `members` (works for old APKs too) | `Groups/groupView.ts` |
 
 ## U: UX and UI
 

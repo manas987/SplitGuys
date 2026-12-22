@@ -31,7 +31,9 @@ export async function detailOf(db: Db, g: GroupRow, me: string): Promise<Omit<Gr
   const memberBalances = b.memberBalances.map((m) => ({ userId: m.userId, balances: m.balances.map(money) }));
   return {
     ...g,
-    members,
+    // A deleted account can only have left settled; listing it in a restored group made every app preselect someone
+    // the server refuses (hunt #63). Its (zero) balances and its expenses' "Deleted user" stay.
+    members: members.filter((u) => u.status !== "deleted"),
     myBalances: memberBalances.find((m) => m.userId === me)?.balances ?? [],
     memberBalances,
     originalDebts: b.originalDebts.map(debt),
