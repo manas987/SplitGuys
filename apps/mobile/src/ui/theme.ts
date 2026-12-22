@@ -1,9 +1,9 @@
 import { useColorScheme } from "react-native";
 
-// Copied from docs/product/design-system.md §2. ponytail: two copies of ~30 values (web globals.css); extract a package if they drift.
+// From docs/product/design-system.md §2 (mobile light canvas is pure white; web still uses the paper tones). ponytail: two copies of ~30 values (web globals.css); extract a package if they drift.
 const light = {
-  bg: "#F7F5F0", bgSubtle: "#EFECE5", surface: "#FFFFFF", surfaceRaised: "#FFFFFF",
-  border: "#E4E0D7", borderStrong: "#CFCAC0",
+  bg: "#FFFFFF", bgSubtle: "#F4F4F5", surface: "#FFFFFF", surfaceRaised: "#FFFFFF",
+  border: "#E6E6E8", borderStrong: "#D1D1D6",
   text: "#141413", textMuted: "#6B675F", textFaint: "#767167",
   ink: "#141413", onInk: "#FFFFFF",
   owed: "#17784D", owedBg: "#E3F3EA", owe: "#BA3E0B", oweBg: "#FCEAE1", settled: "#6B675F",

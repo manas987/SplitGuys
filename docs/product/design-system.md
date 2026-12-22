@@ -64,12 +64,12 @@ light/dark values sit behind them.
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `bg` | `#F7F5F0` | `#0C0C0B` | App canvas (paper, from Caravan/Bharat) |
-| `bg-subtle` | `#EFECE5` | `#141413` | Sidebar, grouped-list background, input fill |
+| `bg` | `#F7F5F0` (mobile: `#FFFFFF`) | `#0C0C0B` | App canvas (web: paper; mobile: pure white since 2026-12-22) |
+| `bg-subtle` | `#EFECE5` (mobile: `#F4F4F5`) | `#141413` | Sidebar, grouped-list background, input fill |
 | `surface` | `#FFFFFF` | `#1A1A18` | Cards, sheets, modals |
 | `surface-raised` | `#FFFFFF` | `#22221F` | Popovers, menus |
-| `border` | `#E4E0D7` | `#2A2A27` | Hairlines, card borders |
-| `border-strong` | `#CFCAC0` | `#3A3A36` | Input borders, focus base |
+| `border` | `#E4E0D7` (mobile: `#E6E6E8`) | `#2A2A27` | Hairlines, card borders |
+| `border-strong` | `#CFCAC0` (mobile: `#D1D1D6`) | `#3A3A36` | Input borders, focus base |
 | `text` | `#141413` | `#F3F0E8` | Primary text |
 | `text-muted` | `#6B675F` | `#A39F96` | Secondary text, meta |
 | `text-faint` | `#9C978D` | `#6E6A63` | Placeholders, disabled |
