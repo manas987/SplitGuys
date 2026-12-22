@@ -1,11 +1,11 @@
-import { friendBalances } from "@repo/core";
+import { debtBalances } from "@repo/core";
 import type { Friend, FriendDetail, PublicUser } from "@repo/validator/responses";
 import type { Db } from "../../db/client";
 import { withTx } from "../../db/client";
 import { badRequest, conflict, notFound } from "../../http/errors";
 import { FRIEND_IDS, areFriends, befriend, canSeeUser, lockUsers, pair } from "../shared/access";
 import { logActivity } from "../shared/activity";
-import { loadLedger, money } from "../shared/ledger";
+import { money, myDebts } from "../shared/ledger";
 import { type Invitee, sendInvites } from "../../mail/invite";
 import { PUBLIC_COLS, findOrInvite, publicUsers } from "../shared/users";
 
@@ -17,9 +17,9 @@ async function friendUsers(db: Db, me: string): Promise<PublicUser[]> {
   return rows;
 }
 
-/** My balance with every user I share expenses with (+ = they owe me). */
+/** My balance with every user I share expenses with (+ = they owe me), as groups settle them. */
 export async function balancesWith(db: Db, me: string) {
-  return friendBalances(await loadLedger(db, { userId: me }), me);
+  return debtBalances(await myDebts(db, me), me);
 }
 
 /** `bal`: my balances when the caller already has them (one ledger load per request). */
@@ -55,10 +55,10 @@ export async function getFriend(db: Db, me: string, friendId: string): Promise<F
   if (!(await canSeeUser(db, me, friendId))) throw notFound();
   const [user] = await publicUsers(db, [friendId]);
   if (!user) throw notFound();
-  const ledger = await loadLedger(db, { userId: me });
+  const debts = await myDebts(db, me);
   const of = (groupId: string | null) =>
-    (friendBalances(ledger.filter((e) => e.groupId === groupId), me).get(friendId) ?? []).map(money);
-  const owing = [...new Set(ledger.flatMap((e) => (e.groupId ? [e.groupId] : [])))].filter((g) => of(g).length);
+    (debtBalances(debts.filter((d) => d.groupId === groupId), me).get(friendId) ?? []).map(money);
+  const owing = [...new Set(debts.flatMap((d) => (d.groupId ? [d.groupId] : [])))].filter((g) => of(g).length);
   const { rows: shared } = await db.query<{ id: string; name: string }>(
     `SELECT g.id, g.name FROM groups g
      WHERE g.deleted_at IS NULL AND (
@@ -75,7 +75,7 @@ export async function getFriend(db: Db, me: string, friendId: string): Promise<F
   }));
   const nonGroup = of(null);
   if (nonGroup.length) groups.push({ groupId: null, groupName: null, balances: nonGroup });
-  return { user, balances: (friendBalances(ledger, me).get(friendId) ?? []).map(money), groups };
+  return { user, balances: (debtBalances(debts, me).get(friendId) ?? []).map(money), groups };
 }
 
 export async function removeFriend(db: Db, me: string, friendId: string): Promise<void> {

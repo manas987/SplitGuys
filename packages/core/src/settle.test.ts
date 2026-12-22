@@ -27,10 +27,10 @@ test("sanitizeAmountInput keeps digits, one dot per number and maths; comma beco
 
 describe("groupSettleDebts", () => {
   const d = (fromUserId: string, toUserId: string) => ({ fromUserId, toUserId, currencyCode: "USD", amountMinor: "100" });
-  test("only debts involving me, mine-to-pay first, tagged with the group; follows the group's simplify setting", () => {
-    const g = { id: "g1", simplifyDebts: false, originalDebts: [d("b", "c"), d("b", "me"), d("me", "c")], simplifiedDebts: [d("me", "b")] };
+  test("only settleable debts involving me (simplifiedDebts, whatever simplify says), mine-to-pay first, tagged", () => {
+    const g = { id: "g1", simplifyDebts: false, originalDebts: [d("x", "me")], simplifiedDebts: [d("b", "c"), d("b", "me"), d("me", "c")] };
     expect(groupSettleDebts(g, "me")).toEqual([{ groupId: "g1", ...d("me", "c") }, { groupId: "g1", ...d("b", "me") }]);
-    expect(groupSettleDebts({ ...g, simplifyDebts: true }, "me")).toEqual([{ groupId: "g1", ...d("me", "b") }]);
+    expect(groupSettleDebts({ ...g, simplifyDebts: true }, "me")).toEqual(groupSettleDebts(g, "me"));
   });
   test("mineFirst orders debts I owe before ones owed to me, keeping order otherwise", () => {
     expect(mineFirst([d("b", "me"), d("me", "c"), d("x", "me")], "me")).toEqual([d("me", "c"), d("b", "me"), d("x", "me")]);

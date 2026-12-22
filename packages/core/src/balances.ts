@@ -23,17 +23,15 @@ export function netByCurrency(expenses: BalanceExpense[]): Map<string, Nets> {
   return out;
 }
 
-/** friend → per-currency balance with me (+ = they owe me), from each expense's own debts. */
-export function friendBalances(expenses: BalanceExpense[], meId: string): Map<string, Money[]> {
+/** friend → per-currency balance with me (+ = they owe me), from debts that involve me. */
+export function debtBalances(debts: Debt[], meId: string): Map<string, Money[]> {
   const acc = new Map<string, Nets>(); // friend → currency → amount
-  for (const e of expenses) {
-    for (const d of pairwiseDebts(expenseDebts(e.shares, e.currencyCode))) {
-      const [friend, sign] = d.toUserId === meId ? [d.fromUserId, 1n] : d.fromUserId === meId ? [d.toUserId, -1n] : [];
-      if (!friend) continue;
-      const row = acc.get(friend) ?? new Map();
-      add(row, e.currencyCode, sign! * d.amountMinor);
-      acc.set(friend, row);
-    }
+  for (const d of debts) {
+    const [friend, sign] = d.toUserId === meId ? [d.fromUserId, 1n] : d.fromUserId === meId ? [d.toUserId, -1n] : [];
+    if (!friend) continue;
+    const row = acc.get(friend) ?? new Map();
+    add(row, d.currencyCode, sign! * d.amountMinor);
+    acc.set(friend, row);
   }
   const out = new Map<string, Money[]>();
   for (const [friend, row] of acc) {
@@ -41,6 +39,27 @@ export function friendBalances(expenses: BalanceExpense[], meId: string): Map<st
     if (balances.length) out.set(friend, balances);
   }
   return out;
+}
+
+/** friend → per-currency balance with me (+ = they owe me), from each expense's own debts (non-group). */
+export const friendBalances = (expenses: BalanceExpense[], meId: string): Map<string, Money[]> =>
+  debtBalances(expenses.flatMap((e) => pairwiseDebts(expenseDebts(e.shares, e.currencyCode))), meId);
+
+/**
+ * The debts a group can actually settle, per currency: the pairwise debts, except net (simplified) debts when
+ * the group simplifies, when a pairwise debt involves someone no longer a member (it could never be paid), or
+ * when everyone is at zero (nothing is owed). Leave/remove, account deletion, the payment cap and friend
+ * balances all use this list, so what is shown is what can be paid.
+ */
+export function settleableDebts(expenses: BalanceExpense[], memberIds: string[], simplify: boolean): Debt[] {
+  const nets = netByCurrency(expenses);
+  const members = new Set(memberIds);
+  const pairwise = pairwiseDebts(expenses.flatMap((e) => expenseDebts(e.shares, e.currencyCode)));
+  return [...nets.keys()].sort(byId).flatMap((code) => {
+    const own = pairwise.filter((d) => d.currencyCode === code);
+    const leftOne = own.some((d) => !members.has(d.fromUserId) || !members.has(d.toUserId));
+    return simplify || leftOne ? simplifyDebts(nets.get(code)!, code) : own;
+  });
 }
 
 export function groupBalances(expenses: BalanceExpense[], memberIds: string[], simplify: boolean) {
@@ -56,7 +75,8 @@ export function groupBalances(expenses: BalanceExpense[], memberIds: string[], s
     }),
   }));
   const originalDebts = pairwiseDebts(expenses.flatMap((e) => expenseDebts(e.shares, e.currencyCode)));
-  const simplifiedDebts: Debt[] = simplify ? codes.flatMap((c) => simplifyDebts(nets.get(c)!, c)) : originalDebts;
+  // The debts to settle (shown and payable), simplified or not: see settleableDebts.
+  const simplifiedDebts = settleableDebts(expenses, memberIds, simplify);
   return { memberBalances, originalDebts, simplifiedDebts };
 }
 

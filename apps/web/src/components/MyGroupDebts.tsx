@@ -12,7 +12,7 @@ import { Button } from "./ui/button";
 export function MyGroupDebts({ group: g, meId }: { group: GroupDetail; meId: string }) {
   const { set } = useQueryParams();
   const user = (id: string) => g.members.find((m) => m.id === id) ?? { id, name: "Former member" };
-  const mine = (g.simplifyDebts ? g.simplifiedDebts : g.originalDebts).filter((d) => d.fromUserId === meId || d.toUserId === meId);
+  const mine = g.simplifiedDebts.filter((d) => d.fromUserId === meId || d.toUserId === meId);
   return (
     <Card className="p-5">
       <SectionLabel className="px-0">Your balance</SectionLabel>

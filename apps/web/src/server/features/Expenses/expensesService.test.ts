@@ -128,3 +128,14 @@ test("audit: restoring a live expense is a no-op even if a participant has since
   const { restoreExpense } = await import("./lifecycle");
   expect((await restoreExpense(pool(), a.id, e.id)).deletedAt).toBeNull();
 });
+
+test("non-group: a zero entry doesn't count as taking part (hunt #4)", async () => {
+  const [me, f1, f2] = [await makeUser(), await makeUser(), await makeUser()];
+  await makeFriends(me, f1);
+  await makeFriends(me, f2);
+  const exact = (entries: [string, string][]) => ({ type: "exact" as const, entries: entries.map(([userId, amountMinor]) => ({ userId, amountMinor })) });
+  // me listed with 0, f1 pays for f2: an expense I'm not in.
+  expect(await fail(createExpense(pool(), me.id, input({ payers: [{ userId: f1.id, amountMinor: "1000" }], split: exact([[me.id, "0"], [f2.id, "1000"]]) })))).toBe("NOT_PARTICIPANT_ELIGIBLE");
+  // only me really in it.
+  expect(await fail(createExpense(pool(), me.id, input({ payers: [{ userId: me.id, amountMinor: "1000" }], split: exact([[me.id, "1000"], [f1.id, "0"]]) })))).toBe("NOT_PARTICIPANT_ELIGIBLE");
+});

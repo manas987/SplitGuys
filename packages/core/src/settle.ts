@@ -40,7 +40,7 @@ export function groupSettleDebts<D extends DebtLike>(
   g: { id: string; simplifyDebts: boolean; simplifiedDebts: D[]; originalDebts: D[] },
   me: string,
 ): (D & { groupId: string })[] {
-  const mine = (g.simplifyDebts ? g.simplifiedDebts : g.originalDebts).filter((d) => d.fromUserId === me || d.toUserId === me);
+  const mine = g.simplifiedDebts.filter((d) => d.fromUserId === me || d.toUserId === me);
   return mineFirst(mine, me).map((d) => ({ groupId: g.id, ...d }));
 }
 

@@ -55,6 +55,9 @@
 | B-45 | ✅ | **Fixed** (hunt C1) · An upper-case user id in the path skipped the zero-balance check on remove/leave/remove-friend; path params and body uuids are now lower-cased | `http/route.ts`, `validator/common.ts` |
 | B-46 | ✅ | **Fixed** (hunt C2) · Mobile edit: changing who and back kept the other group's form; the form now tracks the key it was built for | `mobile/features/expenses/formForWho.ts` |
 | B-47 | ✅ | **Fixed** (hunt C3) · Mobile login loop after an expired session: resent writes went out before the new token was stored and their 401 signed out again | `api-client/client.ts`, `endpoints.ts`, `mobile/state/api.ts` |
+| B-48 | ✅ | **Fixed** (hunt #2, #3, B9) · One settleable-debt list (`settleableDebts`) for group page, friend page, payment cap, leave/remove and account deletion: zero-net members still in pairwise debts can't leave, simplified debts can't be paid twice, stranded legacy debts settle on nets, restored payments are capped | `core/balances.ts`, `shared/ledger.ts`, `paymentsService.ts`, `membersService.ts`, `deleteAccount.ts` |
+| B-49 | ✅ | **Fixed** (hunt #4) · A zero share counted as taking part in a non-group expense | `Expenses/expensesService.ts` |
+| B-50 | ✅ | **Fixed** (hunt) · Web "Settle" on a debt between two other members opened "already settled"; Settle is shown only on my debts | `components/GroupBalances.tsx` |
 
 ## U: UX and UI
 

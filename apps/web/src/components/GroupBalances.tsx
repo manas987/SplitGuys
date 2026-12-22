@@ -15,7 +15,7 @@ export function GroupBalances({ group, meId }: { group: GroupDetail; meId: strin
   const { set } = useQueryParams();
   const user = (id: string) => group.members.find((m) => m.id === id) ?? { id, name: "Former member" };
   const name = (id: string) => (id === meId ? "You" : user(id).name);
-  const debts = group.simplifyDebts ? group.simplifiedDebts : group.originalDebts;
+  const debts = group.simplifiedDebts; // the settleable list (pairwise or simplified, see core settleableDebts)
 
   return (
     <div data-testid="group-balances" className="space-y-8">
@@ -66,10 +66,13 @@ export function GroupBalances({ group, meId }: { group: GroupDetail; meId: strin
                   <b className="font-semibold">{name(d.fromUserId)}</b> {d.fromUserId === meId ? "owe" : "owes"} <b className="font-semibold">{name(d.toUserId)}</b>
                 </span>
                 <MoneyText minor={d.amountMinor} currency={d.currencyCode} className="mr-auto font-semibold sm:mr-0" />
-                <Button size="sm" variant="secondary" data-testid="debt-settle"
-                  onClick={() => set({ settle: "1", groupId: group.id, from: d.fromUserId, to: d.toUserId, currency: d.currencyCode })}>
-                  Settle
-                </Button>
+                {/* Only a debt I'm in: I can record what I paid or got, not a payment between two others. */}
+                {d.fromUserId === meId || d.toUserId === meId ? (
+                  <Button size="sm" variant="secondary" data-testid="debt-settle"
+                    onClick={() => set({ settle: "1", groupId: group.id, from: d.fromUserId, to: d.toUserId, currency: d.currencyCode })}>
+                    Settle
+                  </Button>
+                ) : null}
               </li>
             ))}
           </ul>

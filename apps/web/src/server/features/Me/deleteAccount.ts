@@ -1,14 +1,14 @@
-import { friendBalances, netByCurrency } from "@repo/core";
 import { type Db, withTx } from "../../db/client";
 import { conflict } from "../../http/errors";
 import { clearKeys } from "../../security/rateLimit";
 import { removeMemberIn } from "../Groups/membersService";
 import { lockUsers } from "../shared/access";
-import { loadLedger } from "../shared/ledger";
+import { myDebts } from "../shared/ledger";
 
 /**
  * Anonymizes the account; other people's history (expenses, shares, comments, receipts, activity)
- * stays and shows "Deleted user". Requires every balance to be zero: per group, and per person outside groups.
+ * stays and shows "Deleted user". Requires no settleable debt left: in any group (pairwise unless the group
+ * settles on nets) or with anyone outside groups, so nobody is left with a debt they can never pay.
  */
 // Memberships in soft-deleted groups are kept (their ledger is frozen and settled, since only settled groups can
 // be deleted); a restored group shows "Deleted user" as a member, who is never eligible for new expenses.
@@ -16,14 +16,7 @@ export async function deleteAccount(db: Db, userId: string): Promise<void> {
   await withTx(async (c) => {
     await c.query("SELECT 1 FROM users WHERE id = $1 FOR UPDATE", [userId]);
     await lockUsers(c, [userId], true); // in-flight expenses involving me land first, then count
-    const ledger = await loadLedger(c, { userId });
-    const groupIds = new Set(ledger.map((e) => e.groupId));
-    const unsettled = [...groupIds].some((g) => {
-      const part = ledger.filter((e) => e.groupId === g);
-      return g === null
-        ? [...friendBalances(part, userId).values()].some((m) => m.length)
-        : [...netByCurrency(part).values()].some((nets) => nets.get(userId));
-    });
+    const unsettled = (await myDebts(c, userId)).length > 0;
     if (unsettled) throw conflict("BALANCES_NOT_SETTLED", "Settle up with everyone before deleting your account");
 
     const { rows } = await c.query<{ id: string }>(

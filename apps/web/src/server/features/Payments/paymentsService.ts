@@ -1,4 +1,4 @@
-import { formatMoney, groupBalances, paymentShares } from "@repo/core";
+import { formatMoney, friendBalances, paymentShares } from "@repo/core";
 import type { PaymentInput } from "@repo/validator";
 import type { Expense } from "@repo/validator/responses";
 import type { z } from "zod";
@@ -6,7 +6,7 @@ import { type Db, withTx } from "../../db/client";
 import { getExpense } from "../Expenses/expensesService";
 import { overpayment } from "../../http/errors";
 import { createOnce } from "../shared/idempotent";
-import { loadLedger } from "../shared/ledger";
+import { groupDebts, loadLedger } from "../shared/ledger";
 import { compareStored } from "../Expenses/sameContent";
 import { lockEligible, logExpenseActivity, writeExpense } from "../Expenses/expenseWrite";
 
@@ -33,8 +33,10 @@ export async function createPayment(db: Db, me: string, p: z.output<typeof Payme
     },
   };
   const id = await createOnce(db, "expenses", p.id, me, () => withTx(async (c) => {
-    // One payment at a time per pair, so two can't both pay off the same debt.
-    await c.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`pay:${p.groupId}:${[p.fromUserId, p.toUserId].sort()}`]);
+    // One payment at a time per group (simplified debts of different pairs share nets) or per non-group pair,
+    // so two can't both pay off the same debt.
+    const scope = p.groupId ? `pay:${p.groupId}` : `pay:null:${[p.fromUserId, p.toUserId].sort()}`;
+    await c.query("SELECT pg_advisory_xact_lock(hashtext($1))", [scope]);
     await lockEligible(c, me, p.groupId, [p.fromUserId, p.toUserId]);
     await requireOwed(c, p);
     const id = await writeExpense(c, me, { ...data, shares: paymentShares(p.fromUserId, p.toUserId, p.amountMinor) });
@@ -45,20 +47,22 @@ export async function createPayment(db: Db, me: string, p: z.output<typeof Payme
 }
 
 /**
- * No overpaying: at most what `from` owes `to` right now. A group that simplifies offers the simplified debt,
- * the friend page the direct one, so either counts.
+ * No overpaying: at most what `from` owes `to` right now, in the debts the group settles (the same list the
+ * group and friend pages show), or pairwise outside groups.
  */
-async function requireOwed(c: Db, p: z.output<typeof PaymentInput>): Promise<void> {
-  const ledger = p.groupId
-    ? await loadLedger(c, { groupId: p.groupId })
-    : (await loadLedger(c, { userId: p.fromUserId })).filter((e) => e.groupId === null);
-  const simplify = p.groupId
-    ? (await c.query<{ s: boolean }>("SELECT simplify_debts AS s FROM groups WHERE id = $1", [p.groupId])).rows[0]!.s
-    : false;
-  const { originalDebts, simplifiedDebts } = groupBalances(ledger, [], simplify);
-  const owed = [...originalDebts, ...simplifiedDebts]
-    .filter((d) => d.fromUserId === p.fromUserId && d.toUserId === p.toUserId && d.currencyCode === p.currencyCode)
-    .reduce((max, d) => (d.amountMinor > max ? d.amountMinor : max), 0n);
+export async function requireOwed(
+  c: Db,
+  p: { groupId: string | null; fromUserId: string; toUserId: string; currencyCode: string; amountMinor: bigint },
+): Promise<void> {
+  const owed = p.groupId
+    ? ((await groupDebts(c, [p.groupId])).find(
+        (d) => d.fromUserId === p.fromUserId && d.toUserId === p.toUserId && d.currencyCode === p.currencyCode,
+      )?.amountMinor ?? 0n)
+    : -(
+        friendBalances((await loadLedger(c, { userId: p.fromUserId })).filter((e) => e.groupId === null), p.fromUserId)
+          .get(p.toUserId)
+          ?.find((m) => m.currencyCode === p.currencyCode)?.amountMinor ?? 0n
+      );
   if (p.amountMinor > owed)
-    throw overpayment(owed ? `That's more than the ${formatMoney(owed, p.currencyCode)} owed` : "That balance is already settled");
+    throw overpayment(owed > 0n ? `That's more than the ${formatMoney(owed, p.currencyCode)} owed` : "That balance is already settled");
 }

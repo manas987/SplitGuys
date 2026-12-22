@@ -1,8 +1,11 @@
-import type {
-  BalanceExpense,
-  Money as CoreMoney,
-  Debt,
-  Share,
+import {
+  type BalanceExpense,
+  type Money as CoreMoney,
+  type Debt,
+  type Share,
+  expenseDebts,
+  pairwiseDebts,
+  settleableDebts,
 } from "@repo/core";
 import type { Money, Debt as WireDebt } from "@repo/validator/responses";
 import type { Db } from "../../db/client";
@@ -23,19 +26,21 @@ type Row = {
  */
 export async function loadLedger(
   db: Db,
-  f: { groupId: string } | { userId: string },
+  f: { groupId: string } | { userId: string } | { groupIds: string[] },
 ): Promise<LedgerRow[]> {
   const where =
     "groupId" in f
       ? "e.group_id = $1"
-      : "e.id IN (SELECT expense_id FROM expense_shares WHERE user_id = $1)";
+      : "groupIds" in f
+        ? "e.group_id = ANY($1::uuid[])"
+        : "e.id IN (SELECT expense_id FROM expense_shares WHERE user_id = $1)";
   const { rows } = await db.query<Row>(
     `SELECT e.id, e.group_id, e.currency_code, s.user_id, s.paid_minor, s.owed_minor
      FROM expenses e JOIN expense_shares s ON s.expense_id = e.id
      LEFT JOIN groups g ON g.id = e.group_id
      WHERE ${where} AND e.deleted_at IS NULL AND g.deleted_at IS NULL
      ORDER BY e.id, s.user_id`,
-    ["groupId" in f ? f.groupId : f.userId],
+    ["groupId" in f ? f.groupId : "groupIds" in f ? f.groupIds : f.userId],
   );
   const byId = new Map<string, LedgerRow>();
   for (const r of rows) {
@@ -61,3 +66,35 @@ export const debt = (d: Debt): WireDebt => ({
   ...d,
   amountMinor: String(d.amountMinor),
 });
+
+export type GroupedDebt = Debt & { groupId: string | null };
+
+/** Settleable debts of these groups (whole-group ledgers, current members, simplify setting). */
+export async function groupDebts(db: Db, groupIds: string[]): Promise<GroupedDebt[]> {
+  if (!groupIds.length) return [];
+  const [ledger, { rows }] = await Promise.all([
+    loadLedger(db, { groupIds }),
+    db.query<{ id: string; simplify: boolean; members: string[] | null }>(
+      `SELECT g.id, g.simplify_debts AS simplify, array_agg(m.user_id::text) FILTER (WHERE m.user_id IS NOT NULL) AS members
+       FROM groups g LEFT JOIN group_members m ON m.group_id = g.id WHERE g.id = ANY($1::uuid[]) GROUP BY g.id`,
+      [groupIds],
+    ),
+  ]);
+  return rows.flatMap((g) =>
+    settleableDebts(ledger.filter((e) => e.groupId === g.id), g.members ?? [], g.simplify).map((d) => ({ ...d, groupId: g.id })),
+  );
+}
+
+/**
+ * Every settleable debt that involves `me`: non-group ones pairwise, group ones as the group settles them
+ * (so the friend page matches the group page and the payment cap).
+ */
+export async function myDebts(db: Db, me: string): Promise<GroupedDebt[]> {
+  const ledger = await loadLedger(db, { userId: me });
+  const groups = [...new Set(ledger.flatMap((e) => (e.groupId ? [e.groupId] : [])))];
+  const nonGroup = pairwiseDebts(ledger.filter((e) => e.groupId === null).flatMap((e) => expenseDebts(e.shares, e.currencyCode)))
+    .filter((d) => d.fromUserId === me || d.toUserId === me)
+    .map((d) => ({ ...d, groupId: null }));
+  const inGroups = (await groupDebts(db, groups)).filter((d) => d.fromUserId === me || d.toUserId === me);
+  return [...nonGroup, ...inGroups];
+}

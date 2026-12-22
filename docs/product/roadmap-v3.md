@@ -19,7 +19,7 @@
 | B6 | Web Settle quietly switches to `options[0]` when the chosen debt disappears, and keeps the typed amount | `apps/web/src/components/SettleUpModal.tsx` | Clear the form and show "that debt is settled" | medium |
 | B7 | Idempotent retry: you change a field and re-save with the same id, the old expense comes back, and the screen says "Added" | `server/features/shared/idempotent.ts` | Compare a payload hash and return 409 on mismatch, or make a new draft id after an edit | medium |
 | B8 | The offline queue doesn't retry a 500 (e.g. a DB connection timeout) | `offline.ts` | Retry 500 with backoff a few times | medium |
-| B9 | Friend balances don't match a simplified group after paying the suggested debts | `packages/core/src/balances.ts` `friendBalances` | **Needs a product decision**: per-pair simplified view, or route suggested payments through original pairs | high |
+| B9 | ✅ Fixed 2026-12-23: friend balances use each group's settleable debts (`settleableDebts`), so they match the group page | `packages/core/src/balances.ts` | done | high |
 
 Security and abuse (v3.0 to 3.1):
 - Anyone can add any email as a friend and give them debts. Fix: accept/decline for new friends, plus block.

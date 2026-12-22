@@ -33,6 +33,9 @@ async function prepare(c: Db, me: string, i: Update, alsoLock: string[] = []): P
   if (!i.groupId && involved(i).length < 2) throw notEligible("Pick a group or a friend to split with");
   await lockEligible(c, me, i.groupId, involved(i), alsoLock); // a balance check waits for this write
   const shares = computeShares({ amountMinor: i.amountMinor, payers: i.payers, split: i.split });
+  // A zero entry is dropped from the shares: check who is really in it, not who was listed (hunt #4).
+  const inIt = shares.map((s) => s.userId);
+  if (!i.groupId && (inIt.length < 2 || !inIt.includes(me))) throw notEligible("Split it with at least one friend, and include yourself");
   return { ...content(i), shares };
 }
 

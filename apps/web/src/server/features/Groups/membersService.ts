@@ -1,4 +1,4 @@
-import { netByCurrency } from "@repo/core";
+import { settleableDebts } from "@repo/core";
 import type { GroupDetail } from "@repo/validator/responses";
 import { type Db, withTx } from "../../db/client";
 import { conflict, notEligible, notFound } from "../../http/errors";
@@ -40,7 +40,7 @@ export async function addMember(
   return groupDetail(db, groupId, me);
 }
 
-/** Removes a member (userId = me → leave). Blocked while their group balance is non-zero. */
+/** Removes a member (userId = me → leave). Blocked while they are in any settleable debt of the group. */
 export async function removeMember(db: Db, me: string, groupId: string, userId: string): Promise<void> {
   await withTx((c) => removeMemberIn(c, me, groupId, userId));
 }
@@ -60,8 +60,11 @@ export async function removeMemberIn(c: Db, me: string, groupId: string, userId:
   if (!target.rowCount) throw notFound();
   await lockUsers(c, [userId], true); // waits for in-flight expense deletes/edits, then sees them
   const members = await memberIds(c, groupId);
-  for (const nets of netByCurrency(await loadLedger(c, { groupId })).values())
-    if (nets.get(userId)) throw conflict("BALANCE_NOT_ZERO", "Settle up before leaving the group");
+  // Any debt they are still in (pairwise unless the group settles on nets), not just a zero net:
+  // once they are gone nobody could pay it (hunt #2).
+  const { rows } = await c.query<{ s: boolean }>("SELECT simplify_debts AS s FROM groups WHERE id = $1", [groupId]);
+  if (settleableDebts(await loadLedger(c, { groupId }), members, rows[0]!.s).some((d) => d.fromUserId === userId || d.toUserId === userId))
+    throw conflict("BALANCE_NOT_ZERO", "Settle up before leaving the group");
   await c.query("DELETE FROM group_members WHERE group_id = $1 AND user_id = $2", [groupId, userId]);
   await logActivity(c, { actorId: me, type: "member_removed", groupId, payload: { userId }, visibleTo: members });
 }

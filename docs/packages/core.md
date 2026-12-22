@@ -32,7 +32,7 @@ See [../architecture/money-and-splits.md](../architecture/money-and-splits.md) f
 ### Settle and amount typing (`settle.ts`)
 - `settleAmount(input, owedMinor, code)` → `{ok, minor, rest}` or `{ok:false, error}` ("Enter a valid amount" / "That's more than the ₹X owed"). Partial payments OK; advances refused.
 - `formFromExpense` records `baseUpdatedAt` and, for several payers, `kept`: `buildExpenseInput` sends the original payers and split while the money fields are untouched (`hasKeptPayers`). `freshIdOnChange(newId)` gives a create a new id once its fields change.
-- `groupSettleDebts(group, me)`: the group's debts (simplified only if the group says so) involving me, mine first, tagged with `groupId`. `mineFirst(debts, me)` orders any list the same way.
+- `groupSettleDebts(group, me)`: the group's settleable debts (`simplifiedDebts`) involving me, mine first, tagged with `groupId`. `mineFirst(debts, me)` orders any list the same way.
 - `sanitizeAmountInput(next, prev)`: keeps a keystroke only if still digits + maths, one dot per number; `,` typed as `.`. Used by every amount, split and settle input on web and mobile.
 
 ### Currencies (`currencies.ts`)
@@ -58,7 +58,9 @@ See [../architecture/money-and-splits.md](../architecture/money-and-splits.md) f
 - `BalanceExpense {currencyCode, shares}`.
 - `netByCurrency(expenses)` → currency → user → net.
 - `friendBalances(expenses, meId)` → friend → `Money[]` (+ = they owe me).
-- `groupBalances(expenses, memberIds, simplify)` → `{memberBalances, originalDebts, simplifiedDebts}`.
+- `groupBalances(expenses, memberIds, simplify)` → `{memberBalances, originalDebts, simplifiedDebts}`. `simplifiedDebts` is the settleable list (below), whatever `simplify` says; `originalDebts` is the raw pairwise view.
+- `settleableDebts(expenses, memberIds, simplify)` → the debts a group can settle, per currency: pairwise, except net (simplified) debts when the group simplifies, a pairwise debt involves an ex-member, or everyone is at zero. Used for the group page, friend balances, payment cap, leave/remove and account deletion.
+- `debtBalances(debts, me)` → friend → per-currency balance with me; `friendBalances(expenses, me)` is it over pairwise debts.
 - `totals(friendBalances)` → per currency `{owedToMeMinor, iOweMinor, netMinor}`.
 
 ### FX (`fx.ts`)

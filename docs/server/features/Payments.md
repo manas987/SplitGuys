@@ -15,7 +15,7 @@
 2. In `withTx`: a per-pair advisory lock (two payments can't both pay off one debt), then `lockEligible(c, me, groupId, [from, to])` = eligibility, then `lockUsers` (shared), then eligibility again, so a payment can't slip past a concurrent remove-friend / delete-group / delete-account balance check:
    - group: I'm a member (404) and both parties are members (422), memberships locked FOR SHARE.
    - no group: I must be `from` or `to` (422), and the other must be my friend (422).
-3. `requireOwed`: the amount must not exceed what `from` owes `to` now in that group (or outside groups) and currency, taking the larger of the direct debt and, if the group simplifies, the suggested one; else 422 `OVERPAYMENT`.
+3. `requireOwed`: the amount must not exceed what `from` owes `to` now in that group (or outside groups) and currency, using the group's settleable debts (`shared/ledger.ts` `groupDebts` → core `settleableDebts`, the same list the group and friend pages show) or pairwise outside groups; else 422 `OVERPAYMENT`. One advisory lock per group (per pair outside groups). Restoring a deleted payment takes the same lock and re-runs `requireOwed`.
 4. `writeExpense` with description `"Payment"`, category `general`, `splitType: "payment"`, shares from `paymentShares` (from: paid = amount; to: owed = amount), and a stored `splitInput` (exact split) that `loadExpenses` hides (`splitInput: null` for payments).
 5. `logExpenseActivity(..., "payment_created")` and return the `Expense`.
 
