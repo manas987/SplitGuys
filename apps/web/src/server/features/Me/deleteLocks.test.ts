@@ -1,6 +1,8 @@
 import { beforeEach, expect, test } from "bun:test";
 import { pool } from "../../db/client";
-import { makeGroup, makeUser, resetDb } from "../../test/fixtures";
+import { recipientKey } from "../../mail/invite";
+import { rateLimit } from "../../security/rateLimit";
+import { makeExpense, makeGroup, makeUser, resetDb } from "../../test/fixtures";
 import { removeMember } from "../Groups/membersService";
 import { deleteAccount } from "./deleteAccount";
 
@@ -32,4 +34,24 @@ test("hunt #59: removing a member while they delete their account never deadlock
   ]);
   expect(results).not.toContain("40P01");
   expect(results.every((r) => r === "ok" || r === 404 || r === 409)).toBe(true);
+});
+
+test("hunt #62: deleting an account replaces its name in edit-history notes, nobody else's", async () => {
+  const [a, x] = [await makeUser({ name: "Ann" }), await makeUser({ name: "Xena" })];
+  const g = await makeGroup(a, [x]);
+  const { id } = await makeExpense({ by: a, participants: [a, x], amountMinor: 100n, groupId: g.id });
+  await pool().query("INSERT INTO comments (expense_id, kind, content) VALUES ($1, 'system', 'Shares changed: Ann $1.00 → $0.50, Xena $0.00 → $0.50')", [id]);
+  await pool().query("UPDATE expenses SET deleted_at = now(), deleted_by = $2 WHERE id = $1", [id, a.id]); // out of the ledger, so x can go
+  await deleteAccount(pool(), x.id);
+  const { rows: c } = await pool().query("SELECT content FROM comments WHERE expense_id = $1", [id]);
+  expect(c[0].content).toBe("Shares changed: Ann $1.00 → $0.50, Deleted user $0.00 → $0.50");
+});
+
+test("hunt #62: deleting an account drops its invite rate-limit rows", async () => {
+  const x = await makeUser();
+  await rateLimit(recipientKey(x.email), { limit: 5, windowMs: 86_400_000 });
+  await rateLimit(`invite-mail:${x.id}`, { limit: 5, windowMs: 86_400_000 });
+  await deleteAccount(pool(), x.id);
+  const { rows } = await pool().query("SELECT count(*)::int AS n FROM rate_limits WHERE key LIKE $1 OR key LIKE $2", [`${recipientKey(x.email)}%`, `invite-mail:${x.id}%`]);
+  expect(rows[0].n).toBe(0);
 });

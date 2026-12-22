@@ -45,3 +45,4 @@
 
 ## Known issues
 None.
+- Deletion also scrubs the name in member activity (`memberName`) and in edit-history notes, and drops the invite cap rows for the address (hunt #62, #73).

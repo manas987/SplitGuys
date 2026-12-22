@@ -81,6 +81,7 @@
 | B-71 | ✅ | **Fixed** (hunt #73) · Activity read "You removed you" / "removed someone" for leaving and "X added <your name> as a friend"; core now says "left" and "added you", member add/remove payloads carry `memberName` (scrubbed on account deletion), web dashboard resolves names, mobile "1 member" | core `activity.ts`, `membersService.ts`, `deleteAccount.ts`, web `DashboardRail.tsx`, mobile `GroupsScreen.tsx` |
 | B-72 | ✅ | **Fixed** (hunt #84) · Public health check ran a DB query per request; it no longer touches the DB. A DB connect timeout was retried (20 s instead of 10 s) | `Health/handlers.ts`, `db/client.ts` `isDead` |
 | B-73 | ✅ | **Fixed** (hunt #86, server) · A "success" FX reply with no usable rates replaced the last good copy for 12 h; now treated as a failed refresh. UI parts (stale-rate label, mobile partial total) in Phase 5/6 | `Fx/fx.ts` |
+| B-74 | ✅ | **Fixed** (hunt #62, server part) · After account deletion the real name stayed in edit-history notes and the address hash in the invite caps; deletion now rewrites the name in system notes of every expense the user was on, and drops their invite rate-limit rows. EXIF strip done in B-55 | `Me/deleteAccount.ts` |
 
 ## U: UX and UI
 
