@@ -107,7 +107,8 @@ export function createApi(opts: ClientOptions) {
     },
     imports: {
       previewSplitwise: (csv: string) => r<ImportPreview>("POST", "/import/splitwise/preview", { body: { csv } }),
-      splitwise: (body: ImportSplitwiseBody) => r<ImportResult>("POST", "/import/splitwise", { body }),
+      // The server may take up to 60 s (maxDuration): wait longer, or a successful import looks failed.
+      splitwise: (body: ImportSplitwiseBody) => r<ImportResult>("POST", "/import/splitwise", { body, timeoutMs: 75_000 }),
     },
     comments: {
       list: (expenseId: string, signal?: AbortSignal) =>

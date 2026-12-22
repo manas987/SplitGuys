@@ -95,7 +95,7 @@ describe("Split", () => {
   test("rejects out-of-range and malformed entries", () => {
     for (const s of [
       { type: "equal", userIds: [] },
-      { type: "equal", userIds: Array(51).fill(A) },
+      { type: "equal", userIds: Array(201).fill(A) },
       { type: "percent", entries: [{ userId: A, basisPoints: 10001 }] },
       { type: "percent", entries: [{ userId: A, basisPoints: 33.3 }] },
       { type: "shares", entries: [{ userId: A, shares: 1001 }] },

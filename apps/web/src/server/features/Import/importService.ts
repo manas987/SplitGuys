@@ -8,7 +8,7 @@ import type { ImportPreview, ImportResult } from "@repo/validator/responses";
 import type { z } from "zod";
 import { type Db, withTx } from "../../db/client";
 import { badRequest, conflict, notEligible } from "../../http/errors";
-import { FRIEND_IDS, areFriends, befriend } from "../shared/access";
+import { FRIEND_IDS, areFriends, befriend, lockActiveUsers } from "../shared/access";
 import { logActivity } from "../shared/activity";
 import { type Invitee, sendInvites } from "../../mail/invite";
 import { findOrInvite } from "../shared/users";
@@ -50,10 +50,11 @@ export async function previewSplitwise(db: Db, me: string, csv: string): Promise
     }),
     expenses: f.rows.filter((r) => !r.payment).length,
     payments: f.rows.filter((r) => r.payment).length,
-    skipped: f.skipped,
+    skipped: f.skipped.slice(0, 200), // a junk file can't make a huge response
     dates: dates.length ? { from: dates[0]!, to: dates.at(-1)! } : null,
     totals: [...f.totals].map(([currencyCode, a]) => ({ currencyCode, amounts: a.map(String) })),
-    totalsMatch: checkTotals(f).length === 0,
+    // Only "exactly" when nothing with money in it was skipped (e.g. a currency we don't support).
+    totalsMatch: checkTotals(f).length === 0 && !f.droppedMoney,
     alreadyImported: await existingImport(db, me, hashOf(csv)),
   };
 }
@@ -96,6 +97,7 @@ export async function importSplitwise(db: Db, me: string, i: z.output<typeof Imp
     await c.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`import:${me}:${hash}`]);
     if (await existingImport(c, me, hash)) throw conflict("ALREADY_IMPORTED", "You've already imported this file");
     const ids = await resolve(c, me, i.people, invited);
+    await lockActiveUsers(c, ids); // a picked friend deleting their account meanwhile wins (hunt #71)
     const { rows } = await c.query<{ id: string }>(
       "INSERT INTO groups (name, type, default_currency, created_by) VALUES ($1, 'other', $2, $3) RETURNING id",
       [i.groupName, currency, me],

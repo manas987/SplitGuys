@@ -63,7 +63,8 @@ Invite emails carry sender-typed names (inviter, group) with links, domains, IPs
 | import-preview / import (user) | 60 / h, 20 / h | `Import/handlers.ts:7-8` |
 | delete-account (user) | 10 / h | `Me/handlers.ts:11` |
 | invite mails per inviter | 10 / 24 h (over any invite cap → added but not mailed) | `mail/invite.ts` `INVITE_LIMIT` |
-| invite mails per address, all inviters | 3 / 7 days | `mail/invite.ts` `RECIPIENT_LIMIT` |
+| invite mails per address, all inviters | 3 / 7 days, keyed on a sha256 of the address with `+tag` and Gmail dots removed (no email stored) | `mail/invite.ts` `RECIPIENT_LIMIT`, `recipientKey` |
+| sign-in code mails, whole app | 1000 / day | `EmailAuth/handlers.ts` `ALL_CODES` |
 | invite mails, whole app | 200 / 24 h | `mail/invite.ts` `GLOBAL_LIMIT` |
 
 - Authorization helpers (return 404, never 403, so existence doesn't leak):

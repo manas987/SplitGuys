@@ -4,7 +4,7 @@ import type { GroupInvite, InvitePreview } from "@repo/validator/responses";
 import { type Db, withTx } from "../../db/client";
 import { env } from "../../env";
 import { notFound } from "../../http/errors";
-import { memberIds, requireMember } from "../shared/access";
+import { lockActiveUsers, memberIds, requireMember, requireRoom } from "../shared/access";
 import { logActivity } from "../shared/activity";
 
 const link = (code: string): GroupInvite => ({ code, url: `${env().APP_ORIGIN}/join/${code}` });
@@ -38,6 +38,10 @@ export async function joinByInvite(db: Db, me: string, code: string): Promise<{ 
     const { rows } = await c.query<{ id: string }>("SELECT id FROM groups WHERE invite_code = $1 AND deleted_at IS NULL FOR SHARE", [code]);
     const groupId = rows[0]?.id;
     if (!groupId) throw notFound();
+    const { rowCount: already } = await c.query("SELECT 1 FROM group_members WHERE group_id = $1 AND user_id = $2", [groupId, me]);
+    if (already) return { groupId };
+    await lockActiveUsers(c, [me]); // a join racing my own account deletion must not re-add the deleted account
+    await requireRoom(c, groupId);
     const { rowCount } = await c.query("INSERT INTO group_members (group_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING", [groupId, me]);
     if (rowCount) await logActivity(c, { actorId: me, type: "member_added", groupId, payload: { userId: me, via: "link" }, visibleTo: await memberIds(c, groupId) });
     return { groupId };

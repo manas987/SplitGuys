@@ -1,5 +1,6 @@
 // Group cover photo (F-13): any member may set or remove it. Bytes live in the receipts store (server/storage.ts),
 // typed by magic bytes only; same 4 MB / JPEG-PNG-WebP rules and replace-then-clean-up order as receipts.
+import { stripMeta } from "../../security/stripMeta";
 import { MAX_RECEIPT_BYTES } from "@repo/validator";
 import type { GroupDetail } from "@repo/validator/responses";
 import { type Db, withTx } from "../../db/client";
@@ -41,6 +42,7 @@ export async function uploadCover(db: Db, me: string, groupId: string, bytes: Ui
   if (bytes.byteLength > MAX_RECEIPT_BYTES) throw tooLarge("Cover photo");
   const mime = sniffImageMime(bytes);
   if (!mime) throw new HttpError(415, "UNSUPPORTED_MEDIA_TYPE", "Cover photo must be a JPEG, PNG or WebP image");
+  bytes = stripMeta(bytes, mime); // no GPS/camera data to every member (hunt #77)
   const key = await saveFile(bytes, EXT[mime]);
   let old: string | null;
   try {

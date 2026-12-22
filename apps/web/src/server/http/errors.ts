@@ -21,7 +21,7 @@ export const unauthenticated = (headers?: Record<string, string>) =>
 export const notFound = () => new HttpError(404, "NOT_FOUND", "Not found");
 export const conflict = (
   code:
-    "BALANCE_NOT_ZERO" | "BALANCES_NOT_SETTLED" | "ALREADY_MEMBER" | "ALREADY_FRIENDS" | "ALREADY_IMPORTED" | "ID_TAKEN" | "STALE_EDIT",
+    "BALANCE_NOT_ZERO" | "BALANCES_NOT_SETTLED" | "ALREADY_MEMBER" | "ALREADY_FRIENDS" | "ALREADY_IMPORTED" | "ID_TAKEN" | "STALE_EDIT" | "GROUP_FULL",
   message: string,
 ) => new HttpError(409, code, message);
 export const notEligible = (message: string) =>

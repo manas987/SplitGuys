@@ -131,3 +131,29 @@ test("audit: invalid month/day, huge amounts are skipped per row; an unclosed qu
 2026-01-05,Lost,General,10.00,USD,5.00,-5.00
 `)).toThrow("line 2");
 });
+
+describe("hunt: hostile or odd files", () => {
+  const head = "Date,Description,Category,Cost,Currency,A,B\n";
+  test("more than MAX_PEOPLE person columns is refused before any row is read", () => {
+    const wide = "Date,Description,Category,Cost,Currency," + Array.from({ length: 201 }, (_, i) => `P${i}`).join(",") + "\n";
+    expect(() => parseSplitwiseCsv(wide)).toThrow(/at most 200 people/);
+  });
+  test("a huge numeric cell is unreadable, not slow", () => {
+    const t = performance.now();
+    const f = parseSplitwiseCsv(head + `2026-01-01,X,General,10.00,USD,5.${"0".repeat(50_000)}1,-5.00\n`);
+    expect(f.skipped[0]?.reason).toBe("Unreadable amount");
+    expect(performance.now() - t).toBeLessThan(200);
+  });
+  test("a real expense described 'Total balance' is kept; only the dateless totals row is a total", () => {
+    const f = parseSplitwiseCsv(head + "2026-01-01,Total balance,General,10.00,USD,5.00,-5.00\n,Total balance, , ,USD,5.00,-5.00\n");
+    expect(f.rows.length).toBe(1);
+    expect(f.totals.get("USD")).toEqual([500n, -500n]);
+  });
+  test("dates before 1900 are skipped", () => {
+    expect(parseSplitwiseCsv(head + "0000-01-01,X,General,10.00,USD,5.00,-5.00\n").skipped[0]?.reason).toBe("Missing date or cost");
+  });
+  test("skippedMoney: rows in an unsupported currency carry money the import drops", () => {
+    const f = parseSplitwiseCsv(head + "2026-01-01,X,General,10.00,XYZ,5.00,-5.00\n");
+    expect(f.droppedMoney).toBe(true);
+  });
+});

@@ -82,11 +82,22 @@ async function readJson(req: Request): Promise<unknown> {
   if (Number(req.headers.get("content-length") ?? 0) > MAX_JSON) throw tooBig();
   const text = await req.text();
   if (text.length > MAX_JSON) throw tooBig();
+  let v: unknown;
   try {
-    return JSON.parse(text);
+    v = JSON.parse(text);
   } catch {
     throw badRequest("Malformed JSON");
   }
+  if (badText(v)) throw badRequest("Text can't contain a NUL character or a broken emoji");
+  return v;
+}
+
+/** Postgres text/jsonb rejects NUL and lone surrogates (a 500): any string in the input with one is a 400. */
+function badText(v: unknown): boolean {
+  if (typeof v === "string") return v.includes("\0") || !v.isWellFormed();
+  if (Array.isArray(v)) return v.some(badText);
+  if (v && typeof v === "object") return Object.entries(v).some(([k, x]) => badText(k) || badText(x));
+  return false;
 }
 
 /** Only the request's own input is a 400; any other ZodError (an env var, a bug) is a logged 500. */
@@ -131,9 +142,9 @@ export function route<
       // Lower-case once: Postgres returns lower-case uuids, and Map keys / advisory-lock hashes are case-sensitive.
       const params = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, v.toLowerCase()]));
       const body = opts.body ? parse(opts.body, await readJson(req)) : undefined;
-      const query = opts.query
-        ? parse(opts.query, Object.fromEntries(new URL(req.url).searchParams))
-        : undefined;
+      const q = opts.query ? Object.fromEntries(new URL(req.url).searchParams) : undefined;
+      if (q && badText(q)) throw badRequest("Text can't contain a NUL character or a broken emoji");
+      const query = opts.query ? parse(opts.query, q) : undefined;
       const out = await handler({
         req,
         user,

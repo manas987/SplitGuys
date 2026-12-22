@@ -1,4 +1,4 @@
-import { isCategory } from "@repo/core";
+import { isCategory, MAX_PEOPLE } from "@repo/core";
 import { z } from "zod";
 import {
   OptionalText,
@@ -15,11 +15,11 @@ const entries = <T extends z.ZodRawShape>(shape: T) =>
   z
     .array(z.object({ userId: Uuid, ...shape }))
     .min(1)
-    .max(50);
+    .max(MAX_PEOPLE);
 
 export const Payer = z.object({ userId: Uuid, amountMinor: MinorString });
 export const Split = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("equal"), userIds: z.array(Uuid).min(1).max(50) }),
+  z.object({ type: z.literal("equal"), userIds: z.array(Uuid).min(1).max(MAX_PEOPLE) }),
   z.object({
     type: z.literal("exact"),
     entries: entries({ amountMinor: MinorString }),
@@ -59,7 +59,7 @@ export const ExpenseInput = z.object({
 /** An edit (PATCH). */
 export const ExpenseUpdate = ExpenseInput.extend({
   /** Several only to keep an imported expense's payers unchanged (the server checks). */
-  payers: z.array(Payer).min(1).max(50),
+  payers: z.array(Payer).min(1).max(MAX_PEOPLE),
   /** `updatedAt` of the version the edit started from: 409 if it changed since. Old apps omit it. */
   baseUpdatedAt: z.string().regex(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?(Z|[+-]\d\d:?\d\d)$/).optional(),
 });

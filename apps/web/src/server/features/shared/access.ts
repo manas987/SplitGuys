@@ -1,5 +1,6 @@
 import type { Db } from "../../db/client";
-import { notFound } from "../../http/errors";
+import { MAX_PEOPLE } from "@repo/core";
+import { conflict, notFound } from "../../http/errors";
 
 /** SQL predicate: expense `e` is visible to user $n (has a share, or is a current member of its group). */
 export const visibleTo = (n: number) =>
@@ -98,6 +99,22 @@ export async function befriend(db: Db, a: string, b: string): Promise<boolean> {
 export async function lockUsers(c: Db, ids: string[], exclusive = false): Promise<void> {
   const fn = exclusive ? "pg_advisory_xact_lock" : "pg_advisory_xact_lock_shared";
   for (const id of [...new Set(ids)].sort()) await c.query(`SELECT ${fn}(hashtext('user:' || $1::text))`, [id]);
+}
+
+/**
+ * Before linking someone (friend, member, import): wait for their in-flight account deletion (it holds the exclusive
+ * lock), then refuse a deleted account, so a just-deleted user is never re-linked (hunt #58).
+ */
+export async function lockActiveUsers(c: Db, ids: string[]): Promise<void> {
+  await lockUsers(c, ids);
+  const { rowCount } = await c.query("SELECT 1 FROM users WHERE id = ANY($1::uuid[]) AND status = 'deleted'", [ids]);
+  if (rowCount) throw notFound();
+}
+
+/** A group holds at most MAX_PEOPLE members (every expense can include all of them). */
+export async function requireRoom(c: Db, groupId: string, adding = 1): Promise<void> {
+  const { rows } = await c.query<{ n: number }>("SELECT count(*)::int AS n FROM group_members WHERE group_id = $1", [groupId]);
+  if (rows[0]!.n + adding > MAX_PEOPLE) throw conflict("GROUP_FULL", `A group can have at most ${MAX_PEOPLE} members`);
 }
 
 /** Friends, or people I share a group or an expense with: their friend page and shared list open (B-10). */

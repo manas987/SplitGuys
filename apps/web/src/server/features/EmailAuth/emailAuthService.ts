@@ -48,7 +48,9 @@ export async function checkCode(db: Db, email: string, code: string, consume = t
      RETURNING code_hash = decode($2, 'hex') AS ok`,
     [email, codeHash(email, code)],
   );
-  if (!rows[0]?.ok || consume) throw invalidCode(); // consume: the right code was just used by another request
+  if (!rows[0]?.ok) throw invalidCode();
+  // consume: the right code was just used by another request; not a wrong guess (guardCode gives the slot back).
+  if (consume) throw Object.assign(invalidCode(), { rightCode: true });
 }
 
 /**

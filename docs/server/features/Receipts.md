@@ -14,7 +14,7 @@
 
 ## How it works
 1. **Upload** `POST /expenses/:id/receipt` (multipart field `file`): missing or > 4 MB + 64 KB `Content-Length` → 413 before buffering; no `file` → 400; file > 4 MB → 413.
-2. `uploadReceipt`: `requireWritable`; sniff magic bytes (JPEG/PNG/WebP, else 415); `saveFile` writes `<uuid>.<ext>` (Blob `receipts/<key>` private, or disk `RECEIPTS_DIR`); tx deletes the old row and inserts the new one; after commit delete the old file. Any failure deletes the new file. Returns 201 `{id, url: "/api/receipts/<id>"}`.
+2. `uploadReceipt`: `requireWritable`; sniff magic bytes (JPEG/PNG/WebP, else 415); `stripMeta` drops EXIF/XMP/text metadata (GPS, camera) keeping only JPEG orientation (`security/stripMeta.ts`; covers too); `saveFile` writes `<uuid>.<ext>` (Blob `receipts/<key>` private, or disk `RECEIPTS_DIR`); tx deletes the old row and inserts the new one; after commit delete the old file. Any failure deletes the new file. Returns 201 `{id, url: "/api/receipts/<id>"}`.
 3. **Delete** `DELETE /expenses/:id/receipt`: `requireWritable`, delete row, delete file; 204 even if none.
 4. **Get** `GET /receipts/:id`: row joined to an expense `visibleTo(me)` (404 otherwise); streams bytes with `content-type` = stored mime, `nosniff`, `content-disposition: inline`, `cache-control: private, max-age=3600`.
 

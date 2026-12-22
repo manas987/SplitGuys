@@ -1,3 +1,4 @@
+import { stripMeta } from "../../security/stripMeta";
 import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -72,7 +73,7 @@ test("routes: multipart upload 201, GET image headers, 413 without/over Content-
   expect(img.headers.get("x-content-type-options")).toBe("nosniff");
   expect(img.headers.get("content-disposition")).toBe("inline");
   expect(img.headers.get("cache-control")).toBe("private, max-age=3600");
-  expect(new Uint8Array(await img.arrayBuffer())).toEqual(JPEG);
+  expect(new Uint8Array(await img.arrayBuffer())).toEqual(stripMeta(JPEG, "image/jpeg")); // stored without EXIF (hunt #77)
   const big = await call(uploadRoute, { body: form, params, as, headers: { "content-length": String(6 * 1024 * 1024) } });
   expect(big.status).toBe(413);
   expect(await errCode(big)).toBe("PAYLOAD_TOO_LARGE");

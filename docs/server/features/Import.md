@@ -15,7 +15,7 @@
 ### Preview
 1. `parse(csv)`: core parser; a thrown parse error → 400 with its message.
 2. Load me + my friends; for each person column suggest `me` / `user` when exactly one name matches (normalised: trim, lower, collapse spaces); ambiguous → `null`.
-3. Return counts (expenses, payments), `skipped` rows with reasons, date range, Splitwise's own totals, `totalsMatch` (`checkTotals` empty), and `alreadyImported` (group id if this file's hash was imported by me into a non-deleted group).
+3. Return counts (expenses, payments), `skipped` rows with reasons, date range, Splitwise's own totals, `totalsMatch` (`checkTotals` empty and no skipped row carried money, e.g. an unsupported currency); `skipped` capped at 200 rows, and `alreadyImported` (group id if this file's hash was imported by me into a non-deleted group).
 
 ### Import
 1. Parse; `people.length` must equal the file's people (400); no rows → 400.

@@ -19,7 +19,7 @@ export type ClientOptions = {
 };
 
 export type Query = Record<string, string | number | boolean | null | undefined>;
-export type RequestOptions = { body?: unknown; query?: Query; signal?: AbortSignal };
+export type RequestOptions = { body?: unknown; query?: Query; signal?: AbortSignal; timeoutMs?: number };
 export type Method = "GET" | "POST" | "PATCH" | "DELETE";
 export type Client = ReturnType<typeof createClient>;
 
@@ -64,7 +64,7 @@ export function createClient(opts: ClientOptions) {
 
     // A stalled request (half-open connection) must not block the write queue forever.
     const ctl = new AbortController();
-    const ms = (opts.timeoutMs ?? 30_000) * (body instanceof FormData ? 4 : 1);
+    const ms = o.timeoutMs ?? (opts.timeoutMs ?? 30_000) * (body instanceof FormData ? 4 : 1);
     let timedOut = false;
     const timer = setTimeout(() => ((timedOut = true), ctl.abort()), ms);
     const onAbort = () => ctl.abort();

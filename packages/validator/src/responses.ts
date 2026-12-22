@@ -158,6 +158,7 @@ export type ErrorCode =
   | "RATE_LIMITED"
   | "ID_TAKEN"
   | "STALE_EDIT"
+  | "GROUP_FULL"
   | "OVERPAYMENT"
   | "REALTIME_OFF"
   | "FX_UNAVAILABLE"

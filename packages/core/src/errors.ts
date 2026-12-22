@@ -21,3 +21,5 @@ export class SplitError extends Error {
 }
 
 export const MAX_AMOUNT_MINOR = 100_000_000_000n;
+/** Most people in one group, expense or import (D5, 2026-12-23). */
+export const MAX_PEOPLE = 200;

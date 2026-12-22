@@ -2,7 +2,7 @@
 // holding that person's NET for the row (paid − owed), so who paid what is rebuilt from the nets:
 // one payer (the common case) is exact; several payers keep the nets, which keeps balances exact.
 import { CATEGORIES } from "./categories";
-import { MAX_AMOUNT_MINOR } from "./errors";
+import { MAX_AMOUNT_MINOR, MAX_PEOPLE } from "./errors";
 import { getCurrency, isCurrency } from "./currencies";
 import { paymentShares } from "./splits";
 import type { Minor, Share } from "./types";
@@ -24,6 +24,8 @@ export type SwFile = {
   skipped: { line: number; reason: string }[];
   /** Splitwise's own "Total balance" row per currency (index-aligned with `people`). */
   totals: Map<string, Minor[]>;
+  /** A skipped row carried money (e.g. an unsupported currency), so balances can't match Splitwise. */
+  droppedMoney: boolean;
 };
 
 const HEADER = ["date", "description", "category", "cost", "currency"];
@@ -62,12 +64,13 @@ function csvRows(text: string): { cells: string[]; line: number }[] {
 /** Real calendar date in YYYY-MM-DD (2024-02-30 is not). */
 const isDate = (d: string) => {
   const t = new Date(`${d}T00:00:00Z`);
-  return /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(t.getTime()) && t.toISOString().startsWith(d);
+  return /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= "1900" && !Number.isNaN(t.getTime()) && t.toISOString().startsWith(d);
 };
 const tooLarge = (m: Minor) => m > MAX_AMOUNT_MINOR || m < -MAX_AMOUNT_MINOR;
 
 /** "-81.50" → -8150n for the currency's decimals; null if not a plain decimal. */
 function signedMinor(s: string, code: string): Minor | null {
+  if (s.length > 40) return null; // no real amount is this long; also keeps the regexes below linear
   const m = /^(-)?(\d+)(?:\.(\d+))?$/.exec(s.trim());
   const { decimals } = getCurrency(code);
   const frac = (m?.[3] ?? "").replace(/0+$/, ""); // "1000.00" is fine for JPY; "10.50" isn't
@@ -91,22 +94,29 @@ export function parseSplitwiseCsv(text: string): SwFile {
   if (HEADER.some((h, i) => head[i]?.toLowerCase() !== h) || head.length < 7)
     throw new Error("This doesn't look like a Splitwise export (expected Date, Description, Category, Cost, Currency, then people).");
   const people = head.slice(5);
-  const file: SwFile = { people, rows: [], skipped: [], totals: new Map() };
+  // Before any row: work is rows × people, and the import can't take more people than this anyway.
+  if (people.length > MAX_PEOPLE) throw new Error(`This file has ${people.length} people; an import takes at most ${MAX_PEOPLE} people.`);
+  const file: SwFile = { people, rows: [], skipped: [], totals: new Map(), droppedMoney: false };
   lines.slice(1).forEach(({ cells, line }) => {
     if (cells.every((c) => !c.trim())) return;
     const [date = "", description = "", category = "", cost = "", currency = ""] = cells.map((c) => c.trim());
+    const skip = (reason: string) => {
+      if (cells.slice(5).some((c) => /[1-9]/.test(c))) file.droppedMoney = true;
+      file.skipped.push({ line, reason });
+    };
     const code = currency.toUpperCase();
-    if (!isCurrency(code)) return void file.skipped.push({ line, reason: `Unsupported currency ${currency || "(none)"}` });
+    if (!isCurrency(code)) return void skip(`Unsupported currency ${currency || "(none)"}`);
     const nets = people.map((_, p) => signedMinor(cells[5 + p] || "0", code));
-    if (nets.some((n) => n === null)) return void file.skipped.push({ line, reason: "Unreadable amount" });
+    if (nets.some((n) => n === null)) return void skip("Unreadable amount");
     const ns = nets as Minor[];
-    if (description === "Total balance") return void file.totals.set(code, ns);
+    // Splitwise's totals row has no cost; a real expense can be described "Total balance".
+    if (description === "Total balance" && !cost) return void file.totals.set(code, ns);
     const costMinor = signedMinor(cost, code);
     if (!isDate(date) || costMinor === null || costMinor <= 0n)
-      return void file.skipped.push({ line, reason: "Missing date or cost" });
-    if (tooLarge(costMinor) || ns.some(tooLarge)) return void file.skipped.push({ line, reason: "Amount too large" });
-    if (ns.every((n) => n === 0n)) return void file.skipped.push({ line, reason: "Nobody owes anything" });
-    if (ns.reduce((s, n) => s + n, 0n) !== 0n) return void file.skipped.push({ line, reason: "Amounts don't add up" });
+      return void skip("Missing date or cost");
+    if (tooLarge(costMinor) || ns.some(tooLarge)) return void skip("Amount too large");
+    if (ns.every((n) => n === 0n)) return void skip("Nobody owes anything");
+    if (ns.reduce((s, n) => s + n, 0n) !== 0n) return void skip("Amounts don't add up");
     const payment = category.toLowerCase() === "payment";
     file.rows.push({
       line, date, costMinor, nets: ns, currencyCode: code, payment,

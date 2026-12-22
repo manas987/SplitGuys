@@ -1,3 +1,4 @@
+import { stripMeta } from "../../security/stripMeta";
 import { MAX_RECEIPT_BYTES } from "@repo/validator";
 import type { Receipt } from "@repo/validator/responses";
 import { type Db, withTx } from "../../db/client";
@@ -18,6 +19,7 @@ export async function uploadReceipt(db: Db, me: string, expenseId: string, bytes
   if (bytes.byteLength > MAX_RECEIPT_BYTES) throw tooLarge();
   const mime = sniffImageMime(bytes);
   if (!mime) throw new HttpError(415, "UNSUPPORTED_MEDIA_TYPE", "Receipt must be a JPEG, PNG or WebP image");
+  bytes = stripMeta(bytes, mime); // no GPS/camera data to every member (hunt #77)
   const key = await saveFile(bytes, EXT[mime]);
   let saved: { id: string; old?: string };
   try {

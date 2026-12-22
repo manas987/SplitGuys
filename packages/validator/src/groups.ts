@@ -1,3 +1,4 @@
+import { MAX_PEOPLE } from "@repo/core";
 import { z } from "zod";
 import { CurrencyCode, Email, Name, Uuid } from "./common";
 
@@ -7,7 +8,7 @@ export const CreateGroup = z.object({
   name: Name,
   type: GroupType.default("other"),
   defaultCurrency: CurrencyCode.optional(),
-  memberIds: z.array(Uuid).max(50).default([]),
+  memberIds: z.array(Uuid).max(MAX_PEOPLE).default([]),
 });
 export const UpdateGroup = z.object({
   name: Name.optional(),

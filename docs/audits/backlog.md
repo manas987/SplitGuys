@@ -58,6 +58,12 @@
 | B-48 | ✅ | **Fixed** (hunt #2, #3, B9) · One settleable-debt list (`settleableDebts`) for group page, friend page, payment cap, leave/remove and account deletion: zero-net members still in pairwise debts can't leave, simplified debts can't be paid twice, stranded legacy debts settle on nets, restored payments are capped | `core/balances.ts`, `shared/ledger.ts`, `paymentsService.ts`, `membersService.ts`, `deleteAccount.ts` |
 | B-49 | ✅ | **Fixed** (hunt #4) · A zero share counted as taking part in a non-group expense | `Expenses/expensesService.ts` |
 | B-50 | ✅ | **Fixed** (hunt) · Web "Settle" on a debt between two other members opened "already settled"; Settle is shown only on my debts | `components/GroupBalances.tsx` |
+| B-51 | ✅ | **Fixed** (hunt #67–#69) · Import: "matches exactly" shown while unsupported-currency rows were dropped; >200 people or huge cells hung the parser; a real "Total balance" expense was swallowed; pre-1900 dates; skipped list unbounded; client gave up at 30 s | `core/splitwiseCsv.ts`, `Import/importService.ts`, `api-client/endpoints.ts` |
+| B-52 | ✅ | **Fixed** (D5) · Groups, expenses and imports take up to 200 people (`MAX_PEOPLE`); a full group answers 409 `GROUP_FULL` | `core/errors.ts`, `validator`, `shared/access.ts` |
+| B-53 | ✅ | **Fixed** (hunt #58, #61) · Add friend/member, join, create group and import could re-link an account being deleted; the last member leaving now closes the group | `shared/access.ts` `lockActiveUsers`, `membersService.ts` |
+| B-54 | ✅ | **Fixed** (hunt #82) · NUL or lone surrogates in any JSON body/query field gave a 500; now 400. Index on `activities.expense_id` | `http/route.ts`, migration 0012 |
+| B-55 | ✅ | **Fixed** (hunt #44–#46, #57, #62) · App-wide cap on sign-in code mail; failed sends and refusals give quota back; a right code used twice is not a wrong guess; invite cap ignores aliases and stores no email; invite failures never 500 | `EmailAuth/handlers.ts`, `mail/invite.ts` |
+| B-56 | ✅ | **Fixed** (hunt #77) · Uploaded receipts and covers kept EXIF GPS/camera data; stripped on the server (JPEG keeps orientation) | `security/stripMeta.ts` |
 
 ## U: UX and UI
 

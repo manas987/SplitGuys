@@ -3,7 +3,7 @@ import type { Friend, FriendDetail, PublicUser } from "@repo/validator/responses
 import type { Db } from "../../db/client";
 import { withTx } from "../../db/client";
 import { badRequest, conflict, notFound } from "../../http/errors";
-import { FRIEND_IDS, areFriends, befriend, canSeeUser, lockUsers, pair } from "../shared/access";
+import { FRIEND_IDS, areFriends, befriend, canSeeUser, lockActiveUsers, lockUsers, pair } from "../shared/access";
 import { logActivity } from "../shared/activity";
 import { money, myDebts } from "../shared/ledger";
 import { type Invitee, sendInvites } from "../../mail/invite";
@@ -34,6 +34,7 @@ export async function addFriend(db: Db, me: string, input: { userId: string } | 
   const user = await withTx(async (c) => {
     const u = "userId" in input ? await knownUser(c, me, input.userId) : await findOrInvite(c, input.email, input.name, invited);
     if (u.id === me) throw badRequest("You cannot add yourself as a friend");
+    await lockActiveUsers(c, [u.id]); // an account deletion in flight wins (hunt #58)
     if (!(await befriend(c, me, u.id))) throw conflict("ALREADY_FRIENDS", "Already friends");
     await logActivity(c, { actorId: me, type: "friend_added", payload: { userId: u.id, name: u.name }, visibleTo: [u.id] });
     return u;

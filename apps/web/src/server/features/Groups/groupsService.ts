@@ -2,7 +2,7 @@ import type { Group, GroupDetail } from "@repo/validator/responses";
 import { type Db, withTx } from "../../db/client";
 import { netByCurrency } from "@repo/core";
 import { conflict, notEligible, notFound } from "../../http/errors";
-import { GROUP_COLS, type GroupRow, friendsAmong, lockUsers, memberIds, requireMember } from "../shared/access";
+import { GROUP_COLS, type GroupRow, friendsAmong, lockActiveUsers, lockUsers, memberIds, requireMember } from "../shared/access";
 import { loadLedger } from "../shared/ledger";
 import { logActivity } from "../shared/activity";
 import { detailOf, groupDetail, summary } from "./groupView";
@@ -28,9 +28,11 @@ export async function createGroup(
   input: { name: string; type: GroupType; defaultCurrency?: string; memberIds: string[] },
 ): Promise<GroupDetail> {
   const others = [...new Set(input.memberIds)].filter((id) => id !== me);
-  const friends = await friendsAmong(db, me, others);
-  if (others.some((id) => !friends.has(id))) throw notEligible("Group members must be your friends");
   const id = await withTx(async (c) => {
+    // In the tx, after their locks: a friend removed or an account deleted meanwhile wins (hunt #58).
+    await lockActiveUsers(c, others);
+    const friends = await friendsAmong(c, me, others);
+    if (others.some((id) => !friends.has(id))) throw notEligible("Group members must be your friends");
     const { rows } = await c.query<{ id: string }>(
       `INSERT INTO groups (name, type, default_currency, created_by)
        VALUES ($1, $2, coalesce($3, (SELECT default_currency FROM users WHERE id = $4)), $4) RETURNING id`,

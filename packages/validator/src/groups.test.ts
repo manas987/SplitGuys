@@ -18,7 +18,7 @@ test("CreateGroup defaults type and memberIds", () => {
     }).memberIds,
   ).toEqual([U]);
 });
-test("CreateGroup rejects bad type, currency, uuid, >50 members", () => {
+test("CreateGroup rejects bad type, currency, uuid, >200 members (MAX_PEOPLE)", () => {
   expect(CreateGroup.safeParse({ name: "T", type: "party" }).success).toBe(
     false,
   );
@@ -29,7 +29,7 @@ test("CreateGroup rejects bad type, currency, uuid, >50 members", () => {
     CreateGroup.safeParse({ name: "T", memberIds: ["nope"] }).success,
   ).toBe(false);
   expect(
-    CreateGroup.safeParse({ name: "T", memberIds: Array(51).fill(U) }).success,
+    CreateGroup.safeParse({ name: "T", memberIds: Array(201).fill(U) }).success,
   ).toBe(false);
 });
 test("UpdateGroup partial", () => {

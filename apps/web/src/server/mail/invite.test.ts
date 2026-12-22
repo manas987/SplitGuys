@@ -7,7 +7,7 @@ import { addFriend } from "../features/Friends/friendsService";
 import { addMember } from "../features/Groups/membersService";
 import { importSplitwise } from "../features/Import/importService";
 import { makeGroup, makeUser, resetDb, resetRateLimits } from "../test/fixtures";
-import { GLOBAL_LIMIT, INVITE_LIMIT, RECIPIENT_LIMIT, inviteEmail, sendInvites } from "./invite";
+import { GLOBAL_LIMIT, INVITE_LIMIT, RECIPIENT_LIMIT, inviteEmail, recipientKey, sendInvites } from "./invite";
 import { bg } from "./mail";
 
 let dir: string;
@@ -116,4 +116,15 @@ test("sender-chosen names can't carry links or control characters into the email
   expect(m.subject).toStartWith("Win at now added you to Claim or");
   expect(inviteEmail("v@example.com", "evil.com", "http://x.io").subject).toBe("Someone added you to a group on SplitGuys");
   expect(inviteEmail("v@example.com", "J. R. O'Neil", "Flat 4.5").subject).toBe("J. R. O'Neil added you to Flat 4.5 on SplitGuys");
+});
+
+test("hunt #57/#62: aliases share one recipient key, and the key holds no email address", () => {
+  expect(recipientKey("A.B+promo@GMail.com")).toBe(recipientKey("ab@googlemail.com"));
+  expect(recipientKey("x+1@corp.io")).toBe(recipientKey("x@corp.io"));
+  expect(recipientKey("x@corp.io")).not.toContain("corp");
+});
+
+test("hunt #57: a domain hidden with combining marks is not mailed as a name", () => {
+  expect(inviteEmail("t@x.io", "evil.c\u0301om", null).subject.startsWith("Someone ")).toBe(true);
+  expect(inviteEmail("t@x.io", "Anaïs नमस्ते", null).subject.startsWith("Anaïs नमस्ते ")).toBe(true);
 });

@@ -83,7 +83,7 @@ See [../architecture/money-and-splits.md](../architecture/money-and-splits.md) f
 
 ### Splitwise CSV (`splitwiseCsv.ts`)
 - `SwRow`, `SwFile {people, rows, skipped, totals}`.
-- `parseSplitwiseCsv(text)` → `SwFile`; throws when the header isn't `Date, Description, Category, Cost, Currency, <people…>` (≥2 people). Per-row skips: unsupported currency, unreadable amount, missing date/cost, all-zero nets, nets not summing to 0. "Total balance" rows go to `totals`.
+- `parseSplitwiseCsv(text)` → `SwFile`; throws when the header isn't `Date, Description, Category, Cost, Currency, <people…>` (≥2 people), or with more than `MAX_PEOPLE` (200) people. Cells over 40 chars are unreadable amounts. Dates before 1900 are skipped. Per-row skips: unsupported currency, unreadable amount, missing date/cost, all-zero nets, nets not summing to 0. "Total balance" rows with no cost go to `totals` (a real expense can have that name). `droppedMoney`: a skipped row had money in it.
 - `swCategory(name)` Splitwise category label → our id (fallback `general`).
 - `checkTotals(file)` → mismatches between imported rows and Splitwise's totals.
 - `swShares(row, ids)` → `{payment, amountMinor, shares}`: a 1→1 payment row becomes a payment; one payer rebuilds paid/owed from cost; several payers keep the nets.

@@ -1,3 +1,4 @@
+import { stripMeta } from "../../security/stripMeta";
 import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -68,7 +69,7 @@ test("cover routes: multipart POST 201 → GroupDetail, GET image headers, DELET
   expect(img.headers.get("content-type")).toBe("image/jpeg");
   expect(img.headers.get("x-content-type-options")).toBe("nosniff");
   expect(img.headers.get("cache-control")).toBe("private, max-age=31536000, immutable");
-  expect(new Uint8Array(await img.arrayBuffer())).toEqual(JPEG);
+  expect(new Uint8Array(await img.arrayBuffer())).toEqual(stripMeta(JPEG, "image/jpeg")); // stored without EXIF (hunt #77)
   expect((await call(delRoute, { method: "DELETE", params, as })).status).toBe(204);
   expect((await call(getRoute, { params, as })).status).toBe(404);
 });

@@ -271,3 +271,11 @@ describe("clientKey", () => {
     warn.mockRestore();
   });
 });
+
+test("NUL or a lone surrogate anywhere in the body or query → 400, never a DB 500 (hunt #82)", async () => {
+  const h = route({ auth: false, body: z.object({ a: z.string() }) }, ({ body }) => body);
+  for (const a of ["x\u0000y", "\ud800"]) expect((await call(h, post({}, JSON.stringify({ a })))).status).toBe(400);
+  expect((await call(h, post({}, JSON.stringify({ a: "ok 👍" })))).status).toBe(200);
+  const q = route({ auth: false, query: z.object({ q: z.string() }) }, () => ({}));
+  expect((await call(q, { path: "/api/x?q=%00" })).status).toBe(400);
+});

@@ -160,3 +160,11 @@ test("audit: the same right code used twice at once signs in only once", async (
   const r = await Promise.allSettled([verify(pool(), { email: u.email, code }), verify(pool(), { email: u.email, code })]);
   expect(r.map((x) => x.status).sort()).toEqual(["fulfilled", "rejected"]);
 });
+
+test("a code mail that fails to send gives its quota back (hunt #45)", async () => {
+  process.env.MAIL_OUTBOX_DIR = join(dir, "missing", "\u0000"); // the outbox write fails
+  for (let i = 0; i < 6; i++) expect((await start("q@x.io")).status).toBe(200);
+  await Promise.all(tasks);
+  const { rows } = await pool().query<{ count: number }>("SELECT count FROM rate_limits WHERE key = 'auth-code-email:q@x.io'");
+  expect(rows[0]?.count ?? 0).toBe(0);
+});

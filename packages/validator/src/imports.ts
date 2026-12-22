@@ -1,3 +1,4 @@
+import { MAX_PEOPLE } from "@repo/core";
 import { z } from "zod";
 import { Email, Name, Uuid } from "./common";
 
@@ -16,5 +17,5 @@ export const ImportPerson = z.discriminatedUnion("kind", [
 export const ImportSplitwiseInput = z.object({
   csv: Csv,
   groupName: Name,
-  people: z.array(ImportPerson).min(2).max(50),
+  people: z.array(ImportPerson).min(2).max(MAX_PEOPLE),
 });

@@ -2,7 +2,7 @@ import { settleableDebts } from "@repo/core";
 import type { GroupDetail } from "@repo/validator/responses";
 import { type Db, withTx } from "../../db/client";
 import { conflict, notEligible, notFound } from "../../http/errors";
-import { areFriends, befriend, lockUsers, memberIds, requireMember } from "../shared/access";
+import { areFriends, befriend, lockActiveUsers, lockUsers, memberIds, requireMember, requireRoom } from "../shared/access";
 import { logActivity } from "../shared/activity";
 import { loadLedger } from "../shared/ledger";
 import { type Invitee, sendInvites } from "../../mail/invite";
@@ -28,6 +28,8 @@ export async function addMember(
       userId = (await findOrInvite(c, input.email, input.name, invited)).id;
       await befriend(c, me, userId);
     }
+    await lockActiveUsers(c, [userId]);
+    await requireRoom(c, groupId);
     const { rowCount } = await c.query(
       "INSERT INTO group_members (group_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
       [groupId, userId],
@@ -66,5 +68,8 @@ export async function removeMemberIn(c: Db, me: string, groupId: string, userId:
   if (settleableDebts(await loadLedger(c, { groupId }), members, rows[0]!.s).some((d) => d.fromUserId === userId || d.toUserId === userId))
     throw conflict("BALANCE_NOT_ZERO", "Settle up before leaving the group");
   await c.query("DELETE FROM group_members WHERE group_id = $1 AND user_id = $2", [groupId, userId]);
+  // The last one out closes the group: nobody could delete it later, and its invite link would still let people in.
+  if (members.length === 1)
+    await c.query("UPDATE groups SET deleted_at = now(), deleted_by = $2 WHERE id = $1 AND deleted_at IS NULL", [groupId, me]);
   await logActivity(c, { actorId: me, type: "member_removed", groupId, payload: { userId }, visibleTo: members });
 }
