@@ -1,5 +1,5 @@
 import type { PublicUser } from "@repo/api-client";
-import { queries, useApi, useFriends, useMe } from "@repo/api-client/react";
+import { held, queries, useApi, useFriends, useMe } from "@repo/api-client/react";
 import { useQuery } from "@tanstack/react-query";
 
 export type With = { groupId: string | null; friendIds: string[] };
@@ -21,7 +21,7 @@ export function usePeople(w: With, onExpense: PublicUser[] = []): People {
   const api = useApi();
   const me = useMe().data;
   const friends = useFriends();
-  const group = useQuery({ ...queries.group(api, w.groupId ?? ""), enabled: !!w.groupId });
+  const group = held(useQuery({ ...queries.group(api, w.groupId ?? ""), enabled: !!w.groupId }));
   if (!me) return { me, people: [], ready: false, defaultCurrency: "USD" };
   const people = peopleFor(me, w, (friends.data ?? []).map((f) => f.user), group.data?.members, onExpense);
   if (w.groupId) {

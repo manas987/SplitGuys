@@ -25,18 +25,26 @@ export async function listGroups(db: Db, me: string): Promise<Group[]> {
 export async function createGroup(
   db: Db,
   me: string,
-  input: { name: string; type: GroupType; defaultCurrency?: string; memberIds: string[] },
+  input: { id?: string; name: string; type: GroupType; defaultCurrency?: string; memberIds: string[] },
 ): Promise<GroupDetail> {
   const others = [...new Set(input.memberIds)].filter((id) => id !== me);
   const id = await withTx(async (c) => {
+    if (input.id) {
+      // A replay of my own create returns it; an id someone else used is refused (never reveals their group).
+      const { rows } = await c.query<{ by: string }>("SELECT created_by AS by FROM groups WHERE id = $1", [input.id]);
+      if (rows[0]) {
+        if (rows[0].by !== me) throw conflict("ID_TAKEN", "That id is taken");
+        return input.id;
+      }
+    }
     // In the tx, after their locks: a friend removed or an account deleted meanwhile wins (hunt #58).
     await lockActiveUsers(c, others);
     const friends = await friendsAmong(c, me, others);
     if (others.some((id) => !friends.has(id))) throw notEligible("Group members must be your friends");
     const { rows } = await c.query<{ id: string }>(
-      `INSERT INTO groups (name, type, default_currency, created_by)
-       VALUES ($1, $2, coalesce($3, (SELECT default_currency FROM users WHERE id = $4)), $4) RETURNING id`,
-      [input.name, input.type, input.defaultCurrency ?? null, me],
+      `INSERT INTO groups (id, name, type, default_currency, created_by)
+       VALUES (coalesce($5::uuid, gen_random_uuid()), $1, $2, coalesce($3, (SELECT default_currency FROM users WHERE id = $4)), $4) RETURNING id`,
+      [input.name, input.type, input.defaultCurrency ?? null, me, input.id ?? null],
     );
     const gid = rows[0]!.id;
     await c.query(

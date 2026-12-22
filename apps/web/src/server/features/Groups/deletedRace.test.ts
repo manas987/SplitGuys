@@ -3,7 +3,7 @@ import { pool } from "../../db/client";
 import { makeGroup, makeUser, resetDb, waitForLockWaiters } from "../../test/fixtures";
 import { deleteAccount } from "../Me/deleteAccount";
 import { groupDetail } from "./groupView";
-import { restoreGroup, updateGroup } from "./groupsService";
+import { createGroup, restoreGroup, updateGroup } from "./groupsService";
 import { addMember, removeMember } from "./membersService";
 
 beforeEach(resetDb);
@@ -50,4 +50,14 @@ test("hunt #73: member activity carries the member's name; deleting the account 
   expect(await name()).toBe("Xena");
   await deleteAccount(pool(), x.id);
   expect(await name()).toBe("Deleted user");
+});
+
+test("hunt #34: create group with a client id is retry-safe; someone else's id → 409", async () => {
+  const [a, b] = [await makeUser(), await makeUser()];
+  const id = crypto.randomUUID();
+  const first = await createGroup(pool(), a.id, { id, name: "Trip", type: "trip", memberIds: [] });
+  const again = await createGroup(pool(), a.id, { id, name: "Trip", type: "trip", memberIds: [] });
+  expect(again.id).toBe(first.id);
+  expect((await pool().query("SELECT count(*)::int AS n FROM groups WHERE created_by = $1", [a.id])).rows[0].n).toBe(1);
+  await expect(createGroup(pool(), b.id, { id, name: "Trip", type: "trip", memberIds: [] })).rejects.toMatchObject({ status: 409 });
 });

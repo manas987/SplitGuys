@@ -4,6 +4,7 @@ import { createApi } from "../endpoints.ts";
 import { keys } from "../keys.ts";
 import { fakeFetch, json } from "../testUtils.ts";
 import { held, queries } from "./queries.ts";
+import { NetworkError } from "../errors.ts";
 
 function setup(body: unknown = {}) {
   const f = fakeFetch(() => json(200, body));
@@ -80,4 +81,11 @@ test("hunt #31: held() keeps data over a failed refetch, but reports 403/404 and
   expect(held({ data: [1], error: e(500), isError: true }).error).toBeNull();
   expect(held({ data: [1], error: e(404), isError: true }).error).toEqual(e(404));
   expect(held({ data: undefined, error: e(500), isError: true }).error).toEqual(e(500));
+});
+
+test("hunt #32: offline with nothing cached reports a network error instead of loading forever", () => {
+  const paused = held({ data: undefined, error: null, isError: false, fetchStatus: "paused" as const });
+  expect(paused.error).toBeInstanceOf(NetworkError);
+  expect(paused.isError).toBe(true);
+  expect(held({ data: undefined, error: null, isError: false, fetchStatus: "fetching" as const }).error).toBeNull();
 });

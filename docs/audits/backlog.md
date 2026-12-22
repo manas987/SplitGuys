@@ -82,6 +82,8 @@
 | B-72 | ✅ | **Fixed** (hunt #84) · Public health check ran a DB query per request; it no longer touches the DB. A DB connect timeout was retried (20 s instead of 10 s) | `Health/handlers.ts`, `db/client.ts` `isDead` |
 | B-73 | ✅ | **Fixed** (hunt #86, server) · A "success" FX reply with no usable rates replaced the last good copy for 12 h; now treated as a failed refresh. UI parts (stale-rate label, mobile partial total) in Phase 5/6 | `Fx/fx.ts` |
 | B-74 | ✅ | **Fixed** (hunt #62, server part) · After account deletion the real name stayed in edit-history notes and the address hash in the invite caps; deletion now rewrites the name in system notes of every expense the user was on, and drops their invite rate-limit rows. EXIF strip done in B-55 | `Me/deleteAccount.ts` |
+| B-75 | ✅ | **Fixed** (hunt #34) · Retrying a create group after a lost response made a second group; `POST /groups` takes an optional client `id` (replay → same group, someone else's → 409 `ID_TAKEN`), web/mobile send one per form body | validator `CreateGroup`, `groupsService.ts`, `NewGroupDialog.tsx`, `NewGroupScreen.tsx` |
+| B-76 | ✅ | **Fixed** (hunt #32, #24 in part) · Offline with nothing cached showed endless skeletons/spinners; `held()` reports a `NetworkError` for a paused first load, so every screen shows its error state with Retry (clears when back online); web `useXMaybe` and mobile `usePeople` use it too | `api-client/react/queries.ts`, web `lib/queries.ts`, mobile `usePeople.ts` |
 
 ## U: UX and UI
 

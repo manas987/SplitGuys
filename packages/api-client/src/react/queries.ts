@@ -2,6 +2,7 @@
 import { infiniteQueryOptions, queryOptions, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
 import type { SpendingRow } from "@repo/validator/responses";
+import { NetworkError } from "../errors.ts";
 import type { Api } from "../endpoints.ts";
 import { keys, type ExpenseFilter } from "../keys.ts";
 import { useApi } from "./ApiProvider.tsx";
@@ -75,7 +76,11 @@ export function useHeld<T extends { queryKey: readonly unknown[] }>(o: T): T {
  * A failed refetch (or "load more") over data already on screen keeps showing that data: the error is only
  * reported when there is nothing to show, or when the thing is gone for me (403/404: removed, deleted). Hunt #31.
  */
-export function held<Q extends { data: unknown; error: unknown }>(q: Q): Q {
+export function held<Q extends { data: unknown; error: unknown; fetchStatus?: string }>(q: Q): Q {
+  // Offline with nothing cached: the fetch waits for the network, so say so instead of loading forever (hunt #32).
+  // It clears itself when the connection is back and the fetch runs.
+  if (q.data === undefined && q.error === null && q.fetchStatus === "paused")
+    return { ...q, error: new NetworkError("offline"), isError: true } as Q;
   if (q.data === undefined || q.error === null) return q;
   const s = (q.error as { status?: number }).status;
   return s === 403 || s === 404 ? q : ({ ...q, error: null, isError: false } as Q);

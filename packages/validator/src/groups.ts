@@ -5,6 +5,8 @@ import { CurrencyCode, Email, Name, Uuid } from "./common";
 export const GroupType = z.enum(["home", "trip", "couple", "other"]);
 export type GroupType = z.output<typeof GroupType>;
 export const CreateGroup = z.object({
+  /** Client-made id: a retry after a lost response returns the same group instead of a second one (hunt #34). */
+  id: Uuid.optional(),
   name: Name,
   type: GroupType.default("other"),
   defaultCurrency: CurrencyCode.optional(),

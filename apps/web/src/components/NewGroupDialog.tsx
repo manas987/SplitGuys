@@ -1,7 +1,7 @@
 "use client";
 import { isApiError } from "@repo/api-client";
 import { useCreateGroup, useFriends, useMe } from "@repo/api-client/react";
-import { CURRENCIES } from "@repo/core";
+import { CURRENCIES, freshIdOnChange } from "@repo/core";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "./ui/button";
@@ -22,13 +22,16 @@ export function NewGroupDialog({ open, onClose }: { open: boolean; onClose: () =
   const [memberIds, setMemberIds] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [nameError, setNameError] = useState<string | null>(null);
+  const [idFor] = useState(() => freshIdOnChange(() => crypto.randomUUID()));
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     if (!name.trim()) return setNameError("Give the group a name.");
+    if (create.isPending) return;
+    const body = { name: name.trim(), type, defaultCurrency: currency ?? me?.defaultCurrency, memberIds };
     create.mutate(
-      { name: name.trim(), type, defaultCurrency: currency ?? me?.defaultCurrency, memberIds },
+      { ...body, id: idFor(body) }, // a retry after a lost response returns the same group (hunt #34)
       {
         onSuccess: (g) => (onClose(), router.push(`/groups/${g.id}`)),
         onError: (err) => setError(isApiError(err) ? err.message : "Couldn't create the group."),

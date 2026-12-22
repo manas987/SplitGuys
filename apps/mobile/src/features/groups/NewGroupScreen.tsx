@@ -1,4 +1,5 @@
-import { CURRENCIES } from "@repo/core";
+import { CURRENCIES, freshIdOnChange } from "@repo/core";
+import { randomUUID } from "expo-crypto";
 import { useCreateGroup, useFriends, useMe } from "@repo/api-client/react";
 import { router } from "expo-router";
 import Check from "lucide-react-native/icons/check";
@@ -25,8 +26,13 @@ export function NewGroupScreen() {
   const cur = CURRENCIES.find((x) => x.code === code);
   const [memberIds, setMemberIds] = useState<string[]>([]);
   const toggle = (id: string) => setMemberIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
-  const save = () =>
-    create.mutate({ name: name.trim(), type, memberIds, ...(currency ? { defaultCurrency: currency } : {}) }, { onSuccess: (g) => { toast(`${g.name} created`); router.replace(`/groups/${g.id}`); } });
+  const [idFor] = useState(() => freshIdOnChange(randomUUID));
+  const save = () => {
+    if (create.isPending) return;
+    const body = { name: name.trim(), type, memberIds, ...(currency ? { defaultCurrency: currency } : {}) };
+    // Same id for a retry after a lost response: the server returns the same group (hunt #34).
+    create.mutate({ ...body, id: idFor(body) }, { onSuccess: (g) => { toast(`${g.name} created`); router.replace(`/groups/${g.id}`); } });
+  };
 
   return (
     <Screen testID="group-new-screen"
