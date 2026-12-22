@@ -64,6 +64,7 @@
 | B-54 | ✅ | **Fixed** (hunt #82) · NUL or lone surrogates in any JSON body/query field gave a 500; now 400. Index on `activities.expense_id` | `http/route.ts`, migration 0012 |
 | B-55 | ✅ | **Fixed** (hunt #44–#46, #57, #62) · App-wide cap on sign-in code mail; failed sends and refusals give quota back; a right code used twice is not a wrong guess; invite cap ignores aliases and stores no email; invite failures never 500 | `EmailAuth/handlers.ts`, `mail/invite.ts` |
 | B-56 | ✅ | **Fixed** (hunt #77) · Uploaded receipts and covers kept EXIF GPS/camera data; stripped on the server (JPEG keeps orientation) | `security/stripMeta.ts` |
+| B-57 | ✅ | **Fixed** (hunt #41, #43) · Moving an expense out of a group did not ping the old group; pings over 100 users were one oversized batch | `shared/activity.ts`, `realtime/ably.ts` |
 
 ## U: UX and UI
 

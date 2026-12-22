@@ -70,3 +70,17 @@ test("audit: a malformed key turns realtime off instead of throwing", () => {
     if (prev === undefined) delete process.env.ABLY_API_KEY; else process.env.ABLY_API_KEY = prev;
   }
 });
+
+test("notify: more than 100 users go out in batches of 100 channels (hunt #43)", async () => {
+  process.env.ABLY_API_KEY = KEY;
+  const tasks: Promise<unknown>[] = [];
+  bg.after = (t) => void tasks.push(t());
+  const calls: string[][] = [];
+  realtimeIO.fetch = (async (_u: string, init: RequestInit) => {
+    calls.push(JSON.parse(String(init.body)).channels);
+    return new Response(null, { status: 201 });
+  }) as typeof fetch;
+  notify(Array.from({ length: 201 }, (_, i) => `u${i}`));
+  await Promise.all(tasks);
+  expect(calls.map((c) => c.length)).toEqual([100, 100, 1]);
+});

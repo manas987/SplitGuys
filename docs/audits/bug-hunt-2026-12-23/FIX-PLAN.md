@@ -181,3 +181,12 @@ Go through `raw/` one scope at a time. Anything not already covered by phases 1�
 - **D3:** report/block users comes **after launch**. Logged in the backlog, and a note goes in the Play Store doc.
 - **D4:** **MIT** licence (a `LICENSE` file in the repo root).
 - **D5:** **raise the per-expense limit** so it matches groups. Proposed cap: 200 people per group and per expense, enforced in the validator. The import's people cap follows it. Old apps are unaffected because the server only loosens a limit.
+
+## Progress log
+
+- ✅ Phase 0: `591ca25` (baseline).
+- ✅ Phase 1 (C1–C3): `ae1f52b` (B-45..B-47).
+- ✅ Phase 2 (ledger rules, #2–#4, B9): `a61cfc5` (B-48..B-50).
+- ✅ Phase 3a: `2ae0a10` (B-51..B-56): import limits, 200-person cap, deletion races, last member closes the group, NUL input, mail caps, EXIF strip, activities index.
+- ✅ Phase 3b: live sync. Moving an expense pings the old group; Ably pings are batched in 100s (B-57).
+- Next: Phase 3 leftovers (activity "left" wording #73, deadlock #59, deleted-group writes #64/#65, health check #84, FX #86), then Phase 4 (offline queue).

@@ -17,6 +17,8 @@ export async function logActivity(
     expenseId?: string | null;
     payload?: Record<string, unknown>;
     visibleTo: string[];
+    /** Also pinged to refetch, without seeing the entry (e.g. the old group's members after a move). */
+    ping?: string[];
   },
 ): Promise<void> {
   const users = [...new Set([a.actorId, ...a.visibleTo])];
@@ -32,5 +34,5 @@ export async function logActivity(
       users,
     ],
   );
-  afterCommit(db, () => notify(users));
+  afterCommit(db, () => notify([...new Set([...users, ...(a.ping ?? [])])]));
 }

@@ -141,6 +141,7 @@ export async function logExpenseActivity(
   expenseId: string,
   extra: string[] = [],
   more: Record<string, unknown> = {},
+  ping: string[] = [],
 ) {
   const { rows } = await c.query<{ group_id: string | null; description: string; amount_minor: string; currency_code: string }>(
     "SELECT group_id, description, amount_minor, currency_code FROM expenses WHERE id = $1",
@@ -160,5 +161,6 @@ export async function logExpenseActivity(
     expenseId,
     payload: { description: e.description, amountMinor: e.amount_minor, currencyCode: e.currency_code, netByUser: Object.fromEntries(nets), ...more },
     visibleTo: [...shares.rows.map((s) => s.user_id), ...members, ...extra],
+    ping,
   });
 }

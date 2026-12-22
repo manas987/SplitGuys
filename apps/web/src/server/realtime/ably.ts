@@ -41,7 +41,12 @@ export function realtimeToken(userId: string): string | null {
 export function notify(userIds: string[]): void {
   const key = ablyKey();
   if (!key || userIds.length === 0) return;
-  const channels = [...new Set(userIds)].map(channelFor);
+  const all = [...new Set(userIds)].map(channelFor);
+  // Ably's batch publish takes at most 100 channels per request (a 200-member group needs two).
+  for (let i = 0; i < all.length; i += 100) send(key, all.slice(i, i + 100));
+}
+
+function send(key: string, channels: string[]): void {
   bg.after(async () => {
     try {
       const r = await realtimeIO.fetch?.("https://rest.ably.io/messages", {

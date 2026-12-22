@@ -5,7 +5,7 @@ import type { z } from "zod";
 import { type Db, withTx } from "../../db/client";
 import { badRequest, conflict, notEligible, notFound } from "../../http/errors";
 import { decodeCursor, toPage } from "../../http/pagination";
-import { canSeeUser, requireMember } from "../shared/access";
+import { canSeeUser, memberIds, requireMember } from "../shared/access";
 import { createOnce } from "../shared/idempotent";
 import { loadExpenses } from "./expenseView";
 import { type ExpenseData, lockEligible, logExpenseActivity, requireVisible, requireWritable, writeExpense } from "./expenseWrite";
@@ -90,8 +90,10 @@ export async function updateExpense(db: Db, me: string, id: string, { baseUpdate
       [id, notes],
     );
     const prevNetByUser = Object.fromEntries(before.map((s) => [s.userId, String(s.paidMinor - s.owedMinor)]));
+    // Moved out of a group: its members' lists and balances change too, so they refetch (hunt #41).
+    const oldGroup = old.groupId && old.groupId !== d.groupId ? await memberIds(c, old.groupId) : [];
     await logExpenseActivity(c, me, "expense_updated", id, oldIds,
-      old.currencyCode === d.currencyCode ? { prevNetByUser } : {}); // a delta across currencies means nothing
+      old.currencyCode === d.currencyCode ? { prevNetByUser } : {}, oldGroup); // a delta across currencies means nothing
   });
   return getExpense(db, me, id);
 }
