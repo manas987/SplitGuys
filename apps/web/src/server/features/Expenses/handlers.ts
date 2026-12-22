@@ -1,4 +1,4 @@
-import type { ExpenseInput, ExpenseListQuery } from "@repo/validator";
+import type { ExpenseInput, ExpenseListQuery, ExpenseUpdate } from "@repo/validator";
 import { pool } from "../../db/client";
 import { json } from "../../http/json";
 import type { AuthCtx as C } from "../../http/route";
@@ -17,7 +17,7 @@ export const create = async ({ user, body }: C<typeof ExpenseInput>) =>
 
 export const get = ({ user, params }: C) => svc.getExpense(pool(), user.id, params.id!);
 
-export const update = ({ user, params, body }: C<typeof ExpenseInput>) =>
+export const update = ({ user, params, body }: C<typeof ExpenseUpdate>) =>
   svc.updateExpense(pool(), user.id, params.id!, body);
 
 export const remove = ({ user, params }: C) => svc.deleteExpense(pool(), user.id, params.id!);

@@ -44,7 +44,8 @@ Routes pass a schema to `route({ body, query })` (`apps/web/src/server/http/rout
 ### expenses.ts
 - `Payer {userId, amountMinor: MinorString}`.
 - `Split` discriminated union on `type`: `equal {userIds 1..50}`, `exact {entries[{userId, amountMinor}]}`, `percent {entries[{userId, basisPoints 0..10000}]}`, `shares {entries[{userId, shares 0..1000}]}`, `adjustment {entries[{userId, adjustmentMinor signed}]}`. Entries 1..50.
-- `ExpenseInput {id?, groupId|null, description 1..140, details? ≤2000, category (isCategory, default general), currencyCode, amountMinor, date, payers 1..50, split}`.
+- `ExpenseInput {id?, groupId|null, description 1..140, details? ≤2000, category (isCategory, default general), currencyCode, amountMinor, date, payers (exactly 1), split}`.
+- `ExpenseUpdate` (PATCH): `ExpenseInput` with payers 1..50 (only to keep an import's payers) and optional `baseUpdatedAt`.
 - `ExpenseListQuery` = PageQuery + `groupId?`, `friendId?`.
 - `PaymentInput {id?, groupId|null, fromUserId, toUserId (≠ from), amountMinor, currencyCode, date, details?}`.
 

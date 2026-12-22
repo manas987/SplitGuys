@@ -28,7 +28,7 @@ Android ships only through Google Play. How to build and sign the AAB is in [rel
   > SplitGuys keeps shared expenses simple. Add an expense in seconds, split it equally, by exact amounts, percentages or shares, and always see who owes whom.
   >
   > • Groups for trips, homes and couples, and one-to-one balances with friends
-  > • Multiple payers and flexible splits
+  > • Flexible splits: equally, by amounts, percentages, shares or adjustments
   > • Simplified debts: the fewest payments needed to settle up
   > • Record payments and settle up in a tap
   > • Attach a receipt photo to any expense
@@ -38,7 +38,7 @@ Android ships only through Google Play. How to build and sign the AAB is in [rel
   > Your data is sent over encrypted connections, and you can ask for your account to be deleted at any time.
 
 - **Category**: Finance
-- **Contact email**: **TODO**
+- **Contact email**: the owner's personal Gmail (decided 2026-12-22). Enter it in Play Console; it is kept out of this public repo on purpose.
 - **Website**: `https://<domain>` (optional)
 - **Privacy policy**: `https://<domain>/privacy`
 
@@ -62,7 +62,7 @@ The Medium Phone emulator produces 1080 × 2400 images, which meet the spec. Cap
 
 - [ ] **Privacy policy**: `https://<domain>/privacy`.
 - [ ] **Ads**: No ads.
-- [ ] **App access**: Login is required. Sign-in is by emailed code, so reviewers can't receive one for a demo address. **TODO (needs a decision)**: give reviewers a real inbox you control (e.g. a shared Gmail) and its password in the review notes, or ask us to add a review-only account.
+- [ ] **App access**: Login is required. Sign-in is by emailed code, so reviewers can't receive one for a demo address. **Decided 2026-12-22: a shared Gmail inbox.** The owner creates a Gmail used only for Play review, signs it into SplitGuys once so the account exists, and puts the address + password in Play Console → App access with the note: "Enter this email in the app, then open the inbox and type the 6-digit code." No app code change. Keep its password out of this repo.
 - [ ] **Content rating**: fill in the IARC questionnaire. Category: Utility/Productivity. Answer No to violence, sexual content, gambling and controlled substances. Users can talk to each other only through expense comments within groups, so answer Yes to "users can interact" if asked. The expected rating is Everyone / PEGI 3.
 - [ ] **Target audience**: 18+. This avoids the Families policy, and the app is for adults sharing costs.
 - [ ] **News app**: No. **Government app**: No. **Financial features**: none of the regulated ones (no loans, payments or crypto). The app only *records* who paid what, and no money moves through it.

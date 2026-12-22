@@ -1,5 +1,5 @@
 import { queries, useApi, useCreatePayment, useMe } from "@repo/api-client/react";
-import { friendSettleDebts, groupSettleDebts, type GroupDebt, mineFirst, todayIso, sanitizeAmountInput, shortDate, toDecimalString } from "@repo/core";
+import { debtKey, friendSettleDebts, groupSettleDebts, type GroupDebt, mineFirst, selectDebt, todayIso, sanitizeAmountInput, shortDate, toDecimalString } from "@repo/core";
 import { onlineManager, useQuery } from "@tanstack/react-query";
 import { randomUUID } from "expo-crypto";
 import { router, useLocalSearchParams } from "expo-router";
@@ -23,8 +23,8 @@ export function SettleScreen() {
   const group = useQuery({ ...queries.group(api, groupId ?? ""), enabled: !!groupId });
   const friend = useQuery({ ...queries.friend(api, friendId ?? ""), enabled: !!friendId });
   const pay = useCreatePayment();
-  const [picked, setPicked] = useState<GroupDebt | null>(null);
-  const [amount, setAmount] = useState("");
+  const [chosen, setChosen] = useState<string | null>(null); // which debt, not a copy of it: amounts stay live
+  const [typed, setTyped] = useState<string | null>(null);
   const [date, setDate] = useState(todayIso());
   const [dateOpen, setDateOpen] = useState(false);
   const [draftId] = useState(randomUUID); // a double tap re-sends the same payment; the server records it once
@@ -36,11 +36,14 @@ export function SettleScreen() {
   const nameOf = (id: string) => (id === me ? "You" : users.find((u) => u.id === id)?.name ?? "Someone");
   const realName = (id: string) => (id === me ? meQ?.name : users.find((u) => u.id === id)?.name) ?? nameOf(id); // avatars keep real initials
   const loading = (!!groupId && group.isPending) || (!!friendId && friend.isPending) || !me;
-  const choose = (d: GroupDebt) => { setPicked(d); setAmount(toDecimalString(BigInt(d.amountMinor), d.currencyCode)); };
-  const built = picked ? paymentBody(picked, amount, date) : null;
+  const choose = (d: GroupDebt) => { setChosen(debtKey(d)); setTyped(null); };
   const pre = pickDebt(debts, { from, to, currency });
-  useEffect(() => { if (pre && !picked) choose(pre); }, [pre]); // eslint-disable-line react-hooks/exhaustive-deps
-  const same = (d: GroupDebt) => !!picked && d.groupId === picked.groupId && d.fromUserId === picked.fromUserId && d.toUserId === picked.toUserId && d.currencyCode === picked.currencyCode;
+  useEffect(() => { if (pre && !chosen) choose(pre); }, [pre]); // eslint-disable-line react-hooks/exhaustive-deps
+  const sel = selectDebt(debts, chosen);
+  const picked = chosen && !loading ? sel.debt : null;
+  const gone = !!chosen && !loading && sel.gone;
+  const amount = typed ?? (picked ? toDecimalString(BigInt(picked.amountMinor), picked.currencyCode) : "");
+  const built = picked ? paymentBody(picked, amount, date) : null;
 
   return (
     <Screen testID="settle-screen"
@@ -52,7 +55,7 @@ export function SettleScreen() {
           <Text variant="micro" color="textMuted">Choose a balance to settle</Text>
           <Card>
             {debts.map((d, i) => {
-              const on = same(d);
+              const on = debtKey(d) === chosen;
               return (
                 <ListRow key={i} testID={`settle-debt-${i}`} title={debtText(d, me, nameOf)} titleLines={2} selected={on} onPress={() => choose(d)}
                   leading={
@@ -70,6 +73,7 @@ export function SettleScreen() {
             })}
             {!debts.length ? <Empty testID="settle-empty" text="Nothing to settle. You're all settled up." /> : null}
           </Card>
+          {gone ? <Text testID="settle-gone" color="textMuted">That balance is already settled.</Text> : null}
           {picked ? (
             <Card style={{ padding: 16, gap: 12, borderRadius: radius.xl }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
@@ -81,7 +85,7 @@ export function SettleScreen() {
               </View>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
                 <Chip testID="settle-currency" label={picked.currencyCode} />
-                <TextInput testID="settle-amount" accessibilityLabel={`Amount (${picked.currencyCode})`} value={amount} onChangeText={(v) => setAmount((prev) => sanitizeAmountInput(v, prev, picked.currencyCode))} keyboardType="decimal-pad"
+                <TextInput testID="settle-amount" accessibilityLabel={`Amount (${picked.currencyCode})`} value={amount} onChangeText={(v) => setTyped((prev) => sanitizeAmountInput(v, prev ?? amount, picked.currencyCode))} keyboardType="decimal-pad"
                   placeholder="0.00" placeholderTextColor={c.textFaint} style={[type.display, { flex: 1, color: c.text }]} />
               </View>
               <Text variant="caption" color="textMuted">Outstanding: {amountText(picked.amountMinor, picked.currencyCode)}</Text>

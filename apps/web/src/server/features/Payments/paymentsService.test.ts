@@ -37,6 +37,7 @@ test("non-group: I must be a party and the parties must be friends", async () =>
   await makeFriends(a, b);
   expect(await fail(createPayment(pool(), c.id, pay({ fromUserId: a.id, toUserId: b.id })))).toBe("NOT_PARTICIPANT_ELIGIBLE");
   expect(await fail(createPayment(pool(), a.id, pay({ fromUserId: a.id, toUserId: c.id })))).toBe("NOT_PARTICIPANT_ELIGIBLE");
+  await makeExpense({ by: b, participants: [a, b] }); // a owes b
   const p = await createPayment(pool(), b.id, pay({ fromUserId: a.id, toUserId: b.id }));
   expect(p.groupId).toBeNull();
 });
@@ -44,6 +45,7 @@ test("non-group: I must be a party and the parties must be friends", async () =>
 test("POST /payments → 201; self-payment → 400", async () => {
   const [a, b] = [await makeUser(), await makeUser()];
   await makeFriends(a, b);
+  await makeExpense({ by: b, participants: [a, b] });
   const as = await authed(a);
   const body = { groupId: null, fromUserId: a.id, toUserId: b.id, amountMinor: "100", currencyCode: "USD", date: "2026-12-05" };
   expect((await call(POST, { body, as })).status).toBe(201);
@@ -53,6 +55,7 @@ test("POST /payments → 201; self-payment → 400", async () => {
 test("audit: the same client id sent twice at once records one payment, both calls succeed", async () => {
   const [a, b] = [await makeUser(), await makeUser()];
   await makeFriends(a, b);
+  await makeExpense({ by: b, participants: [a, b] });
   const id = crypto.randomUUID();
   const body = pay({ id, fromUserId: a.id, toUserId: b.id });
   const [x, y] = await Promise.all([createPayment(pool(), a.id, body), createPayment(pool(), a.id, body)]);

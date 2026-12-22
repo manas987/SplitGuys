@@ -21,6 +21,10 @@ export type ExpenseForm = {
   included: string[];
   /** Per-person raw input for exact/percent/shares/adjustment. Blank = left out (exact/percent/shares). */
   values: Record<string, string>;
+  /** Editing: `updatedAt` of the version the form was opened on (409 if it changed since). */
+  baseUpdatedAt?: string;
+  /** Editing a several-payer (imported) expense: sent back as is while the money fields are untouched. */
+  kept?: { money: string; payers: ExpenseBody["payers"]; split: WireSplit };
 };
 
 /** Wire split (money as strings), as the API takes it. */
@@ -33,12 +37,14 @@ export type WireSplit =
 export type ExpenseBody = {
   groupId: string | null; description: string; details?: string; category: string; currencyCode: string;
   amountMinor: string; date: string; payers: { userId: string; amountMinor: string }[]; split: WireSplit;
+  baseUpdatedAt?: string;
 };
 /** The parts of a stored expense the form reads back. */
 export type ExpenseLike = {
   groupId: string | null; description: string; details: string | null; category: string; amountMinor: string;
   currencyCode: string; date: string; shares: { userId: string; paidMinor: string; owedMinor: string }[];
   splitInput: { payers: { userId: string; amountMinor: string }[]; split: WireSplit } | null;
+  updatedAt?: string;
 };
 
 type Init = { me: string; people: string[]; currencyCode: string; groupId: string | null; date: string };
@@ -154,7 +160,8 @@ export function buildExpenseInput(f: ExpenseForm): BuildResult {
     }
     if (amountMinor <= 0n) fail("AMOUNT");
     if (!f.groupId && f.people.length < 2) fail("NO_ONE_ELSE");
-    const payers = [{ userId: f.payer, amountMinor }];
+    const kept = hasKeptPayers(f) ? f.kept : undefined;
+    const payers = kept ? kept.payers.map((p) => ({ userId: p.userId, amountMinor: BigInt(p.amountMinor) })) : [{ userId: f.payer, amountMinor }];
     const split = splitOf(f);
     const shares = computeShares({ amountMinor, payers, split });
     const details = f.details.trim();
@@ -164,7 +171,9 @@ export function buildExpenseInput(f: ExpenseForm): BuildResult {
       body: {
         groupId: f.groupId, description: f.description.trim(), ...(details ? { details } : {}), category: f.category,
         currencyCode: f.currencyCode, amountMinor: String(amountMinor), date: f.date,
-        payers: [{ userId: f.payer, amountMinor: String(amountMinor) }], split: wireSplit(split),
+        payers: payers.map((p) => ({ userId: p.userId, amountMinor: String(p.amountMinor) })),
+        split: kept?.split ?? wireSplit(split),
+        ...(f.baseUpdatedAt ? { baseUpdatedAt: f.baseUpdatedAt } : {}),
       },
     };
   } catch (e) {
@@ -218,13 +227,30 @@ export function switchSplit(f: ExpenseForm, splitType: SplitType): ExpenseForm {
 
 export const isDirty = (base: ExpenseForm | null, f: ExpenseForm) => !!base && JSON.stringify(base) !== JSON.stringify(f);
 
-/** Form for editing `e`. A legacy multi-payer expense opens with its biggest payer (saving makes it single-payer). */
+const moneyKey = (f: ExpenseForm) => JSON.stringify([f.amount, f.currencyCode, f.payer, f.splitType, f.included, f.values, f.people]);
+/** Saving now would keep the several payers this expense was imported with. */
+export const hasKeptPayers = (f: ExpenseForm) => !!f.kept && f.kept.money === moneyKey(f);
+
+/** A create's id: the same for an identical re-send, new once the fields change (the server refuses a reuse). */
+export function freshIdOnChange(newId: () => string): (body: unknown) => string {
+  let id = newId();
+  let sent: string | undefined;
+  return (body) => {
+    const next = JSON.stringify(body);
+    if (sent !== undefined && sent !== next) id = newId();
+    sent = next;
+    return id;
+  };
+}
+
+/** Form for editing `e`. A several-payer expense shows its biggest payer and keeps them all until money changes. */
 export function formFromExpense(e: ExpenseLike, people: string[]): ExpenseForm {
   const code = e.currencyCode;
   const dec = (s: string) => toDecimalString(BigInt(s), code);
   const f: ExpenseForm = {
     ...newForm({ me: "", people, currencyCode: code, groupId: e.groupId, date: e.date }),
     description: e.description, amount: dec(e.amountMinor), category: e.category, details: e.details ?? "",
+    ...(e.updatedAt ? { baseUpdatedAt: e.updatedAt } : {}),
   };
   const payers = e.splitInput?.payers ?? e.shares.map((s) => ({ userId: s.userId, amountMinor: s.paidMinor }));
   f.payer = [...payers].sort((a, b) => (BigInt(b.amountMinor) > BigInt(a.amountMinor) ? 1 : -1))[0]?.userId ?? "";
@@ -239,5 +265,6 @@ export function formFromExpense(e: ExpenseLike, people: string[]): ExpenseForm {
     f.included = s.entries.map((x) => x.userId);
     f.values = Object.fromEntries(s.entries.map((x) => [x.userId, dec(x.adjustmentMinor)]));
   }
+  if (payers.length > 1) f.kept = { money: moneyKey(f), payers, split: s };
   return f;
 }

@@ -68,6 +68,7 @@ test("audit: remove friend racing a new non-group payment → the payment lands,
   const w = await world();
   const f = await makeUser();
   await makeFriends(w.a, f);
+  await makeExpense({ by: f, participants: [w.a, f], amountMinor: 2000n }); // a owes f 10.00, so 5.00 stays owed
   const r = await race(
     () => api("POST", "payments", { auth: w.A, body: { groupId: null, fromUserId: w.a.id, toUserId: f.id, amountMinor: "500", currencyCode: "USD", date: "2026-12-02" } }),
     "INSERT INTO expenses",

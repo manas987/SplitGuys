@@ -43,3 +43,21 @@ export function groupSettleDebts<D extends DebtLike>(
   const mine = (g.simplifyDebts ? g.simplifiedDebts : g.originalDebts).filter((d) => d.fromUserId === me || d.toUserId === me);
   return mineFirst(mine, me).map((d) => ({ groupId: g.id, ...d }));
 }
+
+type Identified = DebtLike & { groupId: string | null; currencyCode: string };
+export const debtKey = (d: Identified) => `${d.groupId}|${d.fromUserId}|${d.toUserId}|${d.currencyCode}`;
+
+/**
+ * The debt being settled, from live data. Once chosen (`key`) it is only ever that one: `gone` means it was
+ * paid meanwhile, never a silent switch to someone else. Nothing chosen: the preset (groupId null = any), else the first.
+ */
+export function selectDebt<D extends Identified>(
+  debts: D[], key: string | null, preset?: { from: string; to: string; currency: string; groupId?: string | null } | null,
+): { key: string | null; debt: D | null; gone: boolean } {
+  const debt = key
+    ? debts.find((d) => debtKey(d) === key)
+    : preset
+      ? debts.find((d) => d.fromUserId === preset.from && d.toUserId === preset.to && d.currencyCode === preset.currency && (!preset.groupId || d.groupId === preset.groupId))
+      : debts[0];
+  return { key: key ?? (debt ? debtKey(debt) : null), debt: debt ?? null, gone: !debt && !!(key || preset) };
+}

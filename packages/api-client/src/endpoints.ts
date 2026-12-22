@@ -2,7 +2,7 @@
 // so money is a decimal string; responses come back untouched (money stays a string).
 import type {
   Activity, AddFriend, AddMember, AuthResponse, Balances, Comment, CreateComment, CreateGroup, Expense,
-  ExpenseInput, ExpenseListQuery, Friend, FriendDetail, Group, GroupDetail, Health, Page, PageQuery,
+  ExpenseInput, ExpenseUpdate, ExpenseListQuery, Friend, FriendDetail, Group, GroupDetail, Health, Page, PageQuery,
   AuthStart, DeleteAccount, PaymentInput, Receipt, UpdateGroup, VerifyCode, UpdateMe, User,
   ImportPreview, ImportResult, ImportSplitwiseInput, SpendingRow, GroupInvite, InvitePreview,
 } from "@repo/validator";
@@ -19,6 +19,7 @@ export type CreateGroupInput = In<typeof CreateGroup>;
 export type UpdateGroupInput = In<typeof UpdateGroup>;
 export type AddMemberInput = In<typeof AddMember>;
 export type ExpenseInputBody = In<typeof ExpenseInput>;
+export type ExpenseUpdateBody = In<typeof ExpenseUpdate>;
 // z.coerce.number()'s input is `unknown`; clients always send a number.
 type NumericLimit<T> = Omit<T, "limit"> & { limit?: number };
 export type ExpenseListParams = NumericLimit<Partial<In<typeof ExpenseListQuery>>>;
@@ -92,7 +93,7 @@ export function createApi(opts: ClientOptions) {
         r<Page<Expense>>("GET", "/expenses", { query: query as Q, signal }),
       create: (body: ExpenseInputBody) => r<Expense>("POST", "/expenses", { body }),
       get: (expenseId: string, signal?: AbortSignal) => r<Expense>("GET", `/expenses/${id(expenseId)}`, { signal }),
-      update: (expenseId: string, body: ExpenseInputBody) =>
+      update: (expenseId: string, body: ExpenseUpdateBody) =>
         r<Expense>("PATCH", `/expenses/${id(expenseId)}`, { body }),
       remove: (expenseId: string) => r<void>("DELETE", `/expenses/${id(expenseId)}`),
       restore: (expenseId: string) => r<Expense>("POST", `/expenses/${id(expenseId)}/restore`),

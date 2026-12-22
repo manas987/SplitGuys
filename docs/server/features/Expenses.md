@@ -24,8 +24,8 @@
 Full replace. `requireWritable` first; payments → 400. In the tx: `prepare` again (new group/participants re-checked), compute change notes (amount, description, date, "Paid by changed", "Shares changed"), `writeExpense(..., id)` (UPDATE + delete/reinsert shares), insert each note as a `system` comment, log `expense_updated` visible to old and new share holders, with `prevNetByUser` when the currency didn't change.
 
 ### Delete / restore (`lifecycle.ts`)
-- Delete: `requireWritable`, set `deleted_at/by` if not already; log `expense_deleted` only when a row changed.
-- Restore: `requireWritable`, re-run `checkEligibility` on the stored share holders (someone who left → 422), clear `deleted_at`, log `expense_restored`.
+- Delete: `requireWritable`, then under the shared user locks `requireSettleable` (`settleable.ts`); set `deleted_at/by` and log `expense_deleted`. Deleting an already deleted expense is a no-op (offline replay).
+- Restore: `requireWritable`, `lockEligible` on the stored share holders (checked again under the locks: someone who left or unfriended meanwhile → 422), clear `deleted_at`, log `expense_restored`.
 
 ### List (`listExpenses`)
 - `groupId` → must be a member (deleted groups allowed); `friendId` → must be able to see them (`canSeeUser`: friends, a shared live group, or a shared live expense; else 404), expenses where both have a share; neither → `visibleTo(me)`. `q` (trimmed, ≤100, blank = none): `description ILIKE` or `details ILIKE`, with `%`/`_`/`\` escaped so they match literally (no index; F-05).
@@ -38,7 +38,7 @@ Full replace. `requireWritable` first; payments → 400. In the tx: `prepare` ag
 | GET | `/api/expenses` | yes | `ExpenseListQuery {limit, cursor?, groupId?, friendId?, q?}` → `Page<Expense>` | 400 bad cursor, 404 not member/not friend |
 | POST | `/api/expenses` | yes | `ExpenseInput` → 201 `Expense` | 400, 404 not member, 409 `ID_TAKEN`, 422 `NOT_PARTICIPANT_ELIGIBLE` / `SPLIT_INVALID` |
 | GET | `/api/expenses/:id` | yes | → `Expense` | 404 not visible |
-| PATCH | `/api/expenses/:id` | yes | `ExpenseInput` → `Expense` | 400 payment, 404, 422 |
+| PATCH | `/api/expenses/:id` | yes | `ExpenseUpdate` → `Expense` | 400 payment, 404, 409 `STALE_EDIT`, 422 |
 | DELETE | `/api/expenses/:id` | yes | → 204 | 404 |
 | POST | `/api/expenses/:id/restore` | yes | → `Expense` | 404, 422 |
 
@@ -52,14 +52,16 @@ Comments and receipts on an expense: [Comments.md](Comments.md), [Receipts.md](R
 - `myNetMinor` = my paid − owed on that expense, "0" if I'm not on it.
 
 ## Tests
-`expensesService.test.ts` (split types, eligibility, visibility, delete/restore), `handlers.test.ts` (HTTP status codes, money as strings), `updateList.test.ts` (edit notes, activity delta, list filters, pagination, same-day order). Authz matrix in `server/security/authz*.test.ts`, `audit/removedMember.test.ts`, `audit/eligibilityRace.test.ts`.
+`settleable.test.ts` (unsettleable delete/edit, restore race), `concurrency.test.ts` (stale edit, multi-payer, replayed id), `expensesService.test.ts` (split types, eligibility, visibility, delete/restore), `handlers.test.ts` (HTTP status codes, money as strings), `updateList.test.ts` (edit notes, activity delta, list filters, pagination, same-day order). Authz matrix in `server/security/authz*.test.ts`, `audit/removedMember.test.ts`, `audit/eligibilityRace.test.ts`.
 
 ## Gotchas
-- One payer per expense (`ExpenseInput.payers` has length 1). Old/imported multi-payer rows still load and count.
+- One payer per expense: creates require it (`ExpenseInput`). Imported multi-payer rows keep their payers through an edit only if amount, currency, payers and split are unchanged (`ExpenseUpdate`, `sameContent.ts`; otherwise `SPLIT_INVALID`).
+- No unsettleable debt (`settleable.ts`): delete and edit are refused (422) when they would change the balance of someone who is no longer a member (group) or move a debt between two people who are no longer friends (no group).
+- Stale edits: clients send `baseUpdatedAt` (the version the form opened on); if the row changed since → 409 `STALE_EDIT`, unless it already holds exactly what was sent (a re-sent edit). Old app versions omit it and are not checked.
 - `updateExpense` reads the old row `FOR UPDATE` inside its tx, so history notes are right under concurrent edits.
 - Edits, comments and receipts need a live expense (`requireWritable(..., {live: true})`); restore first.
 - Writes take shared `lockUsers` on every participant (old and new) so balance checks wait for them.
-- Same-id concurrent creates return the one expense (`createOnce`).
+- Same-id creates return the one expense (`createOnce`); a repeat with different fields is 409 `ID_TAKEN`, unless the expense was edited since.
 - Rate limits (per user, per hour): create expense + payment share `money-write` (600), edit `expense-edit` (600). Offline queues wait out a 429.
 - `?friendId=` uses `canSeeUser`.
 

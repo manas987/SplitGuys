@@ -43,6 +43,15 @@
 | B-33 | ✅ | **Fixed** (delete needs every balance at zero; any member can then delete) · Any member can soft-delete (or restore) a group with no balance check; its debts vanish from every balance until restored. Intended? | `Groups/groupsService.ts` (`setDeleted`) |
 | B-34 | ✅ | **Fixed** · CSV import writes shares with `writeExpense` directly (no `computeShares`; only the DB trigger checks sums) and logs one `group_created`, so members see no per-expense activity | `Import/importService.ts` |
 | B-35 | ✅ | **Fixed** · `users.status = 'invited'` has no DB constraint since 0005 dropped `users_check` (nothing ties status to auth state) | `db/migrations/0005_email_first_auth.sql` |
+| B-36 | ✅ | **Fixed** · Deleting or editing an expense could create a debt nobody can settle (someone who left or unfriended); now 422 | `Expenses/settleable.ts` |
+| B-37 | ✅ | **Fixed** · Restore checked eligibility before locking; now checked under the locks | `Expenses/lifecycle.ts` |
+| B-38 | ✅ | **Fixed** · Offline or concurrent edits silently overwrote newer ones; now 409 `STALE_EDIT` via `baseUpdatedAt` | `expensesService.ts`, `api-client/react/offline.ts` |
+| B-39 | ✅ | **Fixed** · Any edit of an imported multi-payer expense collapsed it to one payer; now kept while money is untouched | `core/expenseForm.ts` |
+| B-40 | ✅ | **Fixed** · Settling could record a stale amount and the server had no overpay cap; now 422 `OVERPAYMENT`, mobile reads the live debt | `paymentsService.ts`, `SettleScreen.tsx` |
+| B-41 | ✅ | **Fixed** · Web Settle switched to another debt when the chosen one disappeared | `SettleUpModal.tsx` |
+| B-42 | ✅ | **Fixed** · A create re-sent with the same id and changed fields returned the old expense; now 409, clients renew the id | `shared/idempotent.ts` |
+| B-43 | ✅ | **Fixed** · The offline queue did not retry a 500 | `api-client/react/offline.ts` |
+| B-44 | ✅ | **Fixed** · Invite emails could be used for spam or phishing: per-sender, per-address and app-wide caps; names stripped of links | `mail/invite.ts` |
 
 ## U: UX and UI
 
@@ -86,6 +95,7 @@
 | F-11 | M/L | Recurring expenses |
 | F-12 | L | Itemized bill split; receipt OCR |
 | F-13 | S | Group cover photo ✅ **done** (0010, any member; web + mobile). Still open: biometric lock; multiple attachments |
+| F-14 | S/M | Splitwise CSV import in the mobile app ✅ **done** 2026-12-22 (`ImportScreen`, `expo-document-picker`; shared `core/importPicks.ts`) |
 
 ## C: Code quality and duplication
 
@@ -130,4 +140,4 @@
 | A-11 | CI/tests | e2e job (Playwright, production build) with traces on failure; `permissions: contents: read`; concurrency; `react-hooks/rules-of-hooks` on; balances e2e waits for the panel; landing scroll test samples the first moved frame |
 | A-12 | Docs | Groups (delete needs settled, lock order), Me, EmailAuth (single-use), Payments, Comments, Expenses (`canSeeUser`), core spending/payerText, security (413/WRITE_LIMIT), dev-and-testing (playwright install) |
 
-Left as is by decision: add-by-email auto-befriends (no invite email change); no server overpay cap (UI fix only); invite link kept when a member is removed. Skipped as churn: moving `authzKit`, the duplicate receipt mime list, `groupByMonth`/`dateChipLabel` twins.
+Left as is by decision: add-by-email auto-befriends (no invite email change); invite link kept when a member is removed. Skipped as churn: moving `authzKit`, the duplicate receipt mime list, `groupByMonth`/`dateChipLabel` twins.

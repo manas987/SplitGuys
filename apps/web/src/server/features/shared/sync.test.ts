@@ -60,6 +60,7 @@ test("expense: same client id twice → one row, same response, one activity; so
 
 test("payment and comment are retry-safe the same way", async () => {
   const { a, b, g, eq } = await setup();
+  await createExpense(pool(), a.id, eq()); // b owes a 5.00
   const pid = crypto.randomUUID();
   const p = () => PaymentInput.parse({ id: pid, groupId: g.id, fromUserId: b.id, toUserId: a.id, amountMinor: "500", currencyCode: "USD", date: "2026-12-05" });
   const first = await createPayment(pool(), b.id, p());

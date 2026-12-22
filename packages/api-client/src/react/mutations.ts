@@ -2,7 +2,7 @@
 // Per-call callbacks (navigate, toast) go in `mutate(vars, { onSuccess })`.
 import { MutationObserver, useMutation, useQueryClient, type QueryClient, type QueryKey } from "@tanstack/react-query";
 import type {
-  AddMemberInput, AddFriendInput, Api, CreateCommentInput, CreateGroupInput, ExpenseInputBody, 
+  AddMemberInput, AddFriendInput, Api, CreateCommentInput, CreateGroupInput, ExpenseInputBody, ExpenseUpdateBody,
   DeleteAccountInput, ImportSplitwiseBody, PaymentInputBody, ReceiptFile, UpdateGroupInput, AuthStartInput, VerifyCodeInput, UpdateMeInput,
 } from "../endpoints.ts";
 import { keys } from "../keys.ts";
@@ -77,7 +77,7 @@ export const mutations = {
 
   createExpense: def((api, v: ExpenseInputBody) => api.expenses.create(v), money),
   updateExpense: def(
-    (api, v: { expenseId: string; input: ExpenseInputBody }) => api.expenses.update(v.expenseId, v.input),
+    (api, v: { expenseId: string; input: ExpenseUpdateBody }) => api.expenses.update(v.expenseId, v.input),
     money,
   ),
   deleteExpense: def((api, expenseId: string) => api.expenses.remove(expenseId), money),

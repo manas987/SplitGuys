@@ -1,7 +1,7 @@
 // Adds the server hasn't confirmed yet, shaped as normal Expense rows (same split math as the server),
 // so lists can show them in place with a "Saving" mark until the real row arrives.
 import { computeShares } from "@repo/core";
-import { ExpenseInput, PaymentInput } from "@repo/validator";
+import { ExpenseInput, ExpenseUpdate, PaymentInput } from "@repo/validator";
 import type { Expense, PublicUser } from "@repo/validator/responses";
 import { type Mutation, useMutationState } from "@tanstack/react-query";
 import { failMessage } from "./offline.ts";
@@ -18,7 +18,7 @@ export function pendingExpense(m: Mutation<any, any, any, any>, meId: string, us
   const v = edit ? { ...m.state.variables?.input, id: m.state.variables?.expenseId } : m.state.variables;
   if ((name !== "createExpense" && name !== "createPayment" && !edit) || !v?.id) return null;
   const payment = name === "createPayment";
-  const i = payment ? PaymentInput.safeParse(v) : ExpenseInput.safeParse(v);
+  const i = payment ? PaymentInput.safeParse(v) : (edit ? ExpenseUpdate : ExpenseInput).safeParse(v);
   if (!i.success) return null;
   let shares: { userId: string; paidMinor: bigint; owedMinor: bigint }[];
   if ("fromUserId" in i.data) {

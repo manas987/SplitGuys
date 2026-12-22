@@ -2,19 +2,22 @@ import type { Expense } from "@repo/validator/responses";
 import { type Db, withTx } from "../../db/client";
 import { lockUsers } from "../shared/access";
 import { loadExpenses } from "./expenseView";
-import { checkEligibility, logExpenseActivity, requireWritable } from "./expenseWrite";
+import { lockEligible, logExpenseActivity, requireWritable } from "./expenseWrite";
+import { loadShares, requireSettleable } from "./settleable";
 
 /** Soft delete (works for payments too). Deleted expenses leave balances but stay listed. */
 export async function deleteExpense(db: Db, me: string, id: string): Promise<void> {
   await requireWritable(db, id, me); // 404 before any lock
   await withTx(async (c) => {
-    await requireWritable(c, id, me, { lock: true }); // again under the row lock: a removal meanwhile wins
-    await lockUsers(c, await shareUsers(c, id));
-    const { rowCount } = await c.query(
-      "UPDATE expenses SET deleted_at = now(), deleted_by = $2 WHERE id = $1 AND deleted_at IS NULL",
-      [id, me],
-    );
-    if (rowCount) await logExpenseActivity(c, me, "expense_deleted", id);
+    const e = await requireWritable(c, id, me, { lock: true }); // again under the row lock: a removal meanwhile wins
+    if (e.deleted) return; // a replayed delete changes nothing
+    const shares = await loadShares(c, id);
+    const users = shares.map((s) => s.userId);
+    await lockUsers(c, users);
+    await requireWritable(c, id, me); // a group deleted while this waited wins
+    await requireSettleable(c, e.groupId, shares, []);
+    await c.query("UPDATE expenses SET deleted_at = now(), deleted_by = $2 WHERE id = $1", [id, me]);
+    await logExpenseActivity(c, me, "expense_deleted", id);
   });
 }
 
@@ -23,9 +26,8 @@ export async function restoreExpense(db: Db, me: string, id: string): Promise<Ex
   const e = await requireWritable(db, id, me);
   if (e.deleted) await withTx(async (c) => {
     await requireWritable(c, id, me, { lock: true }); // row lock first, like update: no lock-order deadlock
-    const users = await shareUsers(c, id);
-    await checkEligibility(c, me, e.groupId, users);
-    await lockUsers(c, users);
+    const users = (await loadShares(c, id)).map((s) => s.userId);
+    await lockEligible(c, me, e.groupId, users);
     const { rowCount } = await c.query(
       "UPDATE expenses SET deleted_at = NULL, deleted_by = NULL WHERE id = $1 AND deleted_at IS NOT NULL",
       [id],
@@ -33,9 +35,4 @@ export async function restoreExpense(db: Db, me: string, id: string): Promise<Ex
     if (rowCount) await logExpenseActivity(c, me, "expense_restored", id);
   });
   return (await loadExpenses(db, [id], me))[0]!;
-}
-
-async function shareUsers(c: Db, id: string): Promise<string[]> {
-  const { rows } = await c.query<{ user_id: string }>("SELECT user_id FROM expense_shares WHERE expense_id = $1", [id]);
-  return rows.map((r) => r.user_id);
 }

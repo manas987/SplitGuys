@@ -16,7 +16,7 @@
 | `dates.ts` | display dates for both apps: `shortDate` "19 Dec", `longDate` "19 Dec 2026", `monthLabel`, `relativeTime` ("5m ago", "Yesterday"), `dayLabel`, `groupByDay`, `monthGrid`, `todayIso`, `MONTHS` |
 | `display.ts` | `initials` (first + last word), `tintIndex`, `balanceTone`, `nonZero`, `userMeta`, `netLabel` |
 | `activity.ts` | `activityText`, `activityEffect` (one wording for web and mobile) |
-| `settle.ts` | `settleAmount`, `sanitizeAmountInput`, `groupSettleDebts`, `mineFirst` |
+| `settle.ts` | `settleAmount`, `sanitizeAmountInput`, `groupSettleDebts`, `mineFirst`, `debtKey`, `selectDebt` (the chosen debt stays that one; `gone` once paid) |
 | `prng.ts` | test-only seeded PRNG (mulberry32) |
 
 ## How it works
@@ -31,6 +31,7 @@ See [../architecture/money-and-splits.md](../architecture/money-and-splits.md) f
 
 ### Settle and amount typing (`settle.ts`)
 - `settleAmount(input, owedMinor, code)` → `{ok, minor, rest}` or `{ok:false, error}` ("Enter a valid amount" / "That's more than the ₹X owed"). Partial payments OK; advances refused.
+- `formFromExpense` records `baseUpdatedAt` and, for several payers, `kept`: `buildExpenseInput` sends the original payers and split while the money fields are untouched (`hasKeptPayers`). `freshIdOnChange(newId)` gives a create a new id once its fields change.
 - `groupSettleDebts(group, me)`: the group's debts (simplified only if the group says so) involving me, mine first, tagged with `groupId`. `mineFirst(debts, me)` orders any list the same way.
 - `sanitizeAmountInput(next, prev)`: keeps a keystroke only if still digits + maths, one dot per number; `,` typed as `.`. Used by every amount, split and settle input on web and mobile.
 

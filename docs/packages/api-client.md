@@ -64,7 +64,7 @@ Offline queue and live sync: see [../architecture/offline-and-sync.md](../archit
 - Money-moving writes invalidate expenses, balances, groups, friends, activity.
 
 ### Offline (`react/offline.ts`)
-- `CACHE_VERSION`, `queryDefaults`, `QUEUED`, `Queued`, `withId`, `queuedOptions`, `registerQueue`, `send`.
+- `CACHE_VERSION`, `queryDefaults`, `QUEUED`, `Queued`, `withId`, `queuedOptions`, `registerQueue`, `send`, `watchConflicts` (stale-edit 409s).
 - Queued hooks: `useCreateExpense`, `useUpdateExpense`, `useDeleteExpense`, `useCreatePayment`, `useCreateComment` (each also has `fire`).
 - `PendingWrite`, `pendingWrite(m)`, `usePendingWrites(only)`, `retryWrite(qc, key)` (re-send a failed write, same id), `dismissWrite(qc, key)`.
 - `persistOptions(storage)`, `useOnline()`, `onRestored(qc)`.

@@ -33,7 +33,7 @@
 - `USER_COLS` (incl. `defaultCurrency`), `PUBLIC_COLS = "id, name, status"` (other people's emails are never returned; only `/me` has yours).
 - `lockUsers(c, ids, exclusive)`: per-user advisory locks, sorted. Balance-moving writes take them shared (after their membership locks); balance checks (remove member, delete group, remove friend, delete account) take them exclusive, so a check always sees in-flight writes.
 - `canSeeUser(db, me, other)`: friends, or sharing a live group or a live expense (friend page, `?friendId=`, add friend by id).
-- `createOnce(...)`: idempotent create by client id; a losing concurrent send (23505) returns the existing row.
+- `createOnce(..., matches?)`: idempotent create by client id; a repeat, or a send that lost a concurrent race, returns the existing row. `matches` false (same id, different fields; expenses and payments) → 409 `ID_TAKEN`.
 - `publicUsers(db, ids)` → sorted by name, id.
 - `findOrInvite(db, email, name?, invited?)` → existing user; `deleted` → 422; unknown + no name → 400; unknown + name → new `invited` user, pushed to `invited` for mailing after commit.
 

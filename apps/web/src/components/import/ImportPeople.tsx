@@ -1,29 +1,12 @@
 "use client";
 // Step 2 of the import: say who each person column in the Splitwise file is.
 import type { ImportPreview } from "@repo/validator/responses";
+import type { ImportPick } from "@repo/core";
 import { useFriends } from "@repo/api-client/react";
 import { Avatar } from "../Avatar";
 import { Input, Select } from "../ui/field";
 
-/** "me" | "user:<id>" | "new" (then email + name) | "" (not chosen yet). */
-export type Pick = { choice: string; email: string; name: string };
-
-export const initialPicks = (p: ImportPreview): Pick[] =>
-  p.people.map(({ name, suggestion: s }) => ({ choice: !s ? "new" : s.kind === "me" ? "me" : `user:${s.userId}`, email: "", name }));
-
-export function picksProblem(picks: Pick[]): string | null {
-  if (picks.filter((p) => p.choice === "me").length !== 1) return "Pick which person is you.";
-  if (picks.some((p) => p.choice === "new" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.email.trim()))) return "Add an email for everyone new.";
-  const users = picks.filter((p) => p.choice.startsWith("user:")).map((p) => p.choice);
-  if (new Set(users).size !== users.length) return "Two people are matched to the same friend.";
-  return null;
-}
-
-export const toPeople = (picks: Pick[]) =>
-  picks.map((p) =>
-    p.choice === "me" ? { kind: "me" as const }
-    : p.choice.startsWith("user:") ? { kind: "user" as const, userId: p.choice.slice(5) }
-    : { kind: "email" as const, email: p.email.trim().toLowerCase(), name: p.name.trim() || p.email.trim() });
+export type Pick = ImportPick;
 
 export function ImportPeople({ preview, picks, onChange }: { preview: ImportPreview; picks: Pick[]; onChange: (p: Pick[]) => void }) {
   const friends = useFriends().data ?? [];

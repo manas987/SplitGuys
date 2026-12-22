@@ -1,35 +1,39 @@
-import { computeShares, formatMoney } from "@repo/core";
-import type { ExpenseInput, ExpenseListQuery } from "@repo/validator";
+import { type Share, SplitError, computeShares, formatMoney } from "@repo/core";
+import type { ExpenseInput, ExpenseListQuery, ExpenseUpdate } from "@repo/validator";
 import type { Expense, Page } from "@repo/validator/responses";
 import type { z } from "zod";
 import { type Db, withTx } from "../../db/client";
-import { badRequest, notEligible, notFound } from "../../http/errors";
+import { badRequest, conflict, notEligible, notFound } from "../../http/errors";
 import { decodeCursor, toPage } from "../../http/pagination";
 import { canSeeUser, requireMember } from "../shared/access";
 import { createOnce } from "../shared/idempotent";
 import { loadExpenses } from "./expenseView";
 import { type ExpenseData, lockEligible, logExpenseActivity, requireVisible, requireWritable, writeExpense } from "./expenseWrite";
+import { compareStored } from "./sameContent";
+import { loadShares, requireSettleable } from "./settleable";
 
 export { deleteExpense, restoreExpense } from "./lifecycle";
 
 type Input = z.output<typeof ExpenseInput>;
+type Update = z.output<typeof ExpenseUpdate>;
 type ListQuery = Omit<z.output<typeof ExpenseListQuery>, "cursor"> & { cursor?: string | null };
 
-const involved = (i: Input) => [
+const involved = (i: Update) => [
   ...new Set([
     ...i.payers.map((p) => p.userId),
     ...(i.split.type === "equal" ? i.split.userIds : i.split.entries.map((e) => e.userId)),
   ]),
 ];
 
+const content = ({ payers, split, ...rest }: Input) => ({ ...rest, splitType: split.type, splitInput: { payers, split } });
+
 /** Inside the write tx: validate eligibility, then compute shares with core (SplitError → 422 via route()). */
-async function prepare(c: Db, me: string, i: Input, alsoLock: string[] = []): Promise<ExpenseData> {
+async function prepare(c: Db, me: string, i: Update, alsoLock: string[] = []): Promise<ExpenseData> {
   // Non-group with only me would show up nowhere (no friend, no group), so it's refused.
   if (!i.groupId && involved(i).length < 2) throw notEligible("Pick a group or a friend to split with");
   await lockEligible(c, me, i.groupId, involved(i), alsoLock); // a balance check waits for this write
   const shares = computeShares({ amountMinor: i.amountMinor, payers: i.payers, split: i.split });
-  const { payers, split, ...rest } = i;
-  return { ...rest, splitType: split.type, splitInput: { payers, split }, shares };
+  return { ...content(i), shares };
 }
 
 export async function getExpense(db: Db, me: string, id: string): Promise<Expense> {
@@ -43,34 +47,47 @@ export async function createExpense(db: Db, me: string, i: Input): Promise<Expen
     const id = await writeExpense(c, me, d);
     await logExpenseActivity(c, me, "expense_created", id);
     return id;
-  }));
+    // A replay must be what was saved (or have been edited since); changed fields would be silently lost.
+  }), async (id) => { const s = await compareStored(db, id, content(i)); return s.same || s.edited; });
   return getExpense(db, me, id);
 }
 
 /** Full replace. Not for payments. Eligibility is re-checked against the new group/participants. */
-export async function updateExpense(db: Db, me: string, id: string, i: Input): Promise<Expense> {
+export async function updateExpense(db: Db, me: string, id: string, { baseUpdatedAt, ...i }: Update): Promise<Expense> {
   await withTx(async (c) => {
     // Read inside the tx and lock the row, so a concurrent edit can't make these notes describe stale values.
     const old = await requireWritable(c, id, me, { live: true, lock: true });
     if (old.isPayment) throw badRequest("Payments cannot be edited; delete and re-record instead");
-    const before = await c.query<{ user_id: string; paid_minor: string; owed_minor: string }>(
-      "SELECT user_id, paid_minor, owed_minor FROM expense_shares WHERE expense_id = $1", [id]);
-    const d = await prepare(c, me, i, before.rows.map((r) => r.user_id)); // people dropped change balance too
+    if (baseUpdatedAt || i.payers.length > 1) {
+      const stored = await compareStored(c, id, content(i), baseUpdatedAt);
+      if (baseUpdatedAt && !stored.fresh) {
+        if (stored.same) return; // a re-sent edit that already landed
+        throw conflict("STALE_EDIT", "This expense was changed by someone else. Reopen it to see the latest.");
+      }
+      // Several payers only come from imports: they may be kept as they are, never made or changed.
+      if (i.payers.length > 1 && !stored.money) throw new SplitError("PAYERS_SUM_MISMATCH", "An expense has one payer");
+    }
+    const before = await loadShares(c, id);
+    const oldIds = before.map((s) => s.userId);
+    const d = await prepare(c, me, i, oldIds); // people dropped change balance too
     const notes: string[] = [];
     if (BigInt(old.amountMinor) !== d.amountMinor || old.currencyCode !== d.currencyCode)
       notes.push(`Amount changed from ${formatMoney(old.amountMinor, old.currencyCode)} to ${formatMoney(d.amountMinor, d.currencyCode)}`);
     if (old.description !== d.description) notes.push(`Description changed from "${old.description}" to "${d.description}"`);
     if (old.date !== d.date) notes.push(`Date changed from ${old.date} to ${d.date}`);
-    notes.push(...(await shareNotes(c, before.rows, d, old.currencyCode)));
+    notes.push(...(await shareNotes(c, before, d, old.currencyCode)));
     await writeExpense(c, me, d, id);
+    // After the write: a non-group write re-befriends the new participants, who can then settle.
+    const sameLedger = old.groupId === d.groupId && old.currencyCode === d.currencyCode;
+    await requireSettleable(c, old.groupId, before, sameLedger ? d.shares : []);
     // One statement, a microsecond apart: same-tx rows would otherwise tie on created_at and list in random order.
     await c.query(
       `INSERT INTO comments (expense_id, kind, content, created_at)
        SELECT $1, 'system', t.c, now() + t.n * interval '1 microsecond' FROM unnest($2::text[]) WITH ORDINALITY t(c, n)`,
       [id, notes],
     );
-    const prevNetByUser = Object.fromEntries(before.rows.map((r) => [r.user_id, String(BigInt(r.paid_minor) - BigInt(r.owed_minor))]));
-    await logExpenseActivity(c, me, "expense_updated", id, before.rows.map((r) => r.user_id),
+    const prevNetByUser = Object.fromEntries(before.map((s) => [s.userId, String(s.paidMinor - s.owedMinor)]));
+    await logExpenseActivity(c, me, "expense_updated", id, oldIds,
       old.currencyCode === d.currencyCode ? { prevNetByUser } : {}); // a delta across currencies means nothing
   });
   return getExpense(db, me, id);
@@ -87,8 +104,8 @@ function capped(label: string, parts: string[], max = 1000): string {
 }
 
 /** Who paid / who owes changes, per person, so an edit that only moves money between people is never silent. */
-async function shareNotes(c: Db, before: { user_id: string; paid_minor: string; owed_minor: string }[], d: ExpenseData, oldCur: string): Promise<string[]> {
-  const was = new Map(before.map((r) => [r.user_id, { paid: BigInt(r.paid_minor), owed: BigInt(r.owed_minor) }]));
+async function shareNotes(c: Db, before: Share[], d: ExpenseData, oldCur: string): Promise<string[]> {
+  const was = new Map(before.map((r) => [r.userId, { paid: r.paidMinor, owed: r.owedMinor }]));
   const now = new Map(d.shares.map((s) => [s.userId, { paid: s.paidMinor, owed: s.owedMinor }]));
   const ids = [...new Set([...was.keys(), ...now.keys()])];
   const { rows } = await c.query<{ id: string; name: string }>("SELECT id, name FROM users WHERE id = ANY($1::uuid[])", [ids]);

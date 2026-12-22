@@ -2,7 +2,7 @@ import { Doto_900Black } from "@expo-google-fonts/doto/900Black";
 import { BricolageGrotesque_600SemiBold } from "@expo-google-fonts/bricolage-grotesque/600SemiBold";
 import { Inter_400Regular } from "@expo-google-fonts/inter/400Regular";
 import { Inter_600SemiBold } from "@expo-google-fonts/inter/600SemiBold";
-import { ApiProvider, onRestored, registerQueue, useLiveSync, useMe } from "@repo/api-client/react";
+import { ApiProvider, onRestored, registerQueue, useLiveSync, useMe, watchConflicts } from "@repo/api-client/react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { useFonts } from "expo-font";
@@ -15,7 +15,7 @@ import { AuthProvider, useAuth } from "@/state/AuthProvider";
 import { takeJoin } from "@/state/pendingJoin";
 import { persist, queryClient } from "@/state/queryClient";
 import { loadScheme } from "@/state/theme";
-import { ToastHost } from "@/ui/Toast";
+import { toast, ToastHost } from "@/ui/Toast";
 import { ActionSheetHost } from "@/ui/ActionSheet";
 import { useColors } from "@/ui/theme";
 
@@ -69,6 +69,9 @@ function LiveSync() {
   useLiveSync(useMe().data?.id);
   return null;
 }
+
+// An edit that lost to someone else's newer one is announced even after its screen closed.
+watchConflicts(queryClient, (m) => toast(m));
 
 // onUnauthorized (expired token) → signOut → Stack.Protected routes to (auth)/login.
 function Api({ children }: { children: ReactNode }) {

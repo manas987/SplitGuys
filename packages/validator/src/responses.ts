@@ -157,6 +157,8 @@ export type ErrorCode =
   | "NOT_PARTICIPANT_ELIGIBLE"
   | "RATE_LIMITED"
   | "ID_TAKEN"
+  | "STALE_EDIT"
+  | "OVERPAYMENT"
   | "REALTIME_OFF"
   | "FX_UNAVAILABLE"
   | "INTERNAL";

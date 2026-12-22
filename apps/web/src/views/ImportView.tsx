@@ -1,7 +1,7 @@
 "use client";
 // /import: bring a Splitwise group over. 1) guide + pick the exported .csv, 2) check the preview
 // against Splitwise's own totals and say who everyone is, 3) import as a new group.
-import { formatMoney, longDate } from "@repo/core";
+import { formatMoney, groupNameFromFile, initialPicks, longDate, picksProblem, toPeople } from "@repo/core";
 import { isApiError } from "@repo/api-client";
 import { useImportSplitwise, usePreviewSplitwise } from "@repo/api-client/react";
 import type { ImportPreview } from "@repo/validator/responses";
@@ -10,16 +10,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ImportGuide } from "../components/import/ImportGuide";
-import { ImportPeople, type Pick, initialPicks, picksProblem, toPeople } from "../components/import/ImportPeople";
+import { ImportPeople, type Pick } from "../components/import/ImportPeople";
 import { Card, PageHeader, SectionLabel } from "../components/PageHeader";
 import { Button } from "../components/ui/button";
 import { Field, FormError, Input } from "../components/ui/field";
 import { toast } from "../lib/toast";
 
-/** "dharma-valley_2026-12-13_export.csv" → "Dharma Valley". */
-export const groupNameFromFile = (file: string) =>
-  file.replace(/\.csv$/i, "").replace(/_\d{4}-\d{2}-\d{2}_export$/i, "").replace(/[-_]+/g, " ").trim()
-    .replace(/\b\w/g, (c) => c.toUpperCase()).slice(0, 100) || "Imported group";
 const message = (e: unknown) =>
   !e ? null : isApiError(e, "RATE_LIMITED") ? "Too many tries. Wait a bit and try again." : isApiError(e) ? e.message : "Couldn't reach the server. Try again.";
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;

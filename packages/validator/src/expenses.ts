@@ -56,6 +56,14 @@ export const ExpenseInput = z.object({
   split: Split,
 });
 
+/** An edit (PATCH). */
+export const ExpenseUpdate = ExpenseInput.extend({
+  /** Several only to keep an imported expense's payers unchanged (the server checks). */
+  payers: z.array(Payer).min(1).max(50),
+  /** `updatedAt` of the version the edit started from: 409 if it changed since. Old apps omit it. */
+  baseUpdatedAt: z.string().regex(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?(Z|[+-]\d\d:?\d\d)$/).optional(),
+});
+
 // Neither groupId nor friendId = all my expenses. q: text search over description + details (blank = none).
 export const ExpenseListQuery = PageQuery.extend({
   groupId: Uuid.optional(),

@@ -1,15 +1,17 @@
 "use client";
-import { ApiProvider, onRestored, persistOptions, queryDefaults, registerQueue } from "@repo/api-client/react";
+import { ApiProvider, onRestored, persistOptions, queryDefaults, registerQueue, watchConflicts } from "@repo/api-client/react";
 import { onlineManager, QueryClient } from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { useEffect, useState, type ReactNode } from "react";
 import { api } from "../lib/api";
+import { toast } from "../lib/toast";
 
 // Offline-first: the cache and queued writes live in localStorage (see api-client offline.ts).
 export function Providers({ children }: { children: ReactNode }) {
   const [client] = useState(() => {
     const qc = new QueryClient({ defaultOptions: queryDefaults });
     registerQueue(qc, api);
+    watchConflicts(qc, (m) => toast(m));
     return qc;
   });
   // No storage during server render: the cache is restored in the browser only.

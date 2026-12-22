@@ -7,7 +7,7 @@ import { addFriend } from "../features/Friends/friendsService";
 import { addMember } from "../features/Groups/membersService";
 import { importSplitwise } from "../features/Import/importService";
 import { makeGroup, makeUser, resetDb, resetRateLimits } from "../test/fixtures";
-import { INVITE_LIMIT, inviteEmail } from "./invite";
+import { GLOBAL_LIMIT, INVITE_LIMIT, RECIPIENT_LIMIT, inviteEmail, sendInvites } from "./invite";
 import { bg } from "./mail";
 
 let dir: string;
@@ -85,4 +85,35 @@ test(`cap: past ${INVITE_LIMIT.limit} invites a day the person is still added, w
   expect(await mails()).toHaveLength(INVITE_LIMIT.limit);
   const { rows } = await pool().query("SELECT 1 FROM users WHERE email = $1", [`p${INVITE_LIMIT.limit}@example.com`]);
   expect(rows).toHaveLength(1);
+});
+
+test("sender cap is 10 a day", () => expect(INVITE_LIMIT).toEqual({ limit: 10, windowMs: 86_400_000 }));
+
+test("one address gets at most 3 invites a week, whoever sends them and however it is written", async () => {
+  expect(RECIPIENT_LIMIT).toEqual({ limit: 3, windowMs: 7 * 86_400_000 });
+  for (const email of ["v@example.com", "V@Example.com", " v@example.com ", "v@EXAMPLE.com"]) {
+    const sender = await makeUser();
+    await sendInvites(pool(), sender.id, [{ email, name: "V" }], null);
+  }
+  expect(await mails()).toHaveLength(RECIPIENT_LIMIT.limit);
+});
+
+test("app-wide cap a day; past it the person is still added", async () => {
+  expect(GLOBAL_LIMIT).toEqual({ limit: 200, windowMs: 86_400_000 });
+  await pool().query("INSERT INTO rate_limits (key, reset_at, count) VALUES ('invite-mail-all', now() + interval '1 day', $1)", [GLOBAL_LIMIT.limit]);
+  const a = await makeUser();
+  const friend = await addFriend(pool(), a.id, { email: "late@example.com", name: "Late" });
+  expect(friend.user.name).toBe("Late");
+  expect(await mails()).toEqual([]);
+});
+
+test("sender-chosen names can't carry links or control characters into the email", () => {
+  const m = inviteEmail("v@example.com", "Win at http://evil.example/x now\u0007\u202e", "Claim www.bad.io or pay.evil.co.in/go, 10.0.0.1 ＥＶＩＬ．com " + "z".repeat(100));
+  for (const bad of ["http", "www", "evil", "bad.io", "10.0.0.1", "\u0007", "\u202e", "EVIL.com", "z".repeat(61)]) {
+    expect(m.subject).not.toContain(bad);
+    expect(m.html.replaceAll("v%40example.com", "").replace(/<a href="[^"]*">/, "")).not.toContain(bad);
+  }
+  expect(m.subject).toStartWith("Win at now added you to Claim or");
+  expect(inviteEmail("v@example.com", "evil.com", "http://x.io").subject).toBe("Someone added you to a group on SplitGuys");
+  expect(inviteEmail("v@example.com", "J. R. O'Neil", "Flat 4.5").subject).toBe("J. R. O'Neil added you to Flat 4.5 on SplitGuys");
 });

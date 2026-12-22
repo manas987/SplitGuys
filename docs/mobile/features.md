@@ -33,7 +33,8 @@
 
 ### Settle (`settle/`)
 - `SettleScreen` params `groupId | friendId`, optional `from`, `to`, `currency`. Group → core `groupSettleDebts(group, me)` (simplified or original debts per the group's setting); friend → `mineFirst(friendSettleDebts(friendId, me, groups), me)` from `queries.friend`. `pickDebt` preselects a deep-linked debt. Amount + date → `paymentBody(debt, amount, date)` → `useCreatePayment().fire`, haptic, toast, back. Partial payments show "₹X still owed after this"; more than owed is refused (no advances).
-- `settle.ts`: `paymentBody` (core `settleAmount`: valid, > 0, ≤ owed; returns `rest`), `pickDebt`.
+- `settle.ts`: `paymentBody` (core `settleAmount`: valid, > 0, ≤ owed; returns `rest`), `pickDebt`. The screen keeps the chosen debt's key, not a copy, so amounts stay live; once paid it shows "That balance is already settled." (core `selectDebt`).
+- Expense form: an imported multi-payer expense keeps its payers until money changes (a note says so); a stale edit is refused with a toast.
 
 ### Groups (`groups/`)
 `GroupsScreen` (list; cover photo thumbnail when set), `NewGroupScreen` (name, type, default currency via `CurrencySheet` (blank = my default), friends), `GroupDetailScreen` (`GroupCover`: the cover photo when set, else colour/icon by type with halftone hills (dark mode: one ember `#3A1C10` for every type), my debts in this group ("You owe X $Y" / "X owes you $Y", from `simplifiedDebts`), "Total spent · Your share" via `groupTotalsLine` + `useFx`, expenses with `useWithPending` (no tabs: expenses only)), `GroupSettingsScreen` (rename, type, currency, a Balances section (`GroupBalances`: simplify toggle, suggested payments, member balances), cover photo via `pickReceipt("Cover photo")` + replace/remove, type chips and default currency (each saves on tap), add from friends or by email, remove/leave, invite via `useShareInvite` → OS share sheet, reset link, delete/restore). The simplify toggle lives in `GroupBalances`, shown in group settings.
@@ -47,7 +48,7 @@
 
 ### Join, import, spending
 - `JoinScreen` (`/join/<code>` App Link): `useInvitePreview`, join → toast → `router.replace("/groups/<id>")`. Signed-out links are replayed after sign-in (`state/pendingJoin.ts`).
-- `ImportGuideScreen`: explains the export; the import itself runs on the website (`Linking.openURL(EXPO_PUBLIC_API_URL + "/import")`).
+- `ImportScreen` + `ImportPeopleList`: the full Splitwise CSV import in the app, same flow and API as web (`/import/splitwise/preview`, `/import/splitwise`). Person matching and the group name from the file name are shared helpers in `@repo/core` (`importPicks.ts`).
 - `SpendingScreen` + `SpendingCharts` (`RankedBars`, `MonthBars`, plain Views): core `summarizeSpending` over `/me/spending` rows, in my default currency (≈ when converted).
 
 ## Rules and invariants

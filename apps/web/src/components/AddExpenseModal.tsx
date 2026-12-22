@@ -6,7 +6,7 @@ import {
   useCreateExpense, useFriends, useGroups, useMe, useUpdateExpense, useUploadReceipt,
 } from "@repo/api-client/react";
 import type { ExpenseInputBody } from "@repo/api-client";
-import { formErrorMessage, formFromExpense, newForm, todayIso } from "@repo/core";
+import { formErrorMessage, formFromExpense, freshIdOnChange, newForm, todayIso } from "@repo/core";
 import { useRef, useState } from "react";
 import { toast } from "../lib/toast";
 import { useExpenseMaybe } from "../lib/queries";
@@ -33,8 +33,9 @@ export function AddExpenseModal({ onClose, groupId, friendId, editId }: Props) {
   const [error, setError] = useState<string | null>(null);
   // One id per form: a double click re-sends the same create (the server answers once); once it's
   // saved, a retry after a failed receipt upload edits it instead of adding a second expense.
-  const [draftId] = useState(() => crypto.randomUUID());
-  const [savedId, setSavedId] = useState<string | null>(null);
+  // A re-send with changed fields gets a new id: the server refuses to reuse one for different content.
+  const [draftId] = useState(() => freshIdOnChange(() => crypto.randomUUID()));
+  const [mine, setMine] = useState<{ id: string; updatedAt: string } | null>(null); // what this form last saved
   const editing = Boolean(editId);
   // Esc, overlay click, swipe down, ✕ and Cancel all land here; Save closes through onClose directly.
   const dirty = useRef(false);
@@ -46,20 +47,21 @@ export function AddExpenseModal({ onClose, groupId, friendId, editId }: Props) {
 
   async function save(input: ExpenseInputBody, receipt: File | null) {
     setError(null);
-    const target = editId ?? savedId;
+    const target = editId ?? mine?.id;
+    const edit = { ...input, ...(mine ? { baseUpdatedAt: mine.updatedAt } : {}) };
     if (!receipt) { // instant: closes now; the row shows "Saving" until the server confirms
-      if (target) update.fire({ expenseId: target, input });
-      else create.fire({ ...input, id: draftId });
+      if (target) update.fire({ expenseId: target, input: edit });
+      else create.fire({ ...input, id: draftId(input) });
       toast(!onlineManager.isOnline() ? "Saved offline. It syncs when you're back online." : editing ? "Changes saved" : `Added “${input.description}”`);
       return onClose();
     }
     try {
-      const saved = target ? await update.mutateAsync({ expenseId: target, input }) : await create.mutateAsync({ ...input, id: draftId });
+      const saved = target ? await update.mutateAsync({ expenseId: target, input: edit }) : await create.mutateAsync({ ...input, id: draftId(input) });
       if (!saved) { // offline: queued on this device
         toast(receipt ? "Saved offline. Attach the receipt once you're back online." : "Saved offline. It syncs when you're back online.");
         return onClose();
       }
-      setSavedId(saved.id);
+      setMine(saved);
       await upload.mutateAsync({ expenseId: saved.id, file: receipt });
       toast(editing ? "Changes saved" : `Added “${saved.description}”`);
       onClose();

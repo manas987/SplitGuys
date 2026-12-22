@@ -34,6 +34,8 @@
 5. Hooks from `useQueued`: `mutateAsync` (online → waits for server; offline → `send()` resolves `null` at once), `mutate`, and `fire(v)` (never waits; the form closes and the row shows as pending). Web `AddExpenseModal`, `SettleUpModal` and mobile `ExpenseFormScreen`, `SettleScreen` use `fire`.
 6. On success the write is confirmed at once; then (not awaited, so a dropped connection mid-refetch can't keep it pending) its `after` invalidates `expenses`, `balances`, `groups`, `friends`, `activity` (`mutations.ts` `money`).
 
+Retries: network errors, 429 and 500/502-504 (bounded). 4xx is final and stays listed as failed. A stale edit (409 `STALE_EDIT`) also refetches and is toasted (`watchConflicts`); my own queued edits of one expense are rebased on each other's result.
+
 ### Pending rows
 - `useWithPending(saved, {groupId?|friendId?})` (`pending.ts:59`) merges unconfirmed writes into a list: adds rebuilt with `computeShares` (same maths as the server) and inserted by date, edits shown with new values, deletes shown as deleted. Each carries `pendingKey` and `failed` if the server rejected it. Edits and deletes of a still-pending add apply to that add's row (`applyPending`).
 - `usePendingWrites` describes queued deletes and comments with the expense's description, `groupId` and people, looked up by `cachedExpense(qc)` in cached expense lists/details or a pending create, so they list under the right group and friend.

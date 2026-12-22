@@ -108,7 +108,7 @@ test("online, don't wait: resolves null at once, stays listed until the server a
 
 test("retryWrite re-sends a failed write with the same id and drops the failed copy", async () => {
   let n = 0;
-  const f = fakeFetch((c) => (++n === 1 ? json(500, { error: { code: "X", message: "Boom" } }) : json(200, { id: JSON.parse(String(c.init.body)).id })));
+  const f = fakeFetch((c) => (++n === 1 ? json(422, { error: { code: "X", message: "Boom" } }) : json(200, { id: JSON.parse(String(c.init.body)).id })));
   const qc = new QueryClient({ defaultOptions: queryDefaults });
   registerQueue(qc, createApi({ baseUrl: "", fetch: f.fetch }));
   await send(qc, "createExpense", exp, false);
@@ -158,7 +158,8 @@ test("audit: retries gateway errors a few times, never a real 4xx", () => {
   expect(retry(0, new ApiError(503, "INTERNAL", "x"))).toBe(true);
   expect(retry(0, new ApiError(502, "INTERNAL", "x"))).toBe(true);
   expect(retry(5, new ApiError(503, "INTERNAL", "x"))).toBe(false);
-  expect(retry(0, new ApiError(500, "INTERNAL", "x"))).toBe(false);
+  expect(retry(0, new ApiError(500, "INTERNAL", "x"))).toBe(true); // e.g. a database connect timeout
+  expect(retry(4, new ApiError(500, "INTERNAL", "x"))).toBe(false);
   expect(retry(0, new ApiError(422, "SPLIT_INVALID", "x"))).toBe(false);
   expect(retry(3, new NetworkError(null))).toBe(true);
   expect(retry(20, new NetworkError(null))).toBe(false); // an awaited save can't spin forever
@@ -194,6 +195,6 @@ test("audit: a queued write confirms without waiting for the lists to refetch", 
   let refetched = false;
   qc.invalidateQueries = (() => new Promise(() => { refetched = true; })) as never; // a refetch that never finishes
   const o = queuedOptions("createExpense", api, qc);
-  await o.onSuccess({} as never);
+  await o.onSuccess({} as never, {} as never);
   expect(refetched).toBe(true);
 });

@@ -59,7 +59,7 @@ All paths below are under `apps/web/src/components/`.
 | `DashboardRail.tsx` | `DashboardRail` | settle shortcuts + five latest activity items |
 | `GroupBalances.tsx` | `GroupBalances` | member nets + suggested debts with Settle |
 | `MyGroupDebts.tsx` | `MyGroupDebts` | only my debts in a group, each with Settle |
-| `SettleUpModal.tsx` | `SettleUpModal` | `?settle=1…`: pick a computed debt, `useCreatePayment().fire`; partial amounts OK ("₹X still owed after this"), more than owed is blocked (core `settleAmount`) |
+| `SettleUpModal.tsx` | `SettleUpModal` | `?settle=1…`: pick a computed debt, `useCreatePayment().fire`; partial amounts OK ("₹X still owed after this"), the selection never jumps to another debt ("That balance is already settled."), more than owed is blocked (core `settleAmount`) |
 | `NewGroupDialog.tsx` | `NewGroupDialog` | |
 | `AddFriendDialog.tsx` | `AddFriendDialog` | |
 | `AddMemberForm.tsx` | `AddMemberForm` | by email (invites) or pick a friend |

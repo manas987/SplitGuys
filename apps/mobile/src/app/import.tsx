@@ -1,3 +1,3 @@
-import { ImportGuideScreen } from "@/features/import/ImportGuideScreen";
+import { ImportScreen } from "@/features/import/ImportScreen";
 
-export default ImportGuideScreen;
+export default ImportScreen;

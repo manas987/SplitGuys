@@ -5,11 +5,13 @@ import {
   type DefaultOptions, type Mutation, MutationObserver, onlineManager, type QueryClient, type UseMutationOptions,
   useMutation, useMutationState, useQueryClient,
 } from "@tanstack/react-query";
+import type { Expense } from "@repo/validator/responses";
 import { useSyncExternalStore } from "react";
 import { useHydrated } from "./queries.ts";
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
 import { type PersistedClient, removeOldestQuery } from "@tanstack/react-query-persist-client";
-import type { Api, ExpenseInputBody, PaymentInputBody } from "../endpoints.ts";
+import { keys } from "../keys.ts";
+import type { Api, ExpenseInputBody, ExpenseUpdateBody, PaymentInputBody } from "../endpoints.ts";
 import { isApiError, NetworkError } from "../errors.ts";
 import { useApi } from "./ApiProvider.tsx";
 import { mutationOptions, mutations, type Mutations } from "./mutations.ts";
@@ -50,7 +52,8 @@ export function withId<N extends Queued>(name: N, v: Vars<N>): Vars<N> {
   return v;
 }
 
-const GATEWAY = new Set([502, 503, 504]);
+// Server-side blips worth another go (500: e.g. a database connect timeout). Every queued write is safe to repeat.
+const TRANSIENT = new Set([500, 502, 503, 504]);
 
 /** A failed write's message; ApiError.message is not enumerable, so after a restart it's a plain object. */
 export const failMessage = (e: unknown) => (e as { message?: unknown } | null)?.message as string | undefined || "Couldn't save";
@@ -60,17 +63,42 @@ export const queuedOptions = <N extends Queued>(name: N, api: Api, qc: QueryClie
   ...mutationOptions(name, api, qc),
   // Confirmed once the server says so: refreshing the lists happens after, so a dropped connection
   // mid-refetch can't leave a saved write "pending" (and replayed after a restart).
-  onSuccess: (data: Data<N>) => void mutations[name].after(qc, data as never),
+  onSuccess: (data: Data<N>, vars: Vars<N>) => {
+    if (name === "updateExpense") {
+      const saved = data as Expense;
+      qc.setQueryData(keys.expense(saved.id), saved); // reopening before the refetch lands starts from this version
+      rebaseEdits(qc, vars as Vars<"updateExpense">, saved);
+    }
+    void mutations[name].after(qc, data as never);
+  },
+  // A stale edit is final (409 is never retried): refresh, so reopening shows the other person's version.
+  onError: (e: Error) => void (isApiError(e, "STALE_EDIT") && mutations[name].after(qc, undefined as never)),
   mutationKey: [name],
   scope: { id: "sync" },
   gcTime: Infinity, // a failed write stays listed (and persisted) until retried or dismissed
-  // Waits out a dropped connection, a rate limit (429) or a gateway blip (502-504); never retries a real error.
+  // Waits out a dropped connection, a rate limit (429) or a server blip (500, 502-504); never retries a real error.
   // Capped so an awaited save can't spin forever (it then shows as failed, with retry).
   retry: (n: number, e: Error) =>
-    (e instanceof NetworkError && n < 12) || (isApiError(e) && (e.status === 429 || (GATEWAY.has(e.status) && n < 4))),
+    (e instanceof NetworkError && n < 12) || (isApiError(e) && (e.status === 429 || (TRANSIENT.has(e.status) && n < 4))),
   retryDelay: (n: number, e: Error) =>
     isApiError(e) && e.retryAfterSec ? e.retryAfterSec * 1000 : Math.min(1000 * 2 ** n, 30_000), // React Query's default backoff
 });
+
+/** My later edits of the same expense, made on the same version, now build on what I just saved (not a conflict). */
+function rebaseEdits(qc: QueryClient, sent: Vars<"updateExpense">, saved: Expense) {
+  for (const m of qc.getMutationCache().getAll()) {
+    const v = m.state.variables as Vars<"updateExpense"> | undefined;
+    if (m.options.mutationKey?.[0] !== "updateExpense" || m.state.status !== "pending" || v === sent) continue;
+    // In place: a paused write already holds this object.
+    if (v?.expenseId === sent.expenseId && v.input.baseUpdatedAt === sent.input.baseUpdatedAt) v.input.baseUpdatedAt = saved.updatedAt;
+  }
+}
+
+/** Calls `show` when any edit (queued or not) loses to someone else's newer one. Returns the unsubscribe. */
+export const watchConflicts = (qc: QueryClient, show: (message: string) => void) =>
+  qc.getMutationCache().subscribe((e) => {
+    if (e.type === "updated" && e.action.type === "error" && isApiError(e.action.error, "STALE_EDIT")) show(e.action.error.message);
+  });
 
 /** Writes restored from storage after a restart only carry their key: this tells them what to run. */
 export function registerQueue(qc: QueryClient, api: Api): void {
@@ -123,10 +151,10 @@ export type PendingWrite = {
   failed?: string; // the server rejected it: shown until dismissed
 };
 
-const people = (b: ExpenseInputBody) => [
+const people = (b: ExpenseInputBody | ExpenseUpdateBody) => [
   ...new Set([...b.payers.map((p) => p.userId), ...(b.split.type === "equal" ? b.split.userIds : b.split.entries.map((e) => e.userId))]),
 ];
-const money = (b: ExpenseInputBody) =>
+const money = (b: ExpenseInputBody | ExpenseUpdateBody) =>
   ({ description: b.description, amountMinor: String(b.amountMinor), currencyCode: b.currencyCode, groupId: b.groupId, userIds: people(b) });
 
 /** What we know about an expense from the cache, so a delete or comment can say which one and where it belongs. */

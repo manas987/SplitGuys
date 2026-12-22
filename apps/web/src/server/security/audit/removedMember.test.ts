@@ -32,7 +32,8 @@ describe("removed group member", () => {
     expect((await api("POST", "expenses/[id]/receipt", { auth: w.C, ...id(w), form: fileForm(PNG) })).status).toBe(404);
     expect((await api("DELETE", "expenses/[id]/receipt", { auth: w.C, ...id(w) })).status).toBe(404);
     expect((await api("POST", "expenses/[id]/comments", { auth: w.C, ...id(w), body: { content: "hi" } })).status).toBe(404);
-    expect((await api("DELETE", "expenses/[id]", { auth: w.A, ...id(w) })).status).toBe(204);
+    // c settled and left: deleting would make them owed again with no way to settle it (B-36), so A can't either.
+    expect((await api("DELETE", "expenses/[id]", { auth: w.A, ...id(w) })).status).toBe(422);
     expect((await api("POST", "expenses/[id]/restore", { auth: w.C, ...id(w) })).status).toBe(404);
     const { rows } = await pool().query("SELECT group_id FROM expenses WHERE id = $1", [w.e.id]);
     expect(rows[0].group_id).toBe(w.g.id);

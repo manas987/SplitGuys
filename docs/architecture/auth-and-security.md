@@ -42,6 +42,8 @@
 - Web: cookie only, `credentials: "include"`. `onUnauthorized` → `toLogin()` replaces location with `/login?next=…` (`apps/web/src/lib/api.ts`). `proxy.ts` only checks cookie presence for `/dashboard`, `/groups`, … and redirects `/login` → `/dashboard` when a cookie exists.
 - Mobile: token in `expo-secure-store` under `sw.token` (never AsyncStorage). `onUnauthorized` → `signOut()` clears token and `queryClient`; `Stack.Protected` routes to `(auth)/login`.
 
+Invite emails carry sender-typed names (inviter, group) with links, domains, IPs and control characters stripped, capped at 60 characters (`mail/invite.ts` `cleanName`).
+
 ## Rules and invariants
 - Only token hashes are stored: sessions (`sessions.token_hash`), codes (`email_codes.code_hash`).
 - CSRF (`security/origin.ts:6`): requests with `Authorization: Bearer …` skip; otherwise a present `Origin` must exactly equal one of `appOrigins(APP_ORIGIN)` (APP_ORIGIN + `VERCEL_PROJECT_PRODUCTION_URL`, `VERCEL_URL`, `VERCEL_BRANCH_URL`); a missing Origin is rejected only if the `sw_session` cookie is present. Failure → 403 `CSRF_REJECTED`.
@@ -60,7 +62,9 @@
 | join-group (user) | 30 / h | `Groups/handlers.ts:30` |
 | import-preview / import (user) | 60 / h, 20 / h | `Import/handlers.ts:7-8` |
 | delete-account (user) | 10 / h | `Me/handlers.ts:11` |
-| invite mails per inviter | 20 / 24 h (over → added but not mailed) | `mail/invite.ts:11` |
+| invite mails per inviter | 10 / 24 h (over any invite cap → added but not mailed) | `mail/invite.ts` `INVITE_LIMIT` |
+| invite mails per address, all inviters | 3 / 7 days | `mail/invite.ts` `RECIPIENT_LIMIT` |
+| invite mails, whole app | 200 / 24 h | `mail/invite.ts` `GLOBAL_LIMIT` |
 
 - Authorization helpers (return 404, never 403, so existence doesn't leak):
   - `visibleTo(n)` SQL: I have a share in expense `e`, or I'm a current member of its group (`shared/access.ts:5`).

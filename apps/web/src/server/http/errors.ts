@@ -21,11 +21,13 @@ export const unauthenticated = (headers?: Record<string, string>) =>
 export const notFound = () => new HttpError(404, "NOT_FOUND", "Not found");
 export const conflict = (
   code:
-    "BALANCE_NOT_ZERO" | "BALANCES_NOT_SETTLED" | "ALREADY_MEMBER" | "ALREADY_FRIENDS" | "ALREADY_IMPORTED" | "ID_TAKEN",
+    "BALANCE_NOT_ZERO" | "BALANCES_NOT_SETTLED" | "ALREADY_MEMBER" | "ALREADY_FRIENDS" | "ALREADY_IMPORTED" | "ID_TAKEN" | "STALE_EDIT",
   message: string,
 ) => new HttpError(409, code, message);
 export const notEligible = (message: string) =>
   new HttpError(422, "NOT_PARTICIPANT_ELIGIBLE", message);
+
+export const overpayment = (message: string) => new HttpError(422, "OVERPAYMENT", message);
 
 /** Maps any thrown value to the §5 error body. Unknown errors are logged and never leak. */
 export function errorResponse(

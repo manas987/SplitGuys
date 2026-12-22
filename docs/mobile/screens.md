@@ -30,7 +30,7 @@
 | `groups/[id]/settings.tsx` | `groups/GroupSettingsScreen` | rename, type, currency, Balances (`GroupBalances`: simplify toggle, suggested payments, member balances), cover photo, members (add/remove), share invite link, leave, delete/restore |
 | `settle.tsx` (modal) | `settle/SettleScreen` | pick a debt (`?groupId|friendId`, optional `from/to/currency`), amount, date → `useCreatePayment().fire` |
 | `join/[code].tsx` | `join/JoinScreen` | invite preview → join → `/groups/<id>` |
-| `import.tsx` | `import/ImportGuideScreen` | explains the Splitwise export; opens `${EXPO_PUBLIC_API_URL}/import` in the browser |
+| `import.tsx` | `import/ImportScreen` | in-app Splitwise import: how to export the .csv, pick it (`expo-document-picker`), preview vs Splitwise totals, match people (`ImportPeopleList`), import as a new group. Reached from Home/Groups empty states (onboarding) and Account |
 | `expenses/index.tsx` | `expenses/AllExpensesScreen` | every expense by month with a debounced server search; `useExpenses`, `useWithPending` |
 | `spending.tsx` | `spending/SpendingScreen` | spending by period/group/category in my default currency; `useSpending`, `useFx` |
 | `+native-intent.tsx` | n/a | `redirectSystemPath` remembers join codes from incoming links |

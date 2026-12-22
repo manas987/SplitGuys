@@ -1,7 +1,7 @@
 import type { Expense } from "@repo/api-client";
 import { onlineManager } from "@tanstack/react-query";
 import { useCreateExpense, useUpdateExpense, useUploadReceipt } from "@repo/api-client/react";
-import { buildExpenseInput, type ExpenseForm, formFromExpense, getCurrency, isDirty, todayIso, newForm, preview, sanitizeAmountInput, shortDate, suggestCategory } from "@repo/core";
+import { buildExpenseInput, type ExpenseForm, formFromExpense, freshIdOnChange, getCurrency, hasKeptPayers, isDirty, todayIso, newForm, preview, sanitizeAmountInput, shortDate, suggestCategory } from "@repo/core";
 import { randomUUID } from "expo-crypto";
 import { Image } from "expo-image";
 import { router, useNavigation, usePreventRemove } from "expo-router";
@@ -41,8 +41,8 @@ export function ExpenseFormScreen({ initial, expense }: { initial: With; expense
   const [leaving, setLeaving] = useState(false);
   const [sheet, setSheet] = useState<SheetName>(null);
   const [receipt, setReceipt] = useState<PickedReceipt | null>(null);
-  // One id per form: a double tap or a retry re-sends the same create, which the server answers once.
-  const [draftId] = useState(randomUUID);
+  // A double tap or a retry re-sends the same create (answered once); changed fields get a new id.
+  const [draftId] = useState(() => freshIdOnChange(randomUUID));
   const sent = useRef(false);
   const [confirm, ask] = useConfirm();
   const nav = useNavigation();
@@ -63,7 +63,7 @@ export function ExpenseFormScreen({ initial, expense }: { initial: With; expense
       // A picked group brings its own currency (as on web); picking friends keeps what's set.
       const currencyCode = (w.groupId ? defaultCurrency : f?.currencyCode) ?? defaultCurrency;
       const fresh = newForm({ me: me.id, people: ids, currencyCode, groupId: w.groupId, date: f?.date ?? todayIso() });
-      return f ? { ...fresh, description: f.description, amount: f.amount, category: f.category, details: f.details } : (base.current = fresh);
+      return f ? { ...fresh, description: f.description, amount: f.amount, category: f.category, details: f.details, baseUpdatedAt: f.baseUpdatedAt } : (base.current = fresh);
     });
   }, [ready, withKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -96,7 +96,7 @@ export function ExpenseFormScreen({ initial, expense }: { initial: With; expense
     if (!built.ok || gone.length || sent.current) return;
     sent.current = true;
     haptic.success();
-    const body = { ...built.body, id: draftId };
+    const body = { ...built.body, id: draftId(built.body) };
     const done = (e: Expense | null) => {
       allowLeave();
       setLeaving(true);
@@ -159,6 +159,7 @@ export function ExpenseFormScreen({ initial, expense }: { initial: With; expense
         <Chip testID="expense-split" style={grow} icon={optIcon(Divide)} label={`${SPLIT_CHIP[form.splitType]} ▾`} error={splitErr} onPress={() => setSheet("split")} />
         <Chip testID="expense-date" style={[grow, { flexShrink: 0 }]} icon={optIcon(Calendar)} label={form.date === todayIso() ? "Today" : shortDate(form.date)} onPress={() => setSheet("date")} />
       </View>
+      {form.kept ? <Text testID="expense-several-payers" variant="caption" color="textMuted">{hasKeptPayers(form) ? "Several people paid this. Changing the amount, payer or split makes it one payer." : "Saving makes this a one-payer expense."}</Text> : null}
       {splitErr ? <Text testID="expense-error" color="danger">{built.error}</Text> : null}
       {hint ? <Text testID="expense-hint" variant="caption" color="textMuted">{hint}</Text> : null}
       <Input testID="expense-notes" maxLength={2000} label="Notes" placeholder="Add a note (optional)" value={form.details} onChangeText={(details) => set({ details })} multiline style={{ minHeight: 80 }} />
