@@ -9,7 +9,8 @@ import { toast } from "../lib/toast";
 import { Avatar } from "./Avatar";
 import { useConfirm } from "./ConfirmDialog";
 
-export function Comments({ expenseId, meId }: { expenseId: string; meId: string }) {
+/** `readOnly`: deleted expense or gone group: the thread shows, writing is refused (hunt #64). */
+export function Comments({ expenseId, meId, readOnly }: { expenseId: string; meId: string; readOnly?: boolean }) {
   const { data, isLoading } = useComments(expenseId);
   const create = useCreateComment();
   const remove = useDeleteComment();
@@ -48,7 +49,7 @@ export function Comments({ expenseId, meId }: { expenseId: string; meId: string 
                 </p>
                 <p className="whitespace-pre-wrap break-words text-[14px] leading-5">{c.content}</p>
               </div>
-              {mine && (
+              {mine && !readOnly && (
                 <button aria-label="Delete comment" data-testid="comment-delete" onClick={() => del(c.id)} className="invisible rounded-full p-1 text-muted hover:text-danger group-hover:visible group-focus-within:visible focus:visible [@media(hover:none)]:visible">
                   <X className="size-3.5" />
                 </button>
@@ -57,7 +58,7 @@ export function Comments({ expenseId, meId }: { expenseId: string; meId: string 
           );
         })}
       </ul>
-      <form
+      {!readOnly && <form
         onSubmit={(e) => (e.preventDefault(), submit())}
         className="sticky bottom-0 -mx-6 mt-4 border-t border-border bg-surface px-6 pb-[max(16px,env(safe-area-inset-bottom))] pt-3"
       >
@@ -81,7 +82,7 @@ export function Comments({ expenseId, meId }: { expenseId: string; meId: string 
             <ArrowUp className="size-4" />
           </button>
         </div>
-      </form>
+      </form>}
       {dialog}
     </section>
   );

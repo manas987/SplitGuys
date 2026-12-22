@@ -1,5 +1,5 @@
 import { shortDate } from "@repo/core";
-import { useDeleteExpense, useDeleteReceipt, useExpense, useMe, useRestoreExpense, useUploadReceipt } from "@repo/api-client/react";
+import { useDeleteExpense, useDeleteReceipt, useExpense, useGroups, useMe, useRestoreExpense, useUploadReceipt } from "@repo/api-client/react";
 import { router, useLocalSearchParams, useNavigation } from "expo-router";
 import Pencil from "lucide-react-native/icons/pencil";
 import Trash2 from "lucide-react-native/icons/trash";
@@ -20,6 +20,7 @@ export function ExpenseDetailScreen() {
   const nav = useNavigation(); // a late success must not pop whatever screen the user moved to meanwhile
   const me = useMe().data?.id ?? "";
   const q = useExpense(id);
+  const groups = useGroups().data;
   const del = useDeleteExpense();
   const restore = useRestoreExpense();
   const upload = useUploadReceipt();
@@ -33,7 +34,9 @@ export function ExpenseDetailScreen() {
   const err = del.error ?? restore.error ?? upload.error ?? delReceipt.error;
   const rows = (pick: "paidMinor" | "owedMinor") => e.shares.filter((s) => BigInt(s[pick]) > 0n);
   const net = myNetWords(e, me);
-  const live = !e.deletedAt;
+  // My groups list holds live groups I'm in: not there = deleted or I left, and every write is refused (hunt #64).
+  const groupGone = !!e.groupId && !!groups && !groups.some((g) => g.id === e.groupId);
+  const live = !e.deletedAt && !groupGone;
   const remove = () => ask({
     title: "Delete this expense?", message: "Balances update for everyone. You can restore it from Activity.", confirmLabel: "Delete",
     onConfirm: () => del.mutate(id, { onSuccess: (r) => { haptic.warn(); toast(r === null ? "Delete saved offline" : "Expense deleted", r === null ? undefined : { label: "Undo", onPress: () => restore.mutate(id) }); if (nav.isFocused()) router.back(); } }),
@@ -81,6 +84,8 @@ export function ExpenseDetailScreen() {
           </View>
           {e.receipt ? <View style={{ flex: 1 }}><Button testID="receipt-remove" label="Remove receipt" variant="ghost" onPress={() => ask({ title: "Remove receipt?", message: "The photo is deleted. You can add a new one later.", confirmLabel: "Remove", onConfirm: () => delReceipt.mutate(id, { onSuccess: () => toast("Receipt removed") }) })} /></View> : null}
         </View>
+      ) : groupGone ? (
+        <Text testID="expense-readonly" color="textMuted">This group was deleted or you left it, so this expense is read-only.</Text>
       ) : (
         <Button testID="expense-restore" label="Restore expense" variant="secondary" loading={restore.isPending} onPress={() => restore.mutate(id)} />
       )}

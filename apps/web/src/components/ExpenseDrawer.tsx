@@ -65,6 +65,9 @@ export function ExpenseDrawer({ expenseId, onClose, onEdit }: Props) {
     const author = e.users.find((u) => u.id === e.createdBy);
     const group = groups?.find((g) => g.id === e.groupId);
     const deleted = e.deletedAt !== null;
+    // My groups list holds live groups I'm in: not there = deleted or I left, and the server refuses every write.
+    const groupGone = !!e.groupId && !!groups && !group;
+    const fail = (what: string) => (err: Error) => toast(`Couldn't ${what}: ${err.message}`);
     body = (
       <div className="space-y-7 px-6 pt-2">
         <header>
@@ -84,10 +87,12 @@ export function ExpenseDrawer({ expenseId, onClose, onEdit }: Props) {
           </div>
         </header>
 
-        {deleted ? (
+        {groupGone ? (
+          <p className="rounded-lg bg-bg-subtle px-4 py-3 text-[14px] text-muted">This group was deleted or you left it, so this expense is read-only.</p>
+        ) : deleted ? (
           <div className="flex items-center justify-between gap-3 rounded-lg bg-warning-bg px-4 py-3">
             <span className="text-[14px]">This expense was deleted.</span>
-            <Button size="sm" variant="secondary" data-testid="expense-restore" loading={restore.isPending} onClick={() => restore.mutate(e.id)}>
+            <Button size="sm" variant="secondary" data-testid="expense-restore" loading={restore.isPending} onClick={() => restore.mutate(e.id, { onError: fail("restore it") })}>
               <RotateCcw className="size-3.5" /> Restore
             </Button>
           </div>
@@ -98,7 +103,7 @@ export function ExpenseDrawer({ expenseId, onClose, onEdit }: Props) {
                 <Pencil className="size-3.5" /> Edit
               </Button>
             )}
-            <Button variant="danger" size="sm" data-testid="expense-delete" loading={del.isPending} onClick={() => del.mutate(e.id, { onSuccess: (r) => (r === null ? toast("Delete saved offline") : toastUndo("Expense deleted", () => restore.mutate(e.id))) })}>
+            <Button variant="danger" size="sm" data-testid="expense-delete" loading={del.isPending} onClick={() => del.mutate(e.id, { onError: fail("delete it"), onSuccess: (r) => (r === null ? toast("Delete saved offline") : toastUndo("Expense deleted", () => restore.mutate(e.id, { onError: fail("undo") }))) })}>
               <Trash2 className="size-3.5" /> Delete
             </Button>
           </div>
@@ -108,9 +113,9 @@ export function ExpenseDrawer({ expenseId, onClose, onEdit }: Props) {
         <People title="Paid by" e={e} field="paidMinor" meId={me.id} />
         <People title={e.isPayment ? "Paid to" : "Owed by"} e={e} field="owedMinor" meId={me.id} />
 
-        <ReceiptPanel expenseId={e.id} description={e.description} receipt={e.receipt} />
+        <ReceiptPanel expenseId={e.id} description={e.description} receipt={e.receipt} readOnly={deleted || groupGone} />
 
-        <Comments expenseId={e.id} meId={me.id} />
+        <Comments expenseId={e.id} meId={me.id} readOnly={deleted || groupGone} />
       </div>
     );
   }

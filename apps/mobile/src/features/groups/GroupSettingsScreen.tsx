@@ -56,6 +56,24 @@ export function GroupSettingsScreen() {
   const patch = (input: { type?: typeof group.type; defaultCurrency?: string }, done: string) =>
     rename.mutate({ groupId: id, input }, { onSuccess: () => { haptic.success(); toast(done); } });
 
+  // Deleted: the server refuses every write but restore, so show only that (hunt #64).
+  if (group.deletedAt)
+    return (
+      <Screen testID="group-settings-screen">
+        <Header title="Group settings" />
+        <Text color="textMuted">{group.name} was deleted. Restore it to change settings, members or add expenses.</Text>
+        <Card>
+          {group.members.map((m) => (
+            <ListRow key={m.id} testID={`group-settings-member-${m.name}`} title={m.id === me ? `${m.name} (you)` : m.name}
+              meta={userMeta(m)} leading={<Avatar id={m.id} name={m.name} size={36} />} />
+          ))}
+        </Card>
+        <Button testID="group-restore" label="Restore group" variant="secondary" loading={restore.isPending}
+          onPress={() => restore.mutate(id, { onSuccess: () => toast(`${group.name} restored`) })} />
+        {restore.error ? <Text testID="group-settings-error" color="danger">{errorMessage(restore.error)}</Text> : null}
+      </Screen>
+    );
+
   return (
     <Screen testID="group-settings-screen">
       <Header title="Group settings" />
@@ -73,18 +91,14 @@ export function GroupSettingsScreen() {
       </Card>
       <Text variant="micro" color="textMuted">Balances</Text>
       <GroupBalances group={group} me={me ?? ""} />
-      {!group.deletedAt ? (
-        <>
-          <Text variant="micro" color="textMuted">Cover photo</Text>
-          {group.coverUrl ? <AuthImage testID="group-cover-preview" url={group.coverUrl} style={{ width: "100%", height: 120, borderRadius: 12 }} /> : null}
-          <View style={{ flexDirection: "row", gap: 8 }}>
-            <View style={{ flex: 1 }}><Button testID="group-cover-pick" label={group.coverUrl ? "Replace photo" : "Add a photo"} variant="secondary" onPress={chooseCover} loading={upCover.isPending} /></View>
-            {group.coverUrl ? <View style={{ flex: 1 }}><Button testID="group-cover-remove" label="Remove" variant="ghost" loading={rmCover.isPending}
-              onPress={() => ask({ title: "Remove cover photo?", message: "Everyone in the group sees the default cover again.", confirmLabel: "Remove",
-                onConfirm: () => rmCover.mutate(id, { onSuccess: () => toast("Cover photo removed") }) })} /></View> : null}
-          </View>
-        </>
-      ) : null}
+      <Text variant="micro" color="textMuted">Cover photo</Text>
+      {group.coverUrl ? <AuthImage testID="group-cover-preview" url={group.coverUrl} style={{ width: "100%", height: 120, borderRadius: 12 }} /> : null}
+      <View style={{ flexDirection: "row", gap: 8 }}>
+        <View style={{ flex: 1 }}><Button testID="group-cover-pick" label={group.coverUrl ? "Replace photo" : "Add a photo"} variant="secondary" onPress={chooseCover} loading={upCover.isPending} /></View>
+        {group.coverUrl ? <View style={{ flex: 1 }}><Button testID="group-cover-remove" label="Remove" variant="ghost" loading={rmCover.isPending}
+          onPress={() => ask({ title: "Remove cover photo?", message: "Everyone in the group sees the default cover again.", confirmLabel: "Remove",
+            onConfirm: () => rmCover.mutate(id, { onSuccess: () => toast("Cover photo removed") }) })} /></View> : null}
+      </View>
       <Text variant="micro" color="textMuted">Members</Text>
       <Card>
         {group.members.map((m) => (
@@ -114,17 +128,13 @@ export function GroupSettingsScreen() {
       <Input testID="group-add-email" label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
       <Input testID="group-add-name" label="Name" hint="If they're new, we'll email them an invite." value={name} onChangeText={setName} />
       <Button testID="group-add-submit" label="Add member" variant="secondary" onPress={addEmail} disabled={!email.trim()} loading={add.isPending} />
-      {!group.deletedAt ? (
-        <>
-          <Text variant="micro" color="textMuted">Invite link</Text>
-          <Text color="textMuted">Anyone with the link can join after signing in.</Text>
-          <View style={{ flexDirection: "row", gap: 8 }}>
-            <View style={{ flex: 1 }}><Button testID="group-invite-share" label="Share link" onPress={() => invite.share(id, group.name)} loading={invite.pending} /></View>
-            <View style={{ flex: 1 }}><Button testID="group-invite-reset" label="Reset link" variant="secondary"
-              onPress={() => ask({ title: "Reset invite link?", message: "Old links stop working. You'll share a new one.", confirmLabel: "Reset", onConfirm: () => invite.share(id, group.name, true) })} /></View>
-          </View>
-        </>
-      ) : null}
+      <Text variant="micro" color="textMuted">Invite link</Text>
+      <Text color="textMuted">Anyone with the link can join after signing in.</Text>
+      <View style={{ flexDirection: "row", gap: 8 }}>
+        <View style={{ flex: 1 }}><Button testID="group-invite-share" label="Share link" onPress={() => invite.share(id, group.name)} loading={invite.pending} /></View>
+        <View style={{ flex: 1 }}><Button testID="group-invite-reset" label="Reset link" variant="secondary"
+          onPress={() => ask({ title: "Reset invite link?", message: "Old links stop working. You'll share a new one.", confirmLabel: "Reset", onConfirm: () => invite.share(id, group.name, true) })} /></View>
+      </View>
       {err ? <Text testID="group-settings-error" color="danger">{errorMessage(err)}</Text> : null}
       <View style={{ height: 16 }} />
       <Text variant="micro" color="textMuted">Leave or delete</Text>
@@ -132,13 +142,9 @@ export function GroupSettingsScreen() {
         <Button testID="group-leave" label="Leave group" variant="ghost"
           onPress={() => ask({ title: `Leave ${group.name}?`, message: "Your balance in this group must be zero.", confirmLabel: "Leave",
             onConfirm: () => me && remove.mutate({ groupId: id, userId: me }, { onSuccess: () => { toast(`You left ${group.name}`); router.dismissTo("/groups"); } }) })} />
-        {group.deletedAt ? (
-          <Button testID="group-restore" label="Restore group" variant="secondary" onPress={() => restore.mutate(id)} />
-        ) : (
-          <Button testID="group-delete" label="Delete group" variant="danger"
-            onPress={() => ask({ title: `Delete ${group.name}?`, message: "Everyone loses access to the group. You can undo this right after.", confirmLabel: "Delete",
-              onConfirm: () => del.mutate(id, { onSuccess: () => { toast("Group deleted", { label: "Undo", onPress: () => restore.mutate(id) }); router.dismissTo("/groups"); } }) })} />
-        )}
+        <Button testID="group-delete" label="Delete group" variant="danger"
+          onPress={() => ask({ title: `Delete ${group.name}?`, message: "Everyone loses access to the group. You can undo this right after.", confirmLabel: "Delete",
+            onConfirm: () => del.mutate(id, { onSuccess: () => { toast("Group deleted", { label: "Undo", onPress: () => restore.mutate(id) }); router.dismissTo("/groups"); } }) })} />
       </Card>
       <CurrencySheet visible={currencyOpen} onClose={() => setCurrencyOpen(false)} value={group.defaultCurrency}
         onChange={(code) => code !== group.defaultCurrency && patch({ defaultCurrency: code }, `Default currency is now ${code}`)} />

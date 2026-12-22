@@ -9,7 +9,8 @@ import { Button, buttonStyles } from "./ui/button";
 import { useConfirm } from "./ConfirmDialog";
 import { toast } from "../lib/toast";
 
-export function ReceiptPanel({ expenseId, description, receipt }: { expenseId: string; description: string; receipt: Receipt | null }) {
+/** `readOnly`: deleted expense or gone group, where every write is refused (hunt #64): view only. */
+export function ReceiptPanel({ expenseId, description, receipt, readOnly }: { expenseId: string; description: string; receipt: Receipt | null; readOnly?: boolean }) {
   const upload = useUploadReceipt();
   const remove = useDeleteReceipt();
   const [problem, setProblem] = useState<string | null>(null);
@@ -24,6 +25,7 @@ export function ReceiptPanel({ expenseId, description, receipt }: { expenseId: s
   };
   const error = problem ?? upload.error?.message;
 
+  if (readOnly && !receipt) return null;
   return (
     <section>
       <h3 className="micro mb-2 text-muted">Receipt</h3>
@@ -33,13 +35,13 @@ export function ReceiptPanel({ expenseId, description, receipt }: { expenseId: s
             {/* eslint-disable-next-line @next/next/no-img-element -- auth-checked API image, not optimisable */}
             <img data-testid="receipt-image" src={receipt.url} alt={`Receipt for ${description}`} className="size-full object-cover" />
           </a>
-          <div className="flex flex-wrap gap-2">
+          {!readOnly && <div className="flex flex-wrap gap-2">
             <label className={buttonStyles({ size: "sm", variant: "secondary", className: "cursor-pointer focus-within:ring-2 focus-within:ring-ink" })}>
               {upload.isPending ? "Uploading…" : "Replace"}
               <input data-testid="receipt-input" type="file" disabled={upload.isPending} accept={RECEIPT_TYPES.join(",")} className="sr-only" onChange={(e) => (take(e.target.files?.[0]), (e.target.value = ""))} />
             </label>
             <Button size="sm" variant="danger" loading={remove.isPending} onClick={askRemove}>Remove</Button>
-          </div>
+          </div>}
         </div>
       ) : (
         <ReceiptUploader busy={upload.isPending} label="Add a receipt" onFile={(file) => upload.mutate({ expenseId, file })} />
