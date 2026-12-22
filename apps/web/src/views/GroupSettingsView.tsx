@@ -10,7 +10,7 @@ import type { GroupDetail } from "@repo/validator/responses";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Avatar } from "../components/Avatar";
 import { AddMemberForm } from "../components/AddMemberForm";
 import { GroupCoverPanel } from "../components/GroupCoverPanel";
@@ -24,8 +24,8 @@ import { Field, FormError, Input, Select } from "../components/ui/field";
 import { Switch } from "../components/ui/switch";
 import { toast, toastUndo } from "../lib/toast";
 
-const msg = (e: unknown) =>
-  isApiError(e, "BALANCE_NOT_ZERO") ? "Settle up first: their balance in this group isn't zero." : isApiError(e) ? e.message : "Something went wrong.";
+// The server's message says which case it is (settle up first, or an expense being saved: try again).
+const msg = (e: unknown) => (isApiError(e) ? e.message : "Something went wrong.");
 
 function Details({ g }: { g: GroupDetail }) {
   const update = useUpdateGroup();
@@ -52,9 +52,12 @@ function Details({ g }: { g: GroupDetail }) {
       {/* Save appears only once something changed. */}
       {dirty && (
         <div className="flex justify-end gap-2">
-          <Button variant="ghost" onClick={() => (setName(g.name), setType(g.type), setCurrency(g.defaultCurrency))}>Discard</Button>
+          <Button variant="ghost" onClick={() => (setName(g.name), setType(g.type), setCurrency(g.defaultCurrency), update.reset())}>Discard</Button>
           <Button data-testid="group-settings-save" disabled={!name.trim()} loading={update.isPending}
-            onClick={() => update.mutate({ groupId: g.id, input: { name: name.trim(), type, defaultCurrency: currency } }, { onSuccess: () => toast("Group updated") })}>
+            onClick={() => update.mutate({ groupId: g.id, input: {
+              // Only what I changed: sending every field reverted another member's change made meanwhile (hunt #96).
+              ...(name.trim() !== g.name ? { name: name.trim() } : {}), ...(type !== g.type ? { type } : {}), ...(currency !== g.defaultCurrency ? { defaultCurrency: currency } : {}),
+            } }, { onSuccess: () => toast("Group updated") })}>
             Save changes
           </Button>
         </div>
@@ -75,6 +78,9 @@ export function GroupSettingsView() {
   const add = useAddMember();
   const { ask, dialog } = useConfirm();
   const [error, setError] = useState<string | null>(null);
+  // A new action starts clean: the last one's error banner stayed up even after later successes (hunt #96).
+  const busy = update.isPending || remove.isPending || del.isPending || restore.isPending || add.isPending;
+  useEffect(() => { if (busy) setError(null); }, [busy]);
 
   if (isApiError(q.error, "NOT_FOUND")) return <NotFound />;
   if (q.error) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;

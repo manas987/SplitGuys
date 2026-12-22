@@ -91,6 +91,7 @@
 | B-81 | ✅ | **Fixed** (hunt #19) · Mobile edit opened on a stale cached copy kept it after the refetch, so Save 409'd; an untouched form now rebuilds on a newer `updatedAt` (a touched one is kept; the 409 explains) | mobile `formForWho.ts`, `ExpenseFormScreen.tsx` |
 | B-82 | ✅ | **Fixed** (hunt #21, part) · "Discard? What you typed will be lost" during or after a save: mobile no longer asks once saving; web says "saved, receipt not attached" / "still saving" instead | mobile `ExpenseFormScreen.tsx`, web `AddExpenseModal.tsx` |
 | B-83 | open | (hunt #21, rest) · Web browser/Android Back closes a half-typed expense without asking. Needs a sessionStorage draft (intercepting popstate in the app router remounts the modal) | web `Overlays.tsx`, `AddExpenseModal.tsx` |
+| B-84 | ✅ | **Fixed** (hunt #96) · Web group settings Save sent every field (reverting another member's change), the error banner never cleared, a generic "Settle up first" hid the real reason; mobile late rename discarded newer typing. Accepted: the invite card may share a link someone else reset since it was shown (re-fetching in the click breaks Safari's share sheet; the stale link 404s with "invite not found") | web `GroupSettingsView.tsx`, mobile `GroupSettingsScreen.tsx` |
 
 ## U: UX and UI
 

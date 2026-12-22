@@ -45,7 +45,7 @@ export function GroupSettingsScreen() {
     });
   const saveTitle = () => {
     const t = title?.trim();
-    if (t && t !== group.name && !rename.isPending) rename.mutate({ groupId: id, input: { name: t } }, { onSuccess: () => { setTitle(null); haptic.success(); toast("Group renamed"); } });
+    if (t && t !== group.name && !rename.isPending) rename.mutate({ groupId: id, input: { name: t } }, { onSuccess: () => { setTitle((cur) => (cur?.trim() === t ? null : cur)); haptic.success(); toast("Group renamed"); } });
   };
 
   const cur = CURRENCIES.find((x) => x.code === group.defaultCurrency);
