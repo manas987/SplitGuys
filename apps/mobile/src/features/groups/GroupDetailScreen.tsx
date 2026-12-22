@@ -2,14 +2,20 @@ import { groupTotalsLine, nonZero } from "@repo/core";
 import { useExpenses, useFx, useWithPending, useGroup, useMe } from "@repo/api-client/react";
 import { router, useLocalSearchParams } from "expo-router";
 import { ActivityIndicator, RefreshControl, SectionList, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import type { Expense } from "@repo/api-client";
 import { ExpenseRow } from "@/features/expenses/ExpenseRow";
 import { balanceWords, errorMessage, groupByMonth } from "@/features/format";
 import { BalancePill } from "@/features/shared/BalanceTrail";
-import { AvatarStack, Button, Empty, ErrorState, Loading, Text, radius, space, useColors } from "@/ui";
+import { Empty, ErrorState, Loading, Text, radius, space, useColors } from "@/ui";
 import { amountText } from "@/ui/amountFormat";
 import { OfflineBanner, PendingWrites } from "@/ui/SyncStatus";
 import { CoverButtons, GroupCover, useCoverColor } from "./GroupCover";
+import { GroupFabs, useFabScroll } from "./GroupFabs";
+
+// Animated so the floating buttons can follow the scroll on the UI thread.
+const List = Animated.createAnimatedComponent(SectionList<Expense, { title: string }>);
 
 export function GroupDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -26,6 +32,7 @@ export function GroupDetailScreen() {
   const totals = group ? groupTotalsLine(group.totals ?? [], group.defaultCurrency, rates) : null; // ?? []: caches saved before totals existed
   const myDebts = group?.simplifiedDebts.filter((d) => d.fromUserId === me || d.toUserId === me) ?? [];
   const nameOf = (uid: string) => group?.members.find((m) => m.id === uid)?.name ?? "Someone";
+  const { compact, onScroll } = useFabScroll();
   const addExpense = () => router.push({ pathname: "/expenses/new", params: { groupId: id } });
 
   const sheet = (body: React.ReactNode) => (
@@ -36,7 +43,6 @@ export function GroupDetailScreen() {
       <GroupCover type={group.type} coverUrl={group.coverUrl} />
       {sheet(<>
         <Text variant="title1" testID="group-name-title">{group.name}{group.deletedAt ? " (deleted)" : ""}</Text>
-        <AvatarStack users={group.members} size={32} max={6} />
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
           {mine.map((m) => <BalancePill key={m.currencyCode} m={m} testID={`group-my-balance-${m.currencyCode}`} text={`${balanceWords(m)} overall`} />)}
         </View>
@@ -59,11 +65,7 @@ export function GroupDetailScreen() {
         {group.deletedAt ? (
           // Read-only until restored: adds and payments would only come back "Not found".
           <Text color="textMuted" testID="group-deleted-note">This group was deleted. Restore it from settings to add expenses or settle up.</Text>
-        ) : <View style={{ flexDirection: "row", gap: 8 }}>
-          <View style={{ flex: 1 }}><Button testID="group-settle" label="Settle up" variant="secondary" disabled={!mine.length}
-            onPress={() => router.push({ pathname: "/settle", params: { groupId: id } })} /></View>
-          <View style={{ flex: 1 }}><Button testID="group-add-expense" label="Add expense" onPress={addExpense} /></View>
-        </View>}
+        ) : null}
         <OfflineBanner />
         <PendingWrites only={{ groupId: id }} />
       </>)}
@@ -79,12 +81,14 @@ export function GroupDetailScreen() {
           {sheet(g.error ? <ErrorState message={errorMessage(g.error)!} onRetry={g.refetch} /> : <Loading />)}
         </View>
       ) : (
-        <SectionList
+        <List
           testID="group-detail-screen"
           sections={groupByMonth(items)}
           keyExtractor={(e) => e.id}
           ListHeaderComponent={head}
           stickySectionHeadersEnabled={false}
+          onScroll={onScroll}
+          scrollEventThrottle={16}
           refreshControl={<RefreshControl refreshing={g.isRefetching || ex.isRefetching} onRefresh={() => { void g.refetch(); void ex.refetch(); }} tintColor={c.textMuted} />}
           renderSectionHeader={({ section }) => (
             <Text variant="micro" color="textMuted" style={{ paddingHorizontal: space.xl, paddingVertical: 8, backgroundColor: c.bg }}>{section.title}</Text>
@@ -95,9 +99,12 @@ export function GroupDetailScreen() {
             <Empty testID="group-expenses-empty" title="No expenses yet" text="Add the first expense for this group."
               action={group?.deletedAt ? undefined : { testID: "group-empty-add", label: "Add an expense", onPress: addExpense }} />
           )}
-          ListFooterComponent={ex.isFetchingNextPage ? <ActivityIndicator color={c.textMuted} style={{ padding: 16 }} /> : <View style={{ height: insets.bottom + 48 }} />}
+          ListFooterComponent={ex.isFetchingNextPage ? <ActivityIndicator color={c.textMuted} style={{ padding: 16 }} /> : <View style={{ height: insets.bottom + 160 }} />}
         />
       )}
+      {group && !group.deletedAt ? (
+        <GroupFabs compact={compact} onAdd={addExpense} onSettle={mine.length ? () => router.push({ pathname: "/settle", params: { groupId: id } }) : undefined} />
+      ) : null}
       <CoverButtons id={id} name={group && !group.deletedAt ? group.name : undefined} />
     </View>
   );

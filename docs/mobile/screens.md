@@ -26,7 +26,7 @@
 | `friends/add.tsx` | `friends/AddFriendScreen` | add by email (+ name); then `router.replace` to the friend |
 | `friends/[id].tsx` | `friends/FriendDetailScreen` | balance per group, shared expenses (`useExpenses({friendId})` + `useWithPending`), Add expense, Settle, Remove |
 | `groups/new.tsx` | `groups/NewGroupScreen` | name, type, members from friends; `useCreateGroup` |
-| `groups/[id]/index.tsx` | `groups/GroupDetailScreen` | cover band, my balance pill + "You owe X / X owes you" lines (my rows of `simplifiedDebts`), expenses only (`useWithPending`), Add expense, Settle. Balances detail + simplify toggle live in group settings |
+| `groups/[id]/index.tsx` | `groups/GroupDetailScreen` | cover band, name (no member avatars), my balance pill + "You owe X / X owes you" lines (my rows of `simplifiedDebts`), expenses only (`useWithPending`); Add expense + Settle up are floating buttons bottom right (`GroupFabs`: labelled at rest, round icons while scrolling down). Balances detail + simplify toggle live in group settings |
 | `groups/[id]/settings.tsx` | `groups/GroupSettingsScreen` | rename, type, currency, Balances (`GroupBalances`: simplify toggle, suggested payments, member balances), cover photo, members (add/remove), share invite link, leave, delete/restore |
 | `settle.tsx` (modal) | `settle/SettleScreen` | pick a debt (`?groupId|friendId`, optional `from/to/currency`), amount, date → `useCreatePayment().fire` |
 | `join/[code].tsx` | `join/JoinScreen` | invite preview → join → `/groups/<id>` |
