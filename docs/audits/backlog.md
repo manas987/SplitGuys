@@ -86,6 +86,8 @@
 | B-76 | ✅ | **Fixed** (hunt #32, #24 in part) · Offline with nothing cached showed endless skeletons/spinners; `held()` reports a `NetworkError` for a paused first load, so every screen shows its error state with Retry (clears when back online); web `useXMaybe` and mobile `usePeople` use it too | `api-client/react/queries.ts`, web `lib/queries.ts`, mobile `usePeople.ts` |
 | B-77 | ✅ | **Fixed** (hunt #91, #88) · Mobile Home: a long list crushed the other section (each now keeps up to 3 rows and scrolls inside its card); several unconvertible currencies pushed the lists off screen (one compact line each); net 0 with debts both ways reads "even overall" | mobile `HomeSection.tsx`, `HomeHero.tsx` |
 | B-78 | ✅ | **Fixed** (hunt #86, UI) · Mobile Spending showed a partial total while rates loaded; web waited forever offline (`isLoading`, not `isPending`); "today's rates" was claimed for rates of any age, now "rates from <date>" past 2 days | core `fx.ts` `ratesLabel`, `SpendingView.tsx`, `SpendingScreen.tsx`, `BalanceHero.tsx`, `HomeHero.tsx` |
+| B-79 | ✅ | **Fixed** (hunt #17) · Tapping the already-selected split tab wiped every typed value; mobile `Segmented` and web split tabs ignore a re-tap | mobile `ui/Segmented.tsx`, web `SplitEditor.tsx` |
+| B-80 | ✅ | **Fixed** (hunt #15, #16, #18 low) · Members who joined while the form was open showed but their values were ignored (core `withPeople`, applied on both apps); web edit hid a member who left yet changed their share, so Save failed (now listed as "(left)" and kept); re-ticking someone dropped an imported expense's payers (`moneyKey` order-insensitive) | core `expenseForm.ts`, web `ExpenseComposer.tsx`, `AddExpenseModal.tsx`, mobile `ExpenseFormScreen.tsx` |
 
 ## U: UX and UI
 

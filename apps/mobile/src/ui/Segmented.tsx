@@ -19,7 +19,7 @@ export function Segmented<T extends string>({ options, value, onChange, testID }
             accessibilityRole="tab"
             accessibilityLabel={o.a11y ?? o.label}
             accessibilityState={{ selected: on }}
-            onPress={() => { if (o.value !== value) haptic.select(); onChange(o.value); }}
+            onPress={() => { if (o.value === value) return; haptic.select(); onChange(o.value); }} // re-tapping wiped split values (hunt #17)
             style={[styles.item, { borderColor: on ? c.borderStrong : "transparent" }, on && { backgroundColor: c.surfaceRaised }]}
           >
             <Text variant="caption" color={on ? "text" : "textMuted"} style={{ fontWeight: "600" }} numberOfLines={1}>{o.label}</Text>

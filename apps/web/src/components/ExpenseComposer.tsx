@@ -1,6 +1,6 @@
 "use client";
 // Add/edit expense body: composer card, amount with a currency pill, chip bar, split editor.
-import { buildExpenseInput, CATEGORIES, CURRENCIES, type ExpenseForm, isDirty, sanitizeAmountInput, switchSplit, todayIso } from "@repo/core";
+import { buildExpenseInput, CATEGORIES, CURRENCIES, type ExpenseForm, isDirty, sanitizeAmountInput, switchSplit, todayIso, withPeople } from "@repo/core";
 import type { ExpenseInputBody } from "@repo/api-client";
 import type { Friend, Group, PublicUser, User } from "@repo/validator/responses";
 import { Calendar, ChevronDown, StickyNote } from "lucide-react";
@@ -47,12 +47,19 @@ export function ExpenseComposer(p: Props) {
 
   const members = useMemo(() => {
     const group = form.groupId ? p.groups.find((g) => g.id === form.groupId) : undefined;
-    if (group) return group.members;
+    if (group) {
+      const ids = new Set(group.members.map((m) => m.id));
+      const left = (p.extraUsers ?? []).filter((u) => !ids.has(u.id)).map((u) => ({ ...u, name: `${u.name} (left)` }));
+      return [...group.members, ...left]; // shown, so nobody is charged out of sight (hunt #16)
+    }
     if (form.groupId) return p.extraUsers ?? [meUser];
     const known = new Map([...p.friends.map((f) => [f.user.id, f.user] as const), ...(p.extraUsers ?? []).map((u) => [u.id, u] as const)]);
     return [meUser, ...friendIds.flatMap((id) => (id !== me.id && known.get(id) ? [known.get(id)!] : []))];
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form.groupId, friendIds, p.groups, p.friends, p.extraUsers]);
+
+  // Someone joined the group while the form was open: their row shows, so its values must count (hunt #15).
+  useEffect(() => { if (form.groupId) setForm((f) => withPeople(f, members.map((m) => m.id))); }, [members]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const switchGroup = (groupId: string | null) => {
     const g = p.groups.find((x) => x.id === groupId);
@@ -75,7 +82,7 @@ export function ExpenseComposer(p: Props) {
   };
 
   const result = buildExpenseInput(form);
-  const dirty = isDirty(p.initial, form) || !!receipt;
+  const dirty = isDirty(withPeople(p.initial, form.people), form) || !!receipt; // a joined member isn't an edit
   // Braces: a value returned here would become the effect cleanup (and crash when React calls it).
   useEffect(() => { p.onDirty?.(dirty); }, [dirty]); // eslint-disable-line react-hooks/exhaustive-deps
   const set = <K extends keyof ExpenseForm>(k: K, v: ExpenseForm[K]) => setForm({ ...form, [k]: v });

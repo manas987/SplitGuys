@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   buildExpenseInput, type ExpenseForm, type ExpenseLike, formFromExpense, isDirty, leftover, newForm, parsePercent, preview,
-  previewShares, switchSplit,
+  previewShares, switchSplit, withPeople, hasKeptPayers, moneyKey,
 } from "./expenseForm";
 
 const A = "a";
@@ -203,4 +203,19 @@ test("isDirty", () => {
 test("audit: a signed adjustment must be a plain number (\"-5+2\" is not -7)", () => {
   expect(error(base({ splitType: "adjustment", values: { [A]: "-5+2" } }))).toBe("Check the amounts");
   expect(error(base({ splitType: "adjustment", values: { [A]: "5+2" } }))).toBeNull();
+});
+
+test("hunt #15: people who joined while the form was open are added, not ignored; nothing else changes", () => {
+  const f = newForm({ me: "a", people: ["a", "b"], currencyCode: "USD", groupId: "g", date: "2026-12-01" });
+  const g = withPeople(f, ["a", "b", "d"]);
+  expect(g.people).toEqual(["a", "b", "d"]);
+  expect(g.included).toEqual(f.included); // not silently added to the split
+  expect(withPeople(f, ["a", "b"])).toBe(f); // no change → same object (no re-render loop)
+});
+
+test("hunt #18: untick and re-tick someone keeps an imported expense's several payers", () => {
+  const f = { ...newForm({ me: "a", people: ["a", "b", "c"], currencyCode: "USD", groupId: "g", date: "2026-12-01" }), amount: "30" };
+  const kept = { ...f, kept: { money: moneyKey(f), payers: [], split: { type: "equal", userIds: [] } } } as ExpenseForm;
+  const again = { ...kept, included: ["b", "c", "a"] }; // same people, toggled back in another order
+  expect(hasKeptPayers(again)).toBe(true);
 });

@@ -46,7 +46,7 @@ export function SplitEditor({ form, members, onChange, meId }: Props) {
 
   return (
     <div data-testid="split-editor" className="space-y-3">
-      <Segmented value={form.splitType} options={OPTIONS} onChange={(mode) => onChange(switchSplit(form, mode))} testIdPrefix="split-mode" className="grid w-full grid-cols-5" />
+      <Segmented value={form.splitType} options={OPTIONS} onChange={(mode) => mode !== form.splitType && onChange(switchSplit(form, mode))} testIdPrefix="split-mode" className="grid w-full grid-cols-5" />
       <ul className="divide-y divide-border rounded-lg border border-border bg-surface">
         {members.map((m) => {
           const on = toggles ? included.has(m.id) : true;

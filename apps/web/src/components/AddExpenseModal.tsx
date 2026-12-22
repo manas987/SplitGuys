@@ -87,7 +87,9 @@ export function AddExpenseModal({ onClose, groupId, friendId, editId }: Props) {
     const friendIds = editing
       ? existing.data!.users.map((u) => u.id).filter((id) => id !== user.id)
       : friendId ? [friendId] : [];
-    const people = group ? group.members.map((m) => m.id) : editing && editGroupId ? existing.data!.users.map((u) => u.id) : [user.id, ...friendIds];
+    // Editing: keep the expense's own people too. Someone who left would otherwise drop out of the split, so even a
+    // description-only edit changed their balance and was refused (hunt #16).
+    const people = group ? [...new Set([...group.members.map((m) => m.id), ...(editing ? existing.data!.users.map((u) => u.id) : [])])] : editing && editGroupId ? existing.data!.users.map((u) => u.id) : [user.id, ...friendIds];
     const initial = editing
       ? formFromExpense(existing.data!, people)
       : newForm({ me: user.id, people, currencyCode: group?.defaultCurrency ?? user.defaultCurrency, groupId: group?.id ?? null, date: todayIso() });

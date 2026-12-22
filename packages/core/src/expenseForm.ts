@@ -227,7 +227,15 @@ export function switchSplit(f: ExpenseForm, splitType: SplitType): ExpenseForm {
 
 export const isDirty = (base: ExpenseForm | null, f: ExpenseForm) => !!base && JSON.stringify(base) !== JSON.stringify(f);
 
-const moneyKey = (f: ExpenseForm) => JSON.stringify([f.amount, f.currencyCode, f.payer, f.splitType, f.included, f.values, f.people]);
+/** The money-relevant fields; people order doesn't matter (toggling someone off and on again appends them, hunt #18). */
+export const moneyKey = (f: ExpenseForm) =>
+  JSON.stringify([f.amount, f.currencyCode, f.payer, f.splitType, [...f.included].sort(), Object.entries(f.values).sort(), [...f.people].sort()]);
+
+/** Adds people who joined (group refetch) while the form was open: shown, so they must count; not put in the split. */
+export function withPeople(f: ExpenseForm, ids: string[]): ExpenseForm {
+  const add = ids.filter((id) => !f.people.includes(id));
+  return add.length ? { ...f, people: [...f.people, ...add] } : f;
+}
 /** Saving now would keep the several payers this expense was imported with. */
 export const hasKeptPayers = (f: ExpenseForm) => !!f.kept && f.kept.money === moneyKey(f);
 

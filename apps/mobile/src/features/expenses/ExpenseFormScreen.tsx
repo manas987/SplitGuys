@@ -1,7 +1,7 @@
 import type { Expense } from "@repo/api-client";
 import { onlineManager } from "@tanstack/react-query";
 import { useCreateExpense, useUpdateExpense, useUploadReceipt } from "@repo/api-client/react";
-import { buildExpenseInput, type ExpenseForm, freshIdOnChange, getCurrency, hasKeptPayers, isDirty, preview, todayIso, sanitizeAmountInput, shortDate, suggestCategory } from "@repo/core";
+import { buildExpenseInput, type ExpenseForm, freshIdOnChange, getCurrency, hasKeptPayers, isDirty, preview, todayIso, sanitizeAmountInput, shortDate, suggestCategory, withPeople } from "@repo/core";
 import { randomUUID } from "expo-crypto";
 import { Image } from "expo-image";
 import { router, useNavigation, usePreventRemove } from "expo-router";
@@ -64,6 +64,11 @@ export function ExpenseFormScreen({ initial, expense }: { initial: With; expense
       return n.base ? n : { ...n, base: b?.base };
     });
   }, [ready, withKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Someone joined the group while the form was open: their row shows, so its values must count (hunt #15).
+  const peopleKey = people.map((p) => p.id).join();
+  useEffect(() => {
+    if (w.groupId) setMade((b) => (b && b.builtFor === withKey ? { ...b, form: withPeople(b.form, people.map((p) => p.id)), base: b.base && withPeople(b.base, people.map((p) => p.id)) } : b));
+  }, [peopleKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Closing a filled form asks first (X, back gesture, hardware back).
   const dirty = !!form && (isDirty(made?.base ?? null, form) || !!receipt);
