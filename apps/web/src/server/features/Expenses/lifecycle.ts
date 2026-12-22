@@ -45,6 +45,8 @@ export async function restoreExpense(db: Db, me: string, id: string): Promise<Ex
     const shares = await loadShares(c, id);
     const payment = await lockPayment(c, id, e.groupId); // same lock order as createPayment: pay lock, then users
     await lockEligible(c, me, e.groupId, shares.map((s) => s.userId));
+    // Every debt it brings back must be payable: two others on it who are no longer friends couldn't settle (hunt #94).
+    await requireSettleable(c, e.groupId, shares, []);
     if (payment) await requireOwed(c, payment); // a restored payment must not pay a debt twice (hunt #3)
     const { rowCount } = await c.query(
       "UPDATE expenses SET deleted_at = NULL, deleted_by = NULL WHERE id = $1 AND deleted_at IS NOT NULL",

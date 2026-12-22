@@ -1,5 +1,6 @@
 "use client";
 // Reverse-chronological feed under day headers; infinite scroll; deleted-expense entries have Restore.
+import { isApiError } from "@repo/api-client";
 import { ACTIVITY_FILTERS as FILTERS, type ActivityFilter as Filter, activityEffect, activityMatches as matches, activityText, dayLabel, relativeTime, restorableIds } from "@repo/core";
 import { toast } from "../lib/toast";
 import { useActivity, useGroups, useMe, useRestoreExpense } from "@repo/api-client/react";
@@ -57,7 +58,7 @@ function Item({ a, meId, groupName, userName, canRestore }: { a: Activity; meId:
       </button>
       {canRestore && a.expenseId && (
         <Button size="sm" variant="secondary" data-testid="activity-restore" loading={restore.isPending}
-          onClick={() => restore.mutate(a.expenseId!, { onSuccess: () => toast("Expense restored"), onError: () => toast("Couldn't restore it. Try again.") })}>Restore</Button>
+          onClick={() => restore.mutate(a.expenseId!, { onSuccess: () => toast("Expense restored"), onError: (e) => toast(isApiError(e) ? `Couldn't restore it: ${e.message}` : "Couldn't restore it. Try again.") })}>Restore</Button>
       )}
     </li>
   );

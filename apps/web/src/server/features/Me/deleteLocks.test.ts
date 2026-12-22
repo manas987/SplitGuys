@@ -2,7 +2,8 @@ import { beforeEach, expect, test } from "bun:test";
 import { pool } from "../../db/client";
 import { recipientKey } from "../../mail/invite";
 import { rateLimit } from "../../security/rateLimit";
-import { makeExpense, makeGroup, makeUser, resetDb } from "../../test/fixtures";
+import { makeExpense, makeFriends, makeGroup, makeUser, resetDb } from "../../test/fixtures";
+import { restoreExpense } from "../Expenses/lifecycle";
 import { removeMember } from "../Groups/membersService";
 import { deleteAccount } from "./deleteAccount";
 
@@ -54,4 +55,14 @@ test("hunt #62: deleting an account drops its invite rate-limit rows", async () 
   await deleteAccount(pool(), x.id);
   const { rows } = await pool().query("SELECT count(*)::int AS n FROM rate_limits WHERE key LIKE $1 OR key LIKE $2", [`${recipientKey(x.email)}%`, `invite-mail:${x.id}%`]);
   expect(rows[0].n).toBe(0);
+});
+
+test("hunt #94: restoring a non-group expense can't recreate a debt between two people who are no longer friends", async () => {
+  const [a, b, c] = [await makeUser(), await makeUser(), await makeUser()];
+  for (const [x, y] of [[a, b], [a, c], [b, c]] as const) await makeFriends(x, y);
+  const e = await makeExpense({ by: a, payerId: b.id, participants: [a, b, c], amountMinor: 300n }); // c owes b
+  await pool().query("UPDATE expenses SET deleted_at = now(), deleted_by = $2 WHERE id = $1", [e.id, a.id]);
+  const [lo, hi] = [b.id, c.id].sort();
+  await pool().query("DELETE FROM friendships WHERE user_low = $1 AND user_high = $2", [lo, hi]);
+  await expect(restoreExpense(pool(), a.id, e.id)).rejects.toMatchObject({ status: 422 });
 });

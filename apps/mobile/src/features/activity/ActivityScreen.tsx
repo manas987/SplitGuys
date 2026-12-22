@@ -71,7 +71,8 @@ export function ActivityScreen() {
                 {restorable.has(a.id) && a.expenseId ? (
                   <View style={{ paddingHorizontal: 16, paddingBottom: 8, paddingLeft: 64, alignItems: "flex-start" }}>
                     <Button testID="activity-restore" label="Restore" variant="secondary" size="sm" loading={restore.isPending && restore.variables === a.expenseId}
-                      onPress={() => restore.mutate(a.expenseId!, { onSuccess: () => toast("Expense restored"), onError: () => toast("Couldn't restore it. Try again.") })} />
+                      onPress={() => void restore.mutateAsync(a.expenseId!).then( // per call: a second restore kept the first's toast (hunt #94)
+                        () => toast("Expense restored"), (e) => toast(`Couldn't restore it: ${errorMessage(e) ?? "try again"}`))} />
                   </View>
                 ) : null}
               </View>
