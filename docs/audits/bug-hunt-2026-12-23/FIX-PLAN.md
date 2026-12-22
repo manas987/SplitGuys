@@ -190,4 +190,7 @@ Go through `raw/` one scope at a time. Anything not already covered by phases 1�
 - ✅ Phase 3a: `2ae0a10` (B-51..B-56): import limits, 200-person cap, deletion races, last member closes the group, NUL input, mail caps, EXIF strip, activities index.
 - ✅ Phase 3b: live sync. Moving an expense pings the old group; Ably pings are batched in 100s (B-57).
 - ✅ Phase 4 (offline queue core #26–#33): B-58..B-60.
-- Next: Phase 3 leftovers (#59, #64, #65, #73, #84, #86), then Phase 5 web UI, Phase 6 mobile UI, Phase 7 Play/privacy/licence, Phase 8 sweep.
+- ✅ #27 queued-edit base (B-61); UI highs #13 #14 #48 #50 #89 #92 (B-62..B-66).
+- ✅ Phase 3 leftovers: #59 deadlocks (B-67), #65 (B-68), #63 (B-69), #64 (B-70), #73 (B-71), #84 (B-72), #86 (B-73, B-78), #62 (B-74). #74 was already fixed (comment delete scrubs the feed; test in place).
+- ✅ Phase 4 rest: #34 (B-75), #32 (B-76); #90 covered by `held()`; #91 #88 (B-77).
+- Next: Phase 5/6 oranges (#15–#21, #55, #78, #93–#96), Phase 7 (#80, #81, licence), Phase 8 sweep, Phase 9.
