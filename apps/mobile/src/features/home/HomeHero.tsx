@@ -1,5 +1,5 @@
 import type { Balances } from "@repo/api-client";
-import { combineTotals, type Rates } from "@repo/core";
+import { combineTotals, ratesLabel, type Rates } from "@repo/core";
 import { StyleSheet, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg";
@@ -8,7 +8,7 @@ import { amountText } from "@/ui/amountFormat";
 
 /** Balance hero: a tinted card (owe/owed/settled) with a soft glow, a halftone landscape, the net in display type
  *  and two stat tiles. Several currencies fold into one ≈ total when rates are known; otherwise one block each. */
-export function HomeHero({ totals, to, rates }: { totals: Balances["totals"]; to?: string; rates?: Rates }) {
+export function HomeHero({ totals, to, rates, ratesAt }: { totals: Balances["totals"]; to?: string; rates?: Rates; ratesAt?: string }) {
   const c = useColors();
   const all = totals.filter((t) => t.netMinor !== "0" || t.iOweMinor !== "0" || t.owedToMeMinor !== "0");
   const combined = to && rates ? combineTotals(all, to, rates) : null;
@@ -33,7 +33,15 @@ export function HomeHero({ totals, to, rates }: { totals: Balances["totals"]; to
       <Text variant="micro" color="textMuted">Total balance</Text>
       {open.length ? open.map((t, i) => {
         const v = BigInt(t.netMinor);
-        const words = v > 0n ? ["you are", "owed"] : v < 0n ? ["you", "owe"] : ["all", "settled"];
+        const words = v > 0n ? ["you are", "owed"] : v < 0n ? ["you", "owe"] : t.iOweMinor !== "0" ? ["even", "overall"] : ["all", "settled"];
+        // Several currencies with no combined total: one line each, so the lists below stay on screen (hunt #88).
+        if (open.length > 1)
+          return (
+            <View key={t.currencyCode} testID={`home-total-${t.currencyCode}`} style={{ flexDirection: "row", alignItems: "baseline", gap: 8 }}>
+              <Text variant="title3" color="textMuted" style={{ flex: 1 }}>{t.currencyCode} · {words[0]} <Text variant="title3" color={v > 0n ? "owed" : v < 0n ? "owe" : "settled"}>{words[1]}</Text></Text>
+              <Text testID={i === 0 ? "home-balance" : undefined} variant="title2" style={{ fontVariant: ["tabular-nums"] }}>{amountText(t.netMinor, t.currencyCode)}</Text>
+            </View>
+          );
         return (
           <View key={t.currencyCode} testID={`home-total-${t.currencyCode}`} style={{ gap: 2 }}>
             <Text variant="title3" color="textMuted">
@@ -49,7 +57,7 @@ export function HomeHero({ totals, to, rates }: { totals: Balances["totals"]; to
                 <Tile label="Owed to you" value={amountText(t.owedToMeMinor, t.currencyCode)} />
               </View>
             ) : null}
-            {combined ? <Text variant="caption" color="textFaint">Converted from {all.map((x) => x.currencyCode).join(", ")} at today’s rates</Text> : null}
+            {combined ? <Text variant="caption" color="textFaint">Converted from {all.map((x) => x.currencyCode).join(", ")} at {ratesLabel(ratesAt)}</Text> : null}
           </View>
         );
       }) : (

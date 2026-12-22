@@ -28,7 +28,7 @@ export function HomeScreen() {
       <PendingWrites />
       {q.isPending ? <Loading /> : q.error ? <ErrorState message={errorMessage(q.error)!} onRetry={q.refetch} /> : (
         <>
-          <HomeHero totals={q.data.totals} to={me.data?.defaultCurrency} rates={fx.data?.rates} />
+          <HomeHero totals={q.data.totals} to={me.data?.defaultCurrency} rates={fx.data?.rates} ratesAt={fx.data?.updatedAt} />
           {!groups.length && !friends.length ? (
             <Empty title="Nothing to split yet" text="Add a friend to start sharing expenses, or bring your groups over from Splitwise." action={{ testID: "home-empty-add-friend", label: "Add your first friend", onPress: () => router.push("/friends/add") }}
               secondary={{ testID: "home-empty-import", label: "Import from Splitwise", onPress: () => router.push("/import") }} />

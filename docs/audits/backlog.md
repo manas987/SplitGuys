@@ -84,6 +84,8 @@
 | B-74 | ✅ | **Fixed** (hunt #62, server part) · After account deletion the real name stayed in edit-history notes and the address hash in the invite caps; deletion now rewrites the name in system notes of every expense the user was on, and drops their invite rate-limit rows. EXIF strip done in B-55 | `Me/deleteAccount.ts` |
 | B-75 | ✅ | **Fixed** (hunt #34) · Retrying a create group after a lost response made a second group; `POST /groups` takes an optional client `id` (replay → same group, someone else's → 409 `ID_TAKEN`), web/mobile send one per form body | validator `CreateGroup`, `groupsService.ts`, `NewGroupDialog.tsx`, `NewGroupScreen.tsx` |
 | B-76 | ✅ | **Fixed** (hunt #32, #24 in part) · Offline with nothing cached showed endless skeletons/spinners; `held()` reports a `NetworkError` for a paused first load, so every screen shows its error state with Retry (clears when back online); web `useXMaybe` and mobile `usePeople` use it too | `api-client/react/queries.ts`, web `lib/queries.ts`, mobile `usePeople.ts` |
+| B-77 | ✅ | **Fixed** (hunt #91, #88) · Mobile Home: a long list crushed the other section (each now keeps up to 3 rows and scrolls inside its card); several unconvertible currencies pushed the lists off screen (one compact line each); net 0 with debts both ways reads "even overall" | mobile `HomeSection.tsx`, `HomeHero.tsx` |
+| B-78 | ✅ | **Fixed** (hunt #86, UI) · Mobile Spending showed a partial total while rates loaded; web waited forever offline (`isLoading`, not `isPending`); "today's rates" was claimed for rates of any age, now "rates from <date>" past 2 days | core `fx.ts` `ratesLabel`, `SpendingView.tsx`, `SpendingScreen.tsx`, `BalanceHero.tsx`, `HomeHero.tsx` |
 
 ## U: UX and UI
 

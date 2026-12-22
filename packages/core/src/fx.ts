@@ -52,3 +52,9 @@ export function groupTotalsLine(totals: GroupTotal[], to: string, rates?: Rates)
   };
   return { spent: pick("spentMinor"), mine: pick("myShareMinor") };
 }
+
+/** "today’s rates", or "rates from 2026-12-01" once they are more than 2 days old (the server keeps a stale copy). */
+export function ratesLabel(updatedAt?: string, now = Date.now()): string {
+  const t = updatedAt ? Date.parse(updatedAt) : NaN;
+  return Number.isNaN(t) || now - t <= 2 * 86_400_000 ? "today’s rates" : `rates from ${updatedAt!.slice(0, 10)}`;
+}

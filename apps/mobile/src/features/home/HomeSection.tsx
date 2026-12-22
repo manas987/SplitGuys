@@ -13,6 +13,8 @@ import { radius } from "@/ui/theme";
 export type HomeRow = { id: string; name: string; balances: Money[]; square?: boolean; testID: string; href: string };
 
 /** One titled card on Home. Shrinks to its rows; when space runs out, the list scrolls inside the card. */
+const ROW = 65; // ListRow minHeight + separator
+
 export function HomeSection({ id, title, rows, empty, refetch }: {
   id: "groups" | "friends";
   title: string;
@@ -49,7 +51,9 @@ export function HomeSection({ id, title, rows, empty, refetch }: {
   return (
     <Animated.View entering={FadeInDown.delay(id === "groups" ? 80 : 160).springify().damping(16)} style={{ flexShrink: 1, gap: 8 }}>
       <Text variant="micro" color="textMuted">{title}</Text>
-      <View style={{ flexShrink: 1, backgroundColor: c.surface, borderColor: c.border, borderWidth: 1, borderRadius: radius.lg, overflow: "hidden" }}>
+      {/* Yoga shrinks both sections by content height, so a long list crushed a short one (hunt #91): each keeps up
+          to 3 rows (plus its footer) and scrolls inside its card beyond that. */}
+      <View style={{ flexShrink: 1, minHeight: Math.min(shown.length, 3) * ROW + (open.length && !settled.length ? 0 : 48), backgroundColor: c.surface, borderColor: c.border, borderWidth: 1, borderRadius: radius.lg, overflow: "hidden" }}>
         <FlatList testID={`home-${id}-list`} style={{ flexGrow: 0 }} data={shown} keyExtractor={(r) => r.id}
           ItemSeparatorComponent={() => <View style={line} />} ListFooterComponent={footer} nestedScrollEnabled
           refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} tintColor={c.textMuted} colors={[c.text]} progressBackgroundColor={c.surface} />}

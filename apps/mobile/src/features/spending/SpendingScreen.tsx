@@ -1,6 +1,6 @@
 // My spending: my share of every expense, filtered by period / group / category, in my default currency (≈ when converted).
 import { useFx, useMe, useSpending } from "@repo/api-client/react";
-import { CATEGORIES, formatMoney, NON_GROUP, todayIso, type Period, PERIOD_LABELS as PERIODS, shortDate, spendingFilter, summarizeSpending } from "@repo/core";
+import { CATEGORIES, formatMoney, NON_GROUP, todayIso, type Period, PERIOD_LABELS as PERIODS, shortDate, ratesLabel, spendingFilter, summarizeSpending } from "@repo/core";
 import { useMemo, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { CategoryTile, categoryLabel } from "@/features/expenses/CategoryTile";
@@ -38,7 +38,8 @@ export function SpendingScreen() {
         <Chip testID="spending-category" label={`${category ? categoryLabel(category) : "All categories"} ▾`} selected={!!category} onPress={() => setSheet("category")} />
       </View>
 
-      {q.isPending ? <Loading /> : q.error ? <ErrorState message={errorMessage(q.error) ?? "Couldn't load spending"} onRetry={() => void q.refetch()} />
+      {/* Rates still loading: a partial "You spent" would read as the total (hunt #86). isLoading: not while offline. */}
+      {q.isPending || (fx.isLoading && rows.some((r) => r.currencyCode !== cur)) ? <Loading /> : q.error ? <ErrorState message={errorMessage(q.error) ?? "Couldn't load spending"} onRetry={() => void q.refetch()} />
       : s.count === 0 && s.missing.length ? <Empty testID="spending-empty" title={fx.isPending ? "Loading exchange rates…" : "Exchange rates unavailable"} text={`Spending in ${s.missing.join(", ")} can't be converted to ${cur} right now.`} />
       : s.count === 0 ? <Empty testID="spending-empty" title="Nothing spent here" text="Try a longer period or clear the filters." />
       : (
@@ -47,7 +48,7 @@ export function SpendingScreen() {
             <Text variant="micro" color="textMuted">You spent</Text>
             <Text variant="money" testID="spending-total">{converted ? "≈ " : ""}{formatMoney(s.total, cur)}</Text>
             <Text variant="caption" color="textMuted">
-              {s.count} expense{s.count === 1 ? "" : "s"}{converted ? " · converted at today’s rates" : ""}
+              {s.count} expense{s.count === 1 ? "" : "s"}{converted ? ` · converted at ${ratesLabel(fx.data?.updatedAt)}` : ""}
               {s.missing.length ? ` · ${s.missing.join(", ")} not included` : ""}
             </Text>
           </Card>

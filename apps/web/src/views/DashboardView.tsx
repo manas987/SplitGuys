@@ -97,7 +97,7 @@ export function DashboardView() {
         <div className="min-w-0">
           {brandNew && <ImportCard className="mb-6" />}
           <PendingWrites />
-          {q.isPending ? <CardSkeleton className="h-56" /> : q.error ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : <BalanceHero totals={q.data.totals} defaultCurrency={me?.defaultCurrency} rates={fx.data?.rates} />}
+          {q.isPending ? <CardSkeleton className="h-56" /> : q.error ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : <BalanceHero totals={q.data.totals} defaultCurrency={me?.defaultCurrency} rates={fx.data?.rates} ratesAt={fx.data?.updatedAt} />}
           <div className="mb-3 mt-10 flex items-center justify-between">
             <Segmented value={tab} onChange={setTab} testIdPrefix="dashboard-tab" options={[{ value: "friends", label: "Friends" }, { value: "groups", label: "Groups" }]} />
           </div>

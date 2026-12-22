@@ -1,7 +1,7 @@
 // Dashboard balance hero: with exchange rates, several currencies fold into one ≈ total in the default currency;
 // without them (or one currency) it's one exact row per currency (default first).
 // Each row is the net; when both sides are non-zero, a line under it shows the math ("$X you owe − $Y owed to you").
-import { balanceTone, combineTotals, type Rates } from "@repo/core";
+import { balanceTone, combineTotals, ratesLabel, type Rates } from "@repo/core";
 import type { Balances } from "@repo/validator/responses";
 import { cn } from "../lib/cn";
 import { MoneyText } from "./MoneyText";
@@ -9,7 +9,7 @@ import { MoneyText } from "./MoneyText";
 type Totals = Balances["totals"];
 const DISPLAY = { owed: "text-owed-display", owe: "text-owe-display", settled: "text-muted" };
 
-export function BalanceHero({ totals, defaultCurrency, rates }: { totals: Totals; defaultCurrency?: string; rates?: Rates }) {
+export function BalanceHero({ totals, defaultCurrency, rates, ratesAt }: { totals: Totals; defaultCurrency?: string; rates?: Rates; ratesAt?: string }) {
   const open = totals
     .filter((t) => t.netMinor !== "0" || t.owedToMeMinor !== "0" || t.iOweMinor !== "0")
     .sort((a, b) => Number(b.currencyCode === defaultCurrency) - Number(a.currencyCode === defaultCurrency));
@@ -45,7 +45,7 @@ export function BalanceHero({ totals, defaultCurrency, rates }: { totals: Totals
           })}
         </ul>
       )}
-      {combined && <p className="mt-3 text-[13px] text-faint">Converted from {open.map((t) => t.currencyCode).join(", ")} at today’s rates</p>}
+      {combined && <p className="mt-3 text-[13px] text-faint">Converted from {open.map((t) => t.currencyCode).join(", ")} at {ratesLabel(ratesAt)}</p>}
     </section>
   );
 }

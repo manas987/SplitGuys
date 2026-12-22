@@ -1,7 +1,7 @@
 "use client";
 // My spending: my share of every expense, filtered by period / group / category, in my default currency (≈ when converted).
 import { useFx, useMe, useSpending } from "@repo/api-client/react";
-import { CATEGORIES, categoryLabel, dayLabel, formatMoney, NON_GROUP, type Period, PERIOD_LABELS, spendingFilter, summarizeSpending, todayIso } from "@repo/core";
+import { CATEGORIES, categoryLabel, dayLabel, formatMoney, NON_GROUP, type Period, PERIOD_LABELS, ratesLabel, spendingFilter, summarizeSpending, todayIso } from "@repo/core";
 import { useMemo, useState } from "react";
 import { CategoryTile } from "../components/CategoryTile";
 import { EmptyState } from "../components/EmptyState";
@@ -46,7 +46,7 @@ export function SpendingView() {
       </div>
 
       {/* Wait for me (the currency) and rates: otherwise USD flashes, or rows needing a rate read as "nothing spent". */}
-      {q.isPending || !cur || (fx.isPending && rows.some((r) => r.currencyCode !== cur)) ? <div className="grid gap-4 md:grid-cols-2"><CardSkeleton className="h-40 md:col-span-2" /><CardSkeleton className="h-64" /><CardSkeleton className="h-64" /></div>
+      {q.isPending || !cur || (fx.isLoading && rows.some((r) => r.currencyCode !== cur)) /* isLoading: not while paused offline */ ? <div className="grid gap-4 md:grid-cols-2"><CardSkeleton className="h-40 md:col-span-2" /><CardSkeleton className="h-64" /><CardSkeleton className="h-64" /></div>
       : q.error ? <ErrorState error={q.error} onRetry={() => q.refetch()} />
       : s.count === 0 && s.missing.length ? <EmptyState title="Exchange rates unavailable" body={`Spending in ${s.missing.join(", ")} can't be converted to ${cur} right now. Try again later.`} />
       : s.count === 0 ? <EmptyState title="Nothing spent here" body="Try a longer period or clear the filters." />
@@ -59,7 +59,7 @@ export function SpendingView() {
             </p>
             <p className="mt-1 text-[14px] text-muted">
               across {s.count} expense{s.count === 1 ? "" : "s"}
-              {converted && fx.data && " · converted at today’s rates"}
+              {converted && fx.data && ` · converted at ${ratesLabel(fx.data.updatedAt)}`}
               {s.missing.length > 0 && ` · ${s.missing.join(", ")} not included (no exchange rate)`}
             </p>
           </Card>
