@@ -25,17 +25,19 @@ export const GROUP_COLS = `g.id, g.name, g.type, g.simplify_debts AS "simplifyDe
  * The group if `userId` is a current member (deleted groups included), else 404.
  * `lock` (inside a write tx): FOR SHARE on the membership row, so a concurrent removal
  * either waits for this tx or is seen here (no check-then-act race).
+ * `"group"`: also locks the group row, for writes to the group itself (settings, cover, members): they wait for a
+ * concurrent delete and then see `deletedAt` (hunt #65). Expense writes don't need it: delete waits for them.
  */
 export async function requireMember(
   db: Db,
   groupId: string,
   userId: string,
-  lock = false,
+  lock: boolean | "group" = false,
 ): Promise<GroupRow> {
   const { rows } = await db.query<GroupRow>(
     `SELECT ${GROUP_COLS} FROM groups g
      JOIN group_members m ON m.group_id = g.id AND m.user_id = $2 WHERE g.id = $1
-     ${lock ? "FOR SHARE OF m" : ""}`,
+     ${lock === "group" ? "FOR SHARE OF m FOR NO KEY UPDATE OF g" : lock ? "FOR SHARE OF m" : ""}`,
     [groupId, userId],
   );
   if (!rows[0]) throw notFound();

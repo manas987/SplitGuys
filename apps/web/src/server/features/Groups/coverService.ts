@@ -17,7 +17,7 @@ const EXT = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" } as
 /** Swaps cover_key inside a tx (live groups only), logs it, and returns the replaced key. */
 async function setCover(db: Db, me: string, groupId: string, key: string | null): Promise<{ old: string | null }> {
   return withTx(async (c) => {
-    if ((await requireMember(c, groupId, me, true)).deletedAt) throw notFound();
+    if ((await requireMember(c, groupId, me, "group")).deletedAt) throw notFound();
     const { rows } = await c.query<{ old: string | null }>(
       `UPDATE groups g SET cover_key = $2, updated_at = now() FROM (SELECT cover_key FROM groups WHERE id = $1 FOR UPDATE) prev
        WHERE g.id = $1 RETURNING prev.cover_key AS old`,

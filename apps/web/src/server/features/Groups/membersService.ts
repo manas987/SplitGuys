@@ -18,7 +18,7 @@ export async function addMember(
 ): Promise<GroupDetail> {
   const invited: Invitee[] = [];
   const g = await withTx(async (c) => {
-    const g = await requireMember(c, groupId, me, true);
+    const g = await requireMember(c, groupId, me, "group");
     if (g.deletedAt) throw notFound();
     let userId: string;
     if ("userId" in input) {
