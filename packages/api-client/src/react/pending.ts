@@ -39,7 +39,7 @@ export function pendingExpense(m: Mutation<any, any, any, any>, meId: string, us
     id: v.id, pendingKey: m.mutationId,
     groupId: i.data.groupId, description: e.description ?? "Payment", details: e.details ?? null, category: e.category ?? "general",
     amountMinor: str(i.data.amountMinor), currencyCode: i.data.currencyCode, date: i.data.date,
-    isPayment: payment, splitType: payment ? "payment" : (i.data as { split: { type: Expense["splitType"] } }).split.type, splitInput: null,
+    isPayment: payment, splitType: payment ? "payment" : (i.data as { split: { type: Expense["splitType"] } }).split.type, splitInput: payment ? null : { payers: v.payers, split: v.split },
     shares: shares.map((s) => ({ userId: s.userId, paidMinor: str(s.paidMinor), owedMinor: str(s.owedMinor) })),
     users: users.filter((u) => shares.some((s) => s.userId === u.id)),
     receipt: null, commentsCount: 0, myNetMinor: mine ? str(mine.paidMinor - mine.owedMinor) : "0",
@@ -96,3 +96,25 @@ export function applyPending(saved: Expense[], changes: Change[], only: { groupI
   return [...mine.reverse(), ...saved.map((e) => over.get(e.id) ?? e)].sort((a, b) => b.date.localeCompare(a.date));
 }
 
+
+/**
+ * The expense to open an edit on: the server copy with my latest unconfirmed edit applied, so a second edit made
+ * before the first syncs builds on it instead of silently reverting it (hunt #27). Same version (`updatedAt`):
+ * once the first lands, `rebaseEdits` moves the second onto the new version.
+ */
+export function useWithQueuedEdit<Q extends { data?: Expense }>(q: Q, expenseId: string | null | undefined): Q {
+  const me = useMe().data;
+  const queued = useMutationState({
+    filters: {
+      mutationKey: ["updateExpense"],
+      predicate: (m) => (m.state.variables as { expenseId?: string } | undefined)?.expenseId === expenseId &&
+        (m.state.status === "pending" || (m.state.status === "error" && !isFinalError(m.state.error))),
+    },
+    select: (m) => m,
+  });
+  const latest = queued.at(-1);
+  const p = q.data && me && latest ? pendingExpense(latest, me.id, q.data.users) : null;
+  if (!q.data || !p) return q;
+  const { description, details, category, amountMinor, currencyCode, date, groupId, splitType, splitInput, shares } = p;
+  return { ...q, data: { ...q.data, description, details, category, amountMinor, currencyCode, date, groupId, splitType, splitInput, shares } } as Q;
+}

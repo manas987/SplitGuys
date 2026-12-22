@@ -68,6 +68,7 @@
 | B-58 | ✅ | **Fixed** (hunt #26) · A write the server refused for good (4xx, not 429) stayed locked in the lists with only Retry; it now leaves the lists (the real row shows and opens) and waits in the pending box with its reason and Dismiss | `api-client/react/offline.ts` `isFinalError`, `pending.ts`, `PendingWrites.tsx`, `SyncStatus.tsx` |
 | B-59 | ✅ | **Fixed** (hunt #28, #30, #31) · Queued writes record their owner, so the same person signing back in keeps them even without `me`; reads with data are persisted after a failed refetch; a failed refetch/"load more" over data on screen no longer replaces it with an error (except 403/404) | `offline.ts`, `mutations.ts`, `queries.ts` `held` |
 | B-60 | ✅ | **Fixed** (hunt #29, #33) · A write retrying after sign-out could go out as the next user; non-queued actions paused offline and ran later (delete account, settings, create group…), now they fail at once; web sign-out/deletion wipe the stored cache, a dead session counts as signed out | `offline.ts`, `mutations.ts` `useNamed`, `AccountView.tsx`, `DeleteAccountDialog.tsx` |
+| B-61 | ✅ | **Fixed** (hunt #27) · A second edit made before the first synced opened on the server copy and silently reverted the first; edit forms now open on `useWithQueuedEdit` (my latest queued edit applied) | `api-client/react/pending.ts`, mobile `edit.tsx`, web `AddExpenseModal.tsx` |
 
 ## U: UX and UI
 

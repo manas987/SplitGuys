@@ -101,3 +101,4 @@ None.
 - `shouldDehydrateQuery` persists any query with data (also after a failed refetch); restore turns such entries back into `success`.
 - Query hooks are wrapped in `held()`: with data on screen, an error is hidden except 403/404.
 - Non-queued mutations (`useNamed`) use `networkMode: "always"`: offline they fail at once with `NetworkError`.
+- `useWithQueuedEdit(query, expenseId)`: the expense with my latest queued (not finally refused) edit applied; edit forms open on it. Pending rows carry `splitInput`.

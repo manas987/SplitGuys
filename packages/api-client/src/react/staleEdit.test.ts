@@ -2,6 +2,7 @@ import { afterEach, expect, test } from "bun:test";
 import { onlineManager, QueryClient } from "@tanstack/react-query";
 import { createApi } from "../endpoints.ts";
 import { fakeFetch, json } from "../testUtils.ts";
+import { pendingExpense } from "./pending.ts";
 import { dismissWrite, isFinalError, pendingWrite, queryDefaults, registerQueue, send, watchConflicts } from "./offline.ts";
 
 afterEach(() => onlineManager.setOnline(true));
@@ -51,4 +52,14 @@ test("hunt #26: a stale edit is final, so it leaves the lists and is listed to d
   expect(isFinalError({ status: 503 })).toBe(false);
   dismissWrite(qc, m!.mutationId);
   expect(qc.getMutationCache().getAll()).toHaveLength(0);
+});
+
+test("hunt #27: a queued edit, seen as an expense, carries its split so the next edit can start from it", async () => {
+  const { qc } = setup(() => new Promise(() => {}));
+  onlineManager.setOnline(false);
+  const [A, B] = ["6f1b1d9e-6a7e-4f3c-9a51-1e2f3a4b5c6d", "7a2c2e0f-7b8f-4a4d-8b62-2f3a4b5c6d7e"];
+  const edit = { ...input, groupId: null, baseUpdatedAt: "2026-01-01T00:00:00Z", payers: [{ userId: A, amountMinor: "100" }], split: { type: "equal" as const, userIds: [A, B] } };
+  void send(qc, "updateExpense", { expenseId: A, input: edit }, false);
+  const [m] = qc.getMutationCache().getAll();
+  expect(pendingExpense(m!, A)?.splitInput).toEqual({ payers: edit.payers, split: edit.split });
 });

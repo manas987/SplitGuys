@@ -3,7 +3,7 @@
 import { onlineManager } from "@tanstack/react-query";
 import { isApiError } from "@repo/api-client";
 import {
-  useCreateExpense, useFriends, useGroups, useMe, useUpdateExpense, useUploadReceipt,
+  useCreateExpense, useFriends, useGroups, useMe, useUpdateExpense, useUploadReceipt, useWithQueuedEdit,
 } from "@repo/api-client/react";
 import type { ExpenseInputBody } from "@repo/api-client";
 import { formErrorMessage, formFromExpense, freshIdOnChange, newForm, todayIso } from "@repo/core";
@@ -26,7 +26,7 @@ export function AddExpenseModal({ onClose, groupId, friendId, editId }: Props) {
   const me = useMe();
   const groups = useGroups();
   const friends = useFriends();
-  const existing = useExpenseMaybe(editId);
+  const existing = useWithQueuedEdit(useExpenseMaybe(editId), editId); // builds on my queued edit (hunt #27)
   const create = useCreateExpense();
   const update = useUpdateExpense();
   const upload = useUploadReceipt();
