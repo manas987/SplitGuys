@@ -74,6 +74,7 @@
 | B-64 | ✅ | **Fixed** (hunt #89) · Landing: the faded ledger layer swallowed clicks on the hero CTA; now `pointer-events-none` | web `landing/ReceiptPile.tsx` |
 | B-65 | ✅ | **Fixed** (hunt #92) · Friend page for a co-member/deleted account offered friend-only actions that failed; `GET /friends/:id` adds optional `isFriend`, pages show "Add as friend" instead (old apps ignore it) | `friendsService.ts`, validator `FriendDetail`, web `FriendView.tsx`, mobile `FriendDetailScreen.tsx` |
 | B-66 | ✅ | **Fixed** (hunt #48, #50) · Mobile login: a double submit (keyboard + button) lost the session; a failed/limited resend was invisible or locked "Sign in" | mobile `AuthForm.tsx` |
+| B-67 | ✅ | **Fixed** (hunt #59) · Account deletion deadlocked (500) with an expense being saved (row lock before the user lock) and with a member removal (rows then user lock, the reverse order); deletion takes the user lock first with `FOR NO KEY UPDATE`, removal uses a try-lock → retryable 409 | `Me/deleteAccount.ts`, `Groups/membersService.ts`, `Me/deleteLocks.test.ts` |
 
 ## U: UX and UI
 

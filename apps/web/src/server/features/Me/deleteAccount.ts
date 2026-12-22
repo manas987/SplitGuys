@@ -14,8 +14,10 @@ import { myDebts } from "../shared/ledger";
 // be deleted); a restored group shows "Deleted user" as a member, who is never eligible for new expenses.
 export async function deleteAccount(db: Db, userId: string): Promise<void> {
   await withTx(async (c) => {
-    await c.query("SELECT 1 FROM users WHERE id = $1 FOR UPDATE", [userId]);
-    await lockUsers(c, [userId], true); // in-flight expenses involving me land first, then count
+    // Lock order everywhere: user advisory locks, then rows (hunt #59). In-flight expenses involving me land first,
+    // then count. NO KEY UPDATE: a writer's FK check (KEY SHARE) on this row must not wait on us.
+    await lockUsers(c, [userId], true);
+    await c.query("SELECT 1 FROM users WHERE id = $1 FOR NO KEY UPDATE", [userId]);
     const unsettled = (await myDebts(c, userId)).length > 0;
     if (unsettled) throw conflict("BALANCES_NOT_SETTLED", "Settle up with everyone before deleting your account");
 

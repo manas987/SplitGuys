@@ -1,6 +1,6 @@
 # Me (server)
 
-> The signed-in user's profile, spending rows, and account deletion. Last verified against code: 2026-12-22.
+> The signed-in user's profile, spending rows, and account deletion. Last verified against code: 2026-12-23.
 
 ## Files
 | Path | Role |

@@ -15,13 +15,19 @@ async function blockExpenseWrites(): Promise<PoolClient> {
 
 async function race(write: () => Promise<Response>, writeSql: string, check: () => Promise<Response>) {
   const blocker = await blockExpenseWrites();
-  const w = write();
-  await waitForLockWaiters(1, writeSql);
-  const c = check();
-  await waitForLockWaiters(2); // the check is now waiting on the writer's lock too
-  await blocker.query("COMMIT");
-  blocker.release();
-  return { write: (await w).status, check: (await c).status };
+  try {
+    const w = write();
+    await waitForLockWaiters(1, writeSql);
+    // The check either waits on the writer's lock or, with a try-lock (member removal, hunt #59), refuses at once.
+    let done = false;
+    const c = check().finally(() => (done = true));
+    await Promise.race([c, waitForLockWaiters(2)]).catch((e) => { if (!done) throw e; });
+    await blocker.query("COMMIT");
+    return { write: (await w).status, check: (await c).status };
+  } finally {
+    await blocker.query("ROLLBACK").catch(() => {}); // never leave the table locked for the next tests
+    blocker.release();
+  }
 }
 
 test("remove friend racing a new expense between us → the expense lands, removal 409", async () => {

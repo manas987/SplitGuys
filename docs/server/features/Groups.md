@@ -1,6 +1,6 @@
 # Groups (server)
 
-> Groups, members, soft delete/restore, balances per group, and join-by-link invites. Last verified against code: 2026-12-22.
+> Groups, members, soft delete/restore, balances per group, and join-by-link invites. Last verified against code: 2026-12-23.
 
 ## Files
 | Path | Role |
@@ -59,3 +59,5 @@ All need auth. Invite codes are uuids, so `route()`'s uuid param check applies.
 
 ## Known issues
 F-01, F-08, F-09.
+
+- Lock order (hunt #59): user advisory locks before row locks. Member removal holds rows, so it only *tries* the user lock; busy → 409 `BALANCE_NOT_ZERO` "being saved; try again".

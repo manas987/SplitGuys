@@ -2,7 +2,7 @@ import { settleableDebts } from "@repo/core";
 import type { GroupDetail } from "@repo/validator/responses";
 import { type Db, withTx } from "../../db/client";
 import { conflict, notEligible, notFound } from "../../http/errors";
-import { areFriends, befriend, lockActiveUsers, lockUsers, memberIds, requireMember, requireRoom } from "../shared/access";
+import { areFriends, befriend, lockActiveUsers, memberIds, requireMember, requireRoom } from "../shared/access";
 import { logActivity } from "../shared/activity";
 import { loadLedger } from "../shared/ledger";
 import { type Invitee, sendInvites } from "../../mail/invite";
@@ -60,7 +60,10 @@ export async function removeMemberIn(c: Db, me: string, groupId: string, userId:
       throw e;
     });
   if (!target.rowCount) throw notFound();
-  await lockUsers(c, [userId], true); // waits for in-flight expense deletes/edits, then sees them
+  // Never wait for the user lock while holding row locks: their account deletion holds it and then needs these rows
+  // (hunt #59). Busy = an expense or deletion involving them is in flight → retryable 409, like the row lock above.
+  const { rows: got } = await c.query<{ ok: boolean }>("SELECT pg_try_advisory_xact_lock(hashtext('user:' || $1::text)) AS ok", [userId]);
+  if (!got[0]!.ok) throw conflict("BALANCE_NOT_ZERO", "An expense involving this member is being saved; try again");
   const members = await memberIds(c, groupId);
   // Any debt they are still in (pairwise unless the group settles on nets), not just a zero net:
   // once they are gone nobody could pay it (hunt #2).
