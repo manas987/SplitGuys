@@ -143,7 +143,7 @@ export function MagnifyingDock({
             data-near={d <= 1 ? d : undefined}
             className={cn(itemClass, "gdock-item justify-center wide:justify-start", active && "bg-surface text-text shadow-1")}
             /* the lift already chose — see `chose` */
-            onClick={(e) => { if (chose.current) e.preventDefault(); }}
+            onClick={(e) => { if (chose.current) e.preventDefault(); chose.current = false; }} // one click only: a later Enter must navigate (hunt #97)
           >
             {/* the glyph magnifies, not the link. Scaling the whole
                 item would drag the active pill along with it. */}

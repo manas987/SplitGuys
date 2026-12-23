@@ -24,13 +24,13 @@ export function AddFriendDialog({ onClose }: { onClose: () => void }) {
             {
               onSuccess: (f) => (toast(`${f.user.name} added`), onClose()),
               onError: (err) =>
-                setError(isApiError(err, "ALREADY_FRIENDS") ? "You're already friends." : isApiError(err, "VALIDATION_ERROR") ? "They're new here. Add their name too." : isApiError(err) ? err.message : "Couldn't add them."),
+                setError(isApiError(err, "ALREADY_FRIENDS") ? "You're already friends." : isApiError(err) && /^Name is required/.test(err.message) ? "They're new here. Add their name too." : isApiError(err) ? err.message : "Couldn't add them."),
             },
           );
         }}
       >
         <Field label="Email"><Input data-testid="friend-email-input" type="email" required autoFocus data-autofocus value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
-        <Field label="Name (if they're new)"><Input data-testid="friend-name-input" value={name} onChange={(e) => setName(e.target.value)} /></Field>
+        <Field label="Name (if they're new)"><Input data-testid="friend-name-input" maxLength={100} value={name} onChange={(e) => setName(e.target.value)} /></Field>
         <FormError>{error}</FormError>
         <div className="flex justify-end gap-2">
           <Button variant="ghost" onClick={onClose}>Cancel</Button>

@@ -18,7 +18,7 @@ type Filter = "all" | "outstanding" | "settled";
 
 export function GroupsView() {
   const q = useGroups();
-  const [open, setOpen] = useState(useOnceParam("new"));
+  const [open, setOpen] = useOnceParam("new");
   const [filter, setFilter] = useState<Filter>("all");
   const outstanding = (b: { amountMinor: string }[]) => b.some((x) => x.amountMinor !== "0");
   const groups = (q.data ?? []).filter((g) => filter === "all" || (filter === "outstanding") === outstanding(g.myBalances));

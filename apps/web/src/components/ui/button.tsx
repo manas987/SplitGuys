@@ -12,7 +12,7 @@ export const buttonStyles = cva(
         secondary: "border border-border-strong bg-surface text-text hover:bg-bg-subtle",
         ghost: "text-text hover:bg-bg-subtle",
         danger: "text-danger hover:bg-bg-subtle",
-        "danger-solid": "bg-danger text-white hover:opacity-90",
+        "danger-solid": "bg-danger text-on-ink hover:opacity-90", // on-ink: white on light red, near-black on dark-mode red (AA, hunt #97)
       },
       size: { md: "h-10 px-5 text-[15px]", sm: "h-8 px-3.5 text-[13px]", lg: "h-12 px-6 text-[15px]", icon: "size-10 border border-border bg-surface" },
     },

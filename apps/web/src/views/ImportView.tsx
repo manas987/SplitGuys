@@ -59,7 +59,7 @@ export function ImportView() {
           <FileUp className="size-6 text-muted" />
           <span className="font-semibold">{file ? file.name : "Choose file"}</span>
           <span className="text-[13px] text-muted">{file ? "Choose a different file" : "or drop the .csv here"}</span>
-          <input data-testid="import-file" type="file" accept=".csv,text/csv" className="sr-only" onChange={(e) => choose(e.target.files?.[0])} />
+          <input data-testid="import-file" type="file" accept=".csv,text/csv" className="sr-only" onChange={(e) => { choose(e.target.files?.[0]); e.target.value = ""; }} /* the same file again retries (hunt #97) */ />
         </label>
         <FormError testId="import-error">{preview.isPending ? null : message(preview.error)}</FormError>
       </section>

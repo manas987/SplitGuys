@@ -42,7 +42,7 @@ function Row({ f, friend }: { f: Friend; friend: boolean }) {
 export function FriendsView() {
   const q = useFriends();
   const others = useBalances().data?.friends ?? [];
-  const [open, setOpen] = useState(useOnceParam("invite"));
+  const [open, setOpen] = useOnceParam("invite");
   const [term, setTerm] = useState("");
   const t = term.trim().toLowerCase();
   const ids = new Set((q.data ?? []).map((f) => f.user.id));

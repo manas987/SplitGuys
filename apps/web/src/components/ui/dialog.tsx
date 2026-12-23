@@ -52,6 +52,8 @@ export function Dialog({ open, onClose, title, description, children, kind = "mo
         <D.Content
           data-testid={testId}
           tabIndex={-1}
+          // A click on a toast (its Undo) isn't a click outside the dialog (hunt #97).
+          onInteractOutside={(e) => { if ((e.target as Element | null)?.closest?.("[data-toaster]")) e.preventDefault(); }}
           onOpenAutoFocus={(e) => {
             // Focus the panel itself unless a field asked for autofocus (avoids a ring on the close button).
             const auto = (e.currentTarget as HTMLElement).querySelector<HTMLElement>("[autofocus],[data-autofocus]");

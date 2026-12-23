@@ -53,10 +53,17 @@ export function withoutParam(href: string, key: string): string {
 }
 
 /** `?key=1` opens something once: true on first render, then the param is dropped (no new history entry), so a refresh doesn't reopen it. */
-export function useOnceParam(key: string): boolean {
-  const [on] = useState(useSearchParams().get(key) === "1");
+export function useOnceParam(key: string): [boolean, (open: boolean) => void] {
+  const asked = useSearchParams().get(key) === "1";
+  const [open, setOpen] = useState(asked);
+  // Asked again while already on the page (sidebar "New group" on /groups): open again (hunt #97).
+  const [seen, setSeen] = useState(asked);
+  if (asked !== seen) {
+    setSeen(asked);
+    if (asked) setOpen(true);
+  }
   useEffect(() => {
-    if (on) window.history.replaceState(null, "", withoutParam(window.location.href, key));
-  }, [on, key]);
-  return on;
+    if (asked) window.history.replaceState(null, "", withoutParam(window.location.href, key));
+  }, [asked, key]);
+  return [open, setOpen];
 }

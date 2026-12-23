@@ -8,11 +8,12 @@ type Props<T extends string> = {
   onChange: (v: T) => void;
   testIdPrefix?: string;
   className?: string;
+  "aria-label"?: string;
 };
 
-export function Segmented<T extends string>({ value, options, onChange, testIdPrefix, className }: Props<T>) {
+export function Segmented<T extends string>({ value, options, onChange, testIdPrefix, className, "aria-label": label }: Props<T>) {
   return (
-    <div role="radiogroup" className={cn("inline-flex rounded-full bg-bg-subtle p-1", className)}>
+    <div role="radiogroup" aria-label={label} className={cn("inline-flex rounded-full bg-bg-subtle p-1", className)}>
       {options.map((o) => (
         <button
           key={o.value}

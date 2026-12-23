@@ -104,7 +104,7 @@ export function AccountView() {
           <div className={row}>
             <Palette className="size-5 text-muted" strokeWidth={1.75} />
             <span className="flex-1">Theme</span>
-            <Segmented value={theme} onChange={setTheme} testIdPrefix="theme" options={[{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }, { value: "system", label: "System" }]} />
+            <Segmented aria-label="Theme" value={theme} onChange={setTheme} testIdPrefix="theme" options={[{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }, { value: "system", label: "System" }]} />
           </div>
         </Card>
       </section>
