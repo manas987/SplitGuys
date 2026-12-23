@@ -10,7 +10,7 @@ export function DownloadView({ playUrl }: { playUrl?: string }) {
       <Logo />
       {/* data-testid="download-card" is the centered column; e2e asserts its center == viewport center. */}
       <div data-testid="download-card" className="my-auto w-full max-w-md py-10 text-center">
-        <h1 className="font-display text-[44px] leading-[48px] tracking-[-0.01em]">SplitGuys <em className="italic">on your phone</em></h1>
+        <h1 className="font-display text-[44px] leading-[48px] tracking-[-0.01em]">SplitGuys <em className="font-accent">on your phone</em></h1>
         <p className="mt-3 text-muted">Your groups and balances, synced with the web.</p>
 
         <section aria-labelledby="android" className="mt-10 rounded-lg border border-border bg-surface p-6">

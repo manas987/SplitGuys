@@ -32,7 +32,8 @@ export async function loadExpenses(db: Db, ids: string[], me: string): Promise<E
       [ids],
     ),
   ]);
-  const users = await publicUsers(db, shares.rows.map((s) => s.userId)); // sorted by name
+  // Share holders, plus creators who aren't in the split, so "Added by" can name them.
+  const users = await publicUsers(db, [...new Set([...shares.rows.map((s) => s.userId), ...rows.map((r) => r.createdBy)])]); // sorted by name
   const byId = new Map(rows.map((r) => [r.id, r]));
   return ids.flatMap((id) => {
     const r = byId.get(id);
@@ -45,6 +46,7 @@ export async function loadExpenses(db: Db, ids: string[], me: string): Promise<E
       splitInput: e.isPayment ? null : e.splitInput,
       shares: mine.map(({ userId, paidMinor, owedMinor }) => ({ userId, paidMinor, owedMinor })),
       users: users.filter((u) => mine.some((s) => s.userId === u.id)),
+      author: users.find((u) => u.id === e.createdBy) ?? null,
       receipt: receiptId ? { id: receiptId, url: `/api/receipts/${receiptId}` } : null,
       myNetMinor: me_ ? String(BigInt(me_.paidMinor) - BigInt(me_.owedMinor)) : "0",
     }];

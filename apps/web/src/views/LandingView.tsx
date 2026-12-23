@@ -8,7 +8,7 @@ import { REPO_URL } from "../lib/format";
 const STEPS = [
   ["Add an expense", "Split it equally, by exact amounts, percentages or shares. The split always adds up to the total."],
   ["See who owes what", "Balances stay in the currency you spent. Nothing is converted behind your back."],
-  ["Settle up", "Simplify a group's debts to the fewest payments, then record them as they happen."],
+  ["Settle up", "Simplify a group's debts into fewer payments, then record them as they happen."],
 ] as const;
 
 const FOOTER = [["Download", "/download"], ["Privacy", "/privacy"], ["Delete account", "/delete-account"], ["GitHub", REPO_URL]] as const;

@@ -5,7 +5,7 @@ import type { HttpError } from "../../http/errors";
 import { expenseInput, makeExpense, makeFriends, makeGroup, makeUser, resetDb, waitForLockWaiters } from "../../test/fixtures";
 import { removeMember } from "../Groups/membersService";
 import { createPayment } from "../Payments/paymentsService";
-import { deleteExpense, restoreExpense, updateExpense } from "./expensesService";
+import { deleteExpense, getExpense, restoreExpense, updateExpense } from "./expensesService";
 
 beforeEach(resetDb);
 const fail = (p: Promise<unknown>) => p.then(() => "resolved", (e) => (e as HttpError).code);
@@ -74,4 +74,13 @@ test("hunt #5: editing a non-group expense doesn't re-create a friendship two pa
     (await pool().query("SELECT 1 FROM friendships WHERE user_low = $1 AND user_high = $2", pair(x, y))).rowCount === 1;
   expect(await has(b, c)).toBe(false);
   expect(await has(b, d)).toBe(true); // d is new on it
+});
+
+test("raw m-expense-detail: an expense names its author even when they aren't in the split", async () => {
+  const [a, b, c] = [await makeUser({ name: "Ana" }), await makeUser(), await makeUser()];
+  const g = await makeGroup(a, [b, c]);
+  const e = await makeExpense({ by: a, participants: [b, c], payerId: b.id, groupId: g.id });
+  const seen = await getExpense(pool(), b.id, e.id);
+  expect(seen.author?.name).toBe("Ana");
+  expect(seen.users.map((u) => u.id)).not.toContain(a.id); // still only the people in it
 });

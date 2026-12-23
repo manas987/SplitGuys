@@ -62,7 +62,7 @@ export function ExpenseDrawer({ expenseId, onClose, onEdit }: Props) {
   );
   if (q.error) body = <div className="p-6"><ErrorState error={q.error} /></div>;
   if (e && me) {
-    const author = e.users.find((u) => u.id === e.createdBy);
+    const author = e.author ?? e.users.find((u) => u.id === e.createdBy);
     const group = groups?.find((g) => g.id === e.groupId);
     const deleted = e.deletedAt !== null;
     // My groups list holds live groups I'm in: not there = deleted or I left, and the server refuses every write.

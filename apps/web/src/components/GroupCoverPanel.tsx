@@ -21,7 +21,7 @@ export function GroupCoverPanel({ g }: { g: GroupDetail }) {
     if (!p) send(file);
   };
   const askRemove = () => ask({ title: "Remove cover photo?", body: "Everyone in the group sees the default cover again.", confirmLabel: "Remove",
-    onConfirm: () => remove.mutate(g.id, { onSuccess: () => toast("Cover photo removed"), onError: () => toast("Couldn't remove the photo. Try again.") }) });
+    onConfirm: () => remove.mutate(g.id, { onSuccess: () => { toast("Cover photo removed"); upload.reset(); setProblem(null); /* an old upload error no longer applies */ }, onError: () => toast("Couldn't remove the photo. Try again.") }) });
   const error = problem ?? upload.error?.message;
   return (
     <div>

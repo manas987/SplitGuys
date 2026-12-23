@@ -12,7 +12,7 @@ export function SmoothScroll() {
       options={{
         lerp: 0.08, // lower = more glide; 0.08 feels weighty without lagging the wheel
         wheelMultiplier: 0.9,
-        anchors: { offset: -72 }, // "How it works" lands clear of the 64px sticky header
+        anchors: true, // the target's scroll-mt-20 clears the sticky header; an offset too doubled it (raw web-landing)
         stopInertiaOnNavigate: true,
       }}
     />

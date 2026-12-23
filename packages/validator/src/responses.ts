@@ -85,6 +85,8 @@ export type Expense = {
   commentsCount: number;
   myNetMinor: string;
   createdBy: string;
+  /** Who added it, even when not in the split ("Added by Someone", raw m-expense-detail). Optional: older servers omit it. */
+  author?: PublicUser | null;
   updatedBy: string;
   createdAt: string;
   updatedAt: string;
