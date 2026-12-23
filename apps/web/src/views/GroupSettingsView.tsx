@@ -10,7 +10,7 @@ import type { GroupDetail } from "@repo/validator/responses";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Avatar } from "../components/Avatar";
 import { AddMemberForm } from "../components/AddMemberForm";
 import { GroupCoverPanel } from "../components/GroupCoverPanel";
@@ -77,16 +77,15 @@ export function GroupSettingsView() {
   const restore = useRestoreGroup();
   const add = useAddMember();
   const { ask, dialog } = useConfirm();
-  const [error, setError] = useState<string | null>(null);
-  // A new action starts clean: the last one's error banner stayed up even after later successes (hunt #96).
-  const busy = update.isPending || remove.isPending || del.isPending || restore.isPending || add.isPending;
-  useEffect(() => { if (busy) setError(null); }, [busy]);
+  // The banner is the failed action's own error: it clears when that action runs again or succeeds. A separate
+  // error state stayed up even after later successes (hunt #96).
+  const failed = [update, remove, del, restore].find((m) => m.error)?.error;
+  const error = failed ? msg(failed) : null;
 
   if (isApiError(q.error, "NOT_FOUND")) return <NotFound />;
   if (q.error) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
   if (q.isPending || !me) return <ListSkeleton rows={5} />;
   const g = q.data;
-  const fail = (e: unknown) => setError(msg(e));
   // A deleted group is read-only until restored: every other action would only come back "Not found".
   if (g.deletedAt)
     return (
@@ -98,7 +97,7 @@ export function GroupSettingsView() {
         <Card className="space-y-3 p-5">
           <p data-testid="group-deleted-note">This group was deleted. Restore it to change settings, members or the invite link.</p>
           <FormError>{error}</FormError>
-          <Button variant="secondary" data-testid="group-restore" loading={restore.isPending} onClick={() => restore.mutate(g.id, { onSuccess: () => toast("Group restored"), onError: fail })}>Restore group</Button>
+          <Button variant="secondary" data-testid="group-restore" loading={restore.isPending} onClick={() => restore.mutate(g.id, { onSuccess: () => toast("Group restored") })}>Restore group</Button>
         </Card>
       </div>
     );
@@ -121,7 +120,7 @@ export function GroupSettingsView() {
             <span className="block text-[13px] text-muted">Combine debts so fewer payments settle everyone up.</span>
           </span>
           <Switch data-testid="group-simplify-toggle" checked={g.simplifyDebts} disabled={update.isPending} label="Simplify group debts"
-            onChange={(v) => update.mutate({ groupId: g.id, input: { simplifyDebts: v } }, { onError: fail })} />
+            onChange={(v) => update.mutate({ groupId: g.id, input: { simplifyDebts: v } }, {})} />
         </Card>
       </section>
 
@@ -139,7 +138,7 @@ export function GroupSettingsView() {
                 {m.id !== me.id && (
                   <Button size="sm" variant="danger" disabled={owes(m.id)}
                     onClick={() => ask({ title: `Remove ${m.name}?`, body: `${m.name} will lose access to ${g.name}. Past expenses stay.`, confirmLabel: "Remove",
-                      onConfirm: () => remove.mutate({ groupId: g.id, userId: m.id }, { onSuccess: () => toast(`${m.name} removed`), onError: fail }) })}>
+                      onConfirm: () => remove.mutate({ groupId: g.id, userId: m.id }, { onSuccess: () => toast(`${m.name} removed`) }) })}>
                     Remove
                   </Button>
                 )}
@@ -160,12 +159,12 @@ export function GroupSettingsView() {
         <Card className="flex flex-wrap gap-2 p-5">
           <Button variant="secondary" data-testid="group-leave"
             onClick={() => ask({ title: `Leave ${g.name}?`, body: "You'll stop seeing its expenses. Someone in the group can add you back.", confirmLabel: "Leave group",
-              onConfirm: () => remove.mutate({ groupId: g.id, userId: me.id }, { onSuccess: () => (toast(`You left ${g.name}`), router.push("/groups")), onError: fail }) })}>
+              onConfirm: () => remove.mutate({ groupId: g.id, userId: me.id }, { onSuccess: () => (toast(`You left ${g.name}`), router.push("/groups")) }) })}>
             Leave group
           </Button>
           <Button variant="danger" data-testid="group-delete" loading={del.isPending}
             onClick={() => ask({ title: `Delete “${g.name}”?`, body: "Everyone loses access to the group. You can undo this right after.", confirmLabel: "Delete group",
-              onConfirm: () => del.mutate(g.id, { onSuccess: () => toastUndo("Group deleted", () => restore.mutate(g.id)), onError: fail }) })}>
+              onConfirm: () => del.mutate(g.id, { onSuccess: () => toastUndo("Group deleted", () => restore.mutate(g.id)) }) })}>
             Delete group
           </Button>
         </Card>

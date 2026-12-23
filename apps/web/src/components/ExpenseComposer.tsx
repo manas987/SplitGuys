@@ -22,6 +22,8 @@ type Props = {
   friends: Friend[];
   initial: ExpenseForm;
   initialFriendIds: string[];
+  /** Editing an expense that has a receipt: a picked file replaces it, so say so. */
+  hasReceipt?: boolean;
   /** Fallback members (e.g. users on an expense being edited). */
   extraUsers?: PublicUser[];
   lockContext?: boolean;
@@ -59,6 +61,7 @@ export function ExpenseComposer(p: Props) {
   }, [form.groupId, friendIds, p.groups, p.friends, p.extraUsers]);
 
   // Someone joined the group while the form was open: their row shows, so its values must count (hunt #15).
+  // eslint-disable-next-line react/set-state-in-effect -- syncs the form with refetched server data
   useEffect(() => { if (form.groupId) setForm((f) => withPeople(f, members.map((m) => m.id))); }, [members]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const switchGroup = (groupId: string | null) => {
@@ -169,7 +172,14 @@ export function ExpenseComposer(p: Props) {
 
         <PayerPicker form={form} members={members} meId={me.id} onChange={setForm} />
         <SplitEditor form={form} members={members} meId={me.id} onChange={setForm} />
-        <ReceiptUploader compact onFile={setReceipt} fileName={receipt?.name} label="Attach a receipt (optional)" />
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1">
+            <ReceiptUploader compact onFile={setReceipt} fileName={receipt?.name}
+              label={p.hasReceipt ? "Replace the receipt (optional)" : "Attach a receipt (optional)"} />
+          </div>
+          {/* Picked the wrong photo: take it off again (hunt #20). */}
+          {receipt && <Button type="button" size="sm" variant="ghost" data-testid="receipt-clear" onClick={() => setReceipt(null)}>Remove</Button>}
+        </div>
       </div>
 
       <div className="sticky bottom-0 mt-auto flex flex-wrap items-center justify-end gap-2 border-t border-border bg-surface px-6 py-4">

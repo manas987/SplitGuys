@@ -67,6 +67,7 @@ export function ExpenseFormScreen({ initial, expense }: { initial: With; expense
   // Someone joined the group while the form was open: their row shows, so its values must count (hunt #15).
   const peopleKey = people.map((p) => p.id).join();
   useEffect(() => {
+    // eslint-disable-next-line react/set-state-in-effect -- syncs the form with refetched server data
     if (w.groupId) setMade((b) => (b && b.builtFor === withKey ? { ...b, form: withPeople(b.form, people.map((p) => p.id)), base: b.base && withPeople(b.base, people.map((p) => p.id)) } : b));
   }, [peopleKey]); // eslint-disable-line react-hooks/exhaustive-deps
 

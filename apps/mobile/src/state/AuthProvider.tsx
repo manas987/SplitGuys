@@ -1,5 +1,6 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useReducer } from "react";
 import { authReducer, type AuthState, initialAuth } from "./authReducer";
+import { Image } from "expo-image";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { CACHE_KEY } from "@repo/api-client/react";
 import { queryClient } from "./queryClient";
@@ -31,7 +32,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async (notice?: string, expired = false) => {
     await tokenStore.clear();
     // Delete the stored copy too: an app kill in the next second would otherwise restore the old account's data.
-    if (!expired) { queryClient.clear(); await AsyncStorage.removeItem(CACHE_KEY).catch(() => {}); }
+    if (!expired) { queryClient.clear(); Image.clearMemoryCache().catch(() => {}); await AsyncStorage.removeItem(CACHE_KEY).catch(() => {}); }
     dispatch({ type: "signOut", notice });
   }, []);
 

@@ -105,6 +105,7 @@ export function AddExpenseModal({ onClose, groupId, friendId, editId }: Props) {
         initial={initial}
         initialFriendIds={friendIds}
         extraUsers={existing.data?.users}
+        hasReceipt={!!existing.data?.receipt}
         lockContext={editing ? false : Boolean(group || friendId)}
         saving={create.isPending || update.isPending || upload.isPending}
         serverError={error}
