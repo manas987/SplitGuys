@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { blobApi, deleteFile, readFile, saveFile } from "./storage";
+import { blobApi, deleteFile, dropUnused, readFile, saveFile } from "./storage";
 
 const bytesOf = async (b: Awaited<ReturnType<typeof readFile>>) => [...(await new Response(b).bytes())];
 
@@ -16,6 +16,17 @@ describe("disk driver (no BLOB_READ_WRITE_TOKEN)", () => {
   afterAll(() => {
     process.env.RECEIPTS_DIR = prev;
     rmSync(dir, { recursive: true, force: true });
+  });
+
+  test("hunt #79: dropUnused deletes a new file only when no row points at it, and keeps it if it can't tell", async () => {
+    const used = await saveFile(new Uint8Array([1]), "jpg");
+    const free = await saveFile(new Uint8Array([2]), "jpg");
+    const unknown = await saveFile(new Uint8Array([3]), "jpg");
+    const db = { query: async (_: string, [k]: string[]) => { if (k === unknown) throw new Error("connection lost"); return { rows: k === used ? [{}] : [] }; } };
+    for (const k of [used, free, unknown]) await dropUnused(db as never, k, "SELECT 1 FROM receipts WHERE storage_key = $1");
+    expect(await readFile(used)).toBeTruthy();
+    expect(await readFile(unknown)).toBeTruthy();
+    expect(await readFile(free).catch(() => "gone")).toBe("gone");
   });
 
   test("save → server-generated key, read back, delete (idempotent)", async () => {

@@ -4,7 +4,7 @@ import type { Receipt } from "@repo/validator/responses";
 import { type Db, withTx } from "../../db/client";
 import { HttpError, notFound } from "../../http/errors";
 import { sniffImageMime } from "../../security/sniffImage";
-import { deleteFile, readFile, saveFile } from "../../storage";
+import { deleteFile, dropUnused, readFile, saveFile } from "../../storage";
 import { requireWritable } from "../Expenses/expenseWrite";
 import { visibleTo } from "../shared/access";
 
@@ -36,7 +36,8 @@ export async function uploadReceipt(db: Db, me: string, expenseId: string, bytes
       return { id: rows[0]!.id, old: prev.rows[0]?.storage_key };
     });
   } catch (e) {
-    await deleteFile(key);
+    // The COMMIT may have landed before the connection dropped: delete only if no row points at it (hunt #79).
+    await dropUnused(db, key, "SELECT 1 FROM receipts WHERE storage_key = $1");
     throw e;
   }
   // After commit the new file is live: a failed cleanup only leaves an orphan, never deletes `key`.
@@ -62,5 +63,5 @@ export async function getReceipt(db: Db, me: string, receiptId: string) {
     [receiptId, me],
   );
   if (!rows[0]) throw notFound();
-  return { mimeType: rows[0].mime_type, bytes: await readFile(rows[0].storage_key).catch(() => { throw notFound(); }) };
+  return { mimeType: rows[0].mime_type, bytes: await readFile(rows[0].storage_key).catch((e) => { console.error("receipt read failed", e); throw notFound(); }) };
 }

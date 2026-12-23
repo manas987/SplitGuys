@@ -6,7 +6,7 @@ import type { GroupDetail } from "@repo/validator/responses";
 import { type Db, withTx } from "../../db/client";
 import { HttpError, notFound } from "../../http/errors";
 import { sniffImageMime } from "../../security/sniffImage";
-import { deleteFile, mimeOf, readFile, saveFile } from "../../storage";
+import { deleteFile, dropUnused, mimeOf, readFile, saveFile } from "../../storage";
 import { tooLarge } from "../Receipts/receiptsService";
 import { logActivity } from "../shared/activity";
 import { memberIds, requireMember } from "../shared/access";
@@ -48,7 +48,7 @@ export async function uploadCover(db: Db, me: string, groupId: string, bytes: Ui
   try {
     ({ old } = await setCover(db, me, groupId, key));
   } catch (e) {
-    await deleteFile(key).catch((err) => console.error("cover cleanup failed", err)); // never hide the real error
+    await dropUnused(db, key, "SELECT 1 FROM groups WHERE cover_key = $1"); // a landed COMMIT keeps its file (hunt #79)
     throw e;
   }
   await cleanUp(old);
@@ -66,5 +66,5 @@ export async function getCover(db: Db, me: string, groupId: string) {
   const key = rows[0]?.cover_key;
   if (!key) throw notFound();
   // A replace can clean up the old file between these two reads: that's a 404, not a 500.
-  return { mimeType: mimeOf(key), bytes: await readFile(key).catch(() => { throw notFound(); }) };
+  return { mimeType: mimeOf(key), bytes: await readFile(key).catch((e) => { console.error("cover read failed", e); throw notFound(); }) };
 }
