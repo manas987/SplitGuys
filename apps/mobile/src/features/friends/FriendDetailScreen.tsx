@@ -48,6 +48,8 @@ export function FriendDetailScreen() {
   }
   const { balances, groups } = f.data;
   const nz = nonZero(balances);
+  // Opposite debts in two groups net to zero overall but are each still owed (hunt #7).
+  const owedInGroups = groups.some((g) => nonZero(g.balances).length > 0);
 
   const head = (
     <View style={{ paddingHorizontal: space.xl - 4, paddingBottom: space.sm, gap: space.lg }}>
@@ -61,10 +63,10 @@ export function FriendDetailScreen() {
               label={BigInt(m.amountMinor) > 0n ? `${user!.name} owes you` : `you owe ${user!.name}`} />
           ))}
         </View>
-        {!nz.length ? <Text color="settled" testID="friend-balance">All settled up</Text> : null}
+        {!nz.length ? <Text color={owedInGroups ? "textMuted" : "settled"} testID="friend-balance">{owedInGroups ? "Even overall" : "All settled up"}</Text> : null}
       </View>
       {user!.status === "deleted" ? null : <View style={{ flexDirection: "row", gap: 8 }}>
-        <View style={{ flex: 1 }}><Button testID="friend-settle" label="Settle up" variant="secondary" disabled={!nz.length}
+        <View style={{ flex: 1 }}><Button testID="friend-settle" label="Settle up" variant="secondary" disabled={!nz.length && !owedInGroups}
           onPress={() => router.push({ pathname: "/settle", params: { friendId: id } })} /></View>
         {/* Only a co-member (not a friend): friend-only actions would fail; offer to add them instead (hunt #92). */}
         {f.data?.isFriend === false ? (

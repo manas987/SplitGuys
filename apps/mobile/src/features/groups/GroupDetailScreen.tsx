@@ -47,7 +47,8 @@ export function GroupDetailScreen() {
         <View style={{ gap: 6 }}>
           {mine.map((m) => <BalanceHero key={m.currencyCode} m={m} testID={`group-my-balance-${m.currencyCode}`} label={`${BigInt(m.amountMinor) > 0n ? "you are owed" : "you owe"} overall`} />)}
         </View>
-        {!mine.length ? <Text color="settled" testID="group-my-balance">You are settled up</Text> : null}
+        {/* Net zero can still be debts both ways (I owe A, B owes me): "even", and Settle up stays (hunt #7). */}
+        {!mine.length ? <Text color={myDebts.length ? "textMuted" : "settled"} testID="group-my-balance">{myDebts.length ? "You are even overall" : "You are settled up"}</Text> : null}
         {myDebts.length ? (
           // Splitwise-style breakdown: who I owe and who owes me in this group, amount in owe/owed colour.
           <View testID="group-my-debts" style={{ borderLeftWidth: 2, borderColor: c.border, paddingLeft: 12, gap: 4 }}>
@@ -104,7 +105,7 @@ export function GroupDetailScreen() {
         />
       )}
       {group && !group.deletedAt ? (
-        <GroupFabs compact={compact} onAdd={addExpense} onSettle={mine.length ? () => router.push({ pathname: "/settle", params: { groupId: id } }) : undefined} />
+        <GroupFabs compact={compact} onAdd={addExpense} onSettle={mine.length || myDebts.length ? () => router.push({ pathname: "/settle", params: { groupId: id } }) : undefined} />
       ) : null}
       <CoverButtons id={id} name={group && !group.deletedAt ? group.name : undefined} />
     </View>

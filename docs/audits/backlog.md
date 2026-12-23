@@ -116,6 +116,7 @@
 | B-106 | ✅ | **Fixed** (hunt #99) · Mobile: a stale action error hid newer ones on the expense page (newest wins); remove-friend and create-group errors could be off screen (toast / by the button); a successful friend removal flashed "Not found"; "See balances" after delete stacked a second copy of the tabs (`dismissTo`) | mobile `ExpenseDetailScreen.tsx`, `FriendDetailScreen.tsx`, `NewGroupScreen.tsx`, `DeleteAccountScreen.tsx` |
 | B-107 | ✅ | **Fixed** (hunt #5) · Any edit of a non-group expense re-created friendships participants had removed (now only pairs with someone new to it are befriended); the restore half was fixed with #94 (`requireSettleable` on restore) | `Expenses/expenseWrite.ts` |
 | B-108 | ✅ | **Fixed** (hunt #6) · Settle up ignored payments still waiting to sync, so the same debt could be recorded twice offline (core `minusPending` takes them off; the server's overpayment check still backs it) | core `settle.ts`; mobile `SettleScreen.tsx`; web `SettleUpModal.tsx` |
+| B-109 | ✅ | **Fixed** (hunt #7) · Mobile group and friend pages said "settled up" and hid/disabled Settle up when the net was zero but debts ran both ways (now "even overall" with Settle up); Home already says "even overall" (#88), web already gated on the debts, and removal is checked per pair since B-48 | mobile `GroupDetailScreen.tsx`, `FriendDetailScreen.tsx` |
 
 ## U: UX and UI
 
