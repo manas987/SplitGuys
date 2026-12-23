@@ -36,7 +36,8 @@ export function ActivityScreen() {
   const items = all.filter((a) => activityMatches(filter, a.type));
   // A filter can match nothing on the loaded pages: keep loading older ones (onEndReached won't fire on an empty list).
   // Not after a failed page: the ErrorState offers a retry instead of a request loop.
-  const starved = !items.length && filter !== "all" && q.hasNextPage && !q.isFetchingNextPage && !q.isFetchNextPageError;
+  // Not while offline: each paused attempt was cancelled by the next, about once a second (hunt #76).
+  const starved = !items.length && filter !== "all" && q.hasNextPage && !q.isFetchingNextPage && !q.isFetchNextPageError && q.fetchStatus !== "paused";
   const { fetchNextPage } = q;
   useEffect(() => { if (starved) void fetchNextPage(); }, [starved, fetchNextPage]);
   return (

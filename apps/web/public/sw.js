@@ -7,10 +7,16 @@ self.addEventListener("activate", (e) =>
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())),
 );
 
+// Hashed chunks pile up across deploys (the cache name never changes): keep the newest MAX entries (hunt #38).
+const MAX = 200;
 const keep = (req, res) => {
   if (res.ok && res.type === "basic") {
     const copy = res.clone();
-    void caches.open(CACHE).then((c) => c.put(req, copy));
+    void caches.open(CACHE).then(async (c) => {
+      await c.put(req, copy);
+      const ks = await c.keys();
+      await Promise.all(ks.slice(0, Math.max(0, ks.length - MAX)).map((k) => c.delete(k)));
+    });
   }
   return res;
 };
@@ -26,6 +32,13 @@ self.addEventListener("fetch", (e) => {
   e.respondWith(
     fetch(req)
       .then((r) => keep(req, r))
-      .catch(async () => (await caches.match(req)) ?? (req.mode === "navigate" && (await caches.match("/dashboard"))) ?? Response.error()),
+      // Offline on a page never cached: go to the dashboard (a redirect, so the URL matches the page; serving the
+      // dashboard under another URL confused the client router, hunt #38).
+      .catch(async () => {
+        const hit = await caches.match(req);
+        if (hit) return hit;
+        const shell = req.mode === "navigate" && url.pathname !== "/dashboard" && (await caches.match("/dashboard"));
+        return shell ? Response.redirect("/dashboard", 302) : Response.error();
+      }),
   );
 });

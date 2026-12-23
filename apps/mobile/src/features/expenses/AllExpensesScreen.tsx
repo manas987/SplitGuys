@@ -1,4 +1,4 @@
-import { useExpenses, useGroups, useMe, useWithPending } from "@repo/api-client/react";
+import { searchPending, useExpenses, useGroups, useMe, useWithPending } from "@repo/api-client/react";
 import { router } from "expo-router";
 import Search from "lucide-react-native/icons/search";
 import { useEffect, useState } from "react";
@@ -19,7 +19,7 @@ export function AllExpensesScreen() {
   const groups = new Map((useGroups().data ?? []).map((g) => [g.id, g.name]));
   const saved = ex.data?.pages.flatMap((p) => p.items) ?? [];
   const merged = useWithPending(saved);
-  const items = q ? saved : merged; // search results are the server's; unsaved rows can't be matched
+  const items = q ? searchPending(merged, q) : merged; // unsaved rows matched locally (hunt #35)
   const offline = !!q && ex.isPending && ex.fetchStatus === "paused";
   return (
     <Screen testID="all-expenses-screen" scroll={false}>

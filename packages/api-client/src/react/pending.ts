@@ -118,3 +118,13 @@ export function useWithQueuedEdit<Q extends { data?: Expense }>(q: Q, expenseId:
   const { description, details, category, amountMinor, currencyCode, date, groupId, splitType, splitInput, shares } = p;
   return { ...q, data: { ...q.data, description, details, category, amountMinor, currencyCode, date, groupId, splitType, splitInput, shares } } as Q;
 }
+
+/**
+ * A search over the merged list: saved rows are the server's matches; unsaved ones (pendingKey) are matched here on
+ * description/details, so a search never hides a change still waiting to sync (hunt #35).
+ */
+export function searchPending<E extends { description: string; details: string | null; pendingKey?: number }>(rows: E[], q: string): E[] {
+  const t = q.trim().toLowerCase();
+  if (!t) return rows;
+  return rows.filter((e) => e.pendingKey === undefined || `${e.description}\n${e.details ?? ""}`.toLowerCase().includes(t));
+}

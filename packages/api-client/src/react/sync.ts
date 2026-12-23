@@ -20,8 +20,9 @@ export function startLiveSync(api: Api, qc: QueryClient, myId: string, connect: 
     authCallback: (_, cb) =>
       api.realtime.token().then(
         (r) => cb(null, r.token),
-        // 403 tells Ably to give up (no key on the server, or signed out); anything else it retries.
-        (e) => cb({ statusCode: isApiError(e) && e.status !== 429 && (e.status < 500 || e.status === 503) ? 403 : 500, code: 40170, message: String(e) } as never, null),
+        // 403 tells Ably to give up: only for "no key on the server" or signed out. A proxy 503/404 mid-deploy or a
+        // firewall 403 is transient, so it retries (hunt #39: one bad reply switched live sync off for good).
+        (e) => cb({ statusCode: isApiError(e, "REALTIME_OFF") || isApiError(e, "UNAUTHENTICATED") ? 403 : 500, code: 40170, message: String(e) } as never, null),
       ),
   });
   // Rejects when the attach fails (realtime off, or closed before attaching): nothing to do but not crash.

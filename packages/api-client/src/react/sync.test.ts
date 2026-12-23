@@ -66,3 +66,12 @@ test("pings refetch everything except fx (rates don't change with my data)", asy
   expect(qc.getQueryState(["fx"])!.isInvalidated).toBe(false);
   expect(qc.getQueryState(["groups"])!.isInvalidated).toBe(true);
 });
+
+test("hunt #39: a transient 503/403 from a proxy is retried, not treated as 'realtime off'", async () => {
+  for (const [status, code] of [[503, "INTERNAL"], [403, "FORBIDDEN"], [404, "NOT_FOUND"]] as const) {
+    const f = fakeFetch(() => json(status, { error: { code, message: "x" } }));
+    startLiveSync(createApi({ baseUrl: "", fetch: f.fetch }), new QueryClient(), "u1", ((o: never) => new FakeAbly(o)) as never)();
+    await wait(0);
+    expect(FakeAbly.last.token).toMatchObject({ statusCode: 500 });
+  }
+});

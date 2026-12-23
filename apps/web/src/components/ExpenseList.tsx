@@ -2,7 +2,7 @@
 // Infinite expense list grouped under month dividers; rows open the drawer via ?expense=<id>.
 import { monthLabel } from "@repo/core";
 import type { ExpenseFilter } from "@repo/api-client";
-import { retryWrite, type PendingExpense, useExpenses, useGroups, useMe, useWithPending } from "@repo/api-client/react";
+import { retryWrite, type PendingExpense, useExpenses, useGroups, searchPending, useMe, useWithPending } from "@repo/api-client/react";
 import { useQueryClient } from "@tanstack/react-query";
 import type { Expense } from "@repo/validator/responses";
 import type { ReactNode } from "react";
@@ -41,7 +41,7 @@ function Expenses({ filter, empty, showGroup }: { filter?: ExpenseFilter; empty?
   const qc = useQueryClient();
   const saved = q.data?.pages.flatMap((p) => p.items) ?? [];
   const merged = useWithPending(saved, filter);
-  const items = filter?.q ? saved : merged; // search results are the server's; unsaved rows can't be matched
+  const items = filter?.q ? searchPending(merged, String(filter.q)) : merged; // unsaved rows matched locally (hunt #35)
   if (filter?.q && q.isPending && q.fetchStatus === "paused") return <EmptyState title="You're offline" body="Search needs a connection." />;
   if (q.isPending || !me) return <ListSkeleton rows={5} />;
   if (q.error) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
