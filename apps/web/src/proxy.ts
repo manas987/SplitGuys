@@ -1,5 +1,6 @@
 // Next 16 proxy: cookie *presence* only; the API validates the session (spec §6).
 import { NextResponse, type NextRequest } from "next/server";
+import { safeNext } from "./lib/format";
 
 const APP = ["/dashboard", "/activity", "/expenses", "/groups", "/friends", "/account", "/import", "/spending", "/join"];
 const AUTH = ["/login"];
@@ -13,7 +14,8 @@ export function proxy(req: NextRequest) {
     url.searchParams.set("next", pathname + search);
     return NextResponse.redirect(url);
   }
-  if (signedIn && under(pathname, AUTH)) return NextResponse.redirect(new URL("/dashboard", req.url));
+  // Already signed in: go where the link meant to (e.g. "Sign in to delete" → /account), not always the dashboard (hunt #54).
+  if (signedIn && under(pathname, AUTH)) return NextResponse.redirect(new URL(safeNext(req.nextUrl.searchParams.get("next")), req.url));
   return NextResponse.next();
 }
 

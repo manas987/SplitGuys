@@ -54,8 +54,8 @@ export function DeleteAccountDialog({ email, onClose }: { email: string; onClose
         ) : (
           <>
             <Field label="Code" hint={`Sent to ${email}. It expires in 10 minutes.`}>
-              <Input data-testid="delete-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} autoFocus
-                value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} aria-invalid={Boolean(msg)} />
+              <Input data-testid="delete-code" inputMode="numeric" autoComplete="one-time-code" autoFocus
+                value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} aria-invalid={Boolean(msg)} />
             </Field>
             <button type="button" data-testid="delete-resend" disabled={send.isPending}
               onClick={() => (del.reset(), setCode(""), send.mutate({ email }))}

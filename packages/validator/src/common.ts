@@ -42,6 +42,8 @@ export const Email = z
   .transform((s) => s.toLowerCase());
 // No control characters or bidi overrides (shown to other people: "\u202E" would spoof text). ZWJ emoji are fine.
 export const Name = z.string().trim().min(1).max(100)
-  .refine((s) => !/[\p{Cc}\u202A-\u202E\u2066-\u2069]/u.test(s), "Name has characters that can't be shown");
+  .refine((s) => !/[\p{Cc}\u202A-\u202E\u2066-\u2069]/u.test(s), "Name has characters that can't be shown")
+  // At least one visible character: zero-width and filler characters alone render as a blank name (hunt #53).
+  .refine((s) => /[\p{L}\p{N}\p{S}\p{P}]/u.test(s.replace(/[\u115F\u1160\u3164\uFFA0\u2800]/g, "")), "Name can't be blank");
 /** Free text that may be blank: trimmed, and "" means not given. */
 export const OptionalText = (max: number) => z.string().trim().max(max).transform((s) => s || undefined).optional();

@@ -58,7 +58,7 @@ export function DeleteAccountScreen() {
       ) : (
         <Input testID="delete-code" label="Code" hint={`Sent to ${email}. It expires in 10 minutes.`} value={code}
           onChangeText={(t) => setCode(t.replace(/\D/g, "").slice(0, 6))} keyboardType="number-pad" autoComplete="one-time-code"
-          maxLength={6} error={err.code} onSubmitEditing={submit} />
+          error={err.code} onSubmitEditing={submit} />
       )}
       {sent ? (
         <Button testID="delete-resend" label="Send a new code" variant="ghost" size="sm" loading={send.isPending}

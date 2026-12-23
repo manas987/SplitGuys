@@ -1,7 +1,7 @@
 import { isApiError } from "@repo/api-client";
 import { useAuthStart, useVerifyCode } from "@repo/api-client/react";
 import { useEffect, useState } from "react";
-import { Pressable, View } from "react-native";
+import { BackHandler, Pressable, View } from "react-native";
 import { retryText } from "@/features/dates";
 import { errorMessage } from "@/features/format";
 import { useAuth } from "@/state/AuthProvider";
@@ -21,7 +21,7 @@ export function AuthForm() {
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
-  const [sent, setSent] = useState<{ newUser: boolean }>(); // kept across resends
+  const [sent, setSent] = useState<{ newUser: boolean; to: string }>(); // kept across resends; `to` = address the code went to
   const [lockedUntil, setLockedUntil] = useState(0);
   const addr = email.trim().toLowerCase();
   const newUser = sent?.newUser ?? false;
@@ -41,12 +41,20 @@ export function AuthForm() {
     return () => { clearTimeout(t); setLockedUntil(0); };
   }, [limited]);
 
+  // Android Back on the code step goes back to the email step instead of leaving the app (hunt #52).
+  useEffect(() => {
+    if (!sent) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => { setSent(undefined); start.reset(); verify.reset(); return true; });
+    return () => sub.remove();
+  }, [sent]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const send = () => {
     if (start.isPending || verify.isPending) return; // a resend mid sign-in would drop the sign-in
     verify.reset();
     setCode("");
     const resend = !!sent;
-    start.mutate({ email: addr }, { onSuccess: (r) => { setSent(r); if (resend) toast("New code sent"); } });
+    const to = sent?.to ?? addr; // the email typed when sending, even if edited while it was in flight (hunt #49)
+    start.mutate({ email: to }, { onSuccess: (r) => { setSent({ ...r, to }); if (resend) toast("New code sent"); } });
   };
   const valid = !sent ? validEmail(addr) : /^\d{6}$/.test(code) && (!newUser || name.trim().length > 0);
   const submit = () => {
@@ -54,7 +62,7 @@ export function AuthForm() {
     if (verify.isPending || start.isPending) return;
     if (!sent) return send();
     verify.mutate(
-      { email: addr, code, name: newUser ? name.trim() : undefined, client: "mobile" },
+      { email: sent.to, code, name: newUser ? name.trim() : undefined, client: "mobile" },
       { onSuccess: (r) => (r.token ? auth.signIn(r.token) : undefined), onError: (e) => { if (isApiError(e, "INVALID_CODE")) setCode(""); } },
     );
   };
@@ -85,7 +93,7 @@ export function AuthForm() {
             <Text variant="bodyStrong" color="textMuted">← Use a different email</Text>
           </Pressable>
           <Text variant="display">Check your email</Text>
-          <Text color="textMuted">We sent a 6-digit code to <Text variant="bodyStrong">{addr}</Text>. It expires in 10 minutes.</Text>
+          <Text color="textMuted">We sent a 6-digit code to <Text variant="bodyStrong">{sent.to}</Text>. It expires in 10 minutes.</Text>
         </>
       )}
       {notice && !sent ? (
@@ -99,7 +107,7 @@ export function AuthForm() {
       ) : (
         <>
           <Input testID="auth-code" label="Code" value={code} onChangeText={(t) => setCode(t.replace(/\D/g, "").slice(0, 6))}
-            keyboardType="number-pad" autoComplete="one-time-code" maxLength={6} error={err ? (msg ?? undefined) : undefined}
+            keyboardType="number-pad" autoComplete="one-time-code" error={err ? (msg ?? undefined) : undefined}
             onSubmitEditing={valid ? submit : undefined} />
           {newUser ? (
             <Input testID="auth-name" label="Your name" hint="New here: this is how friends will see you." value={name} onChangeText={setName} autoComplete="name" />

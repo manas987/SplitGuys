@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { dayLabel, groupByDay, longDate, monthGrid, monthLabel, relativeTime, shortDate, todayIso } from "./dates";
+import { dayLabel, groupByDay, longDate, monthGrid, monthLabel, relativeTime, shortDate, todayIso, waitText } from "./dates";
 
 const now = new Date(2026, 11, 11, 16, 0, 0);
 
@@ -55,4 +55,14 @@ test("audit: unparseable dates render as empty text, not NaN", () => {
   expect(shortDate("garbage", now)).toBe("");
   expect(longDate("garbage")).toBe("");
   expect(relativeTime("garbage", now)).toBe("");
+});
+
+test("hunt #51: wait times read naturally", () => {
+  expect(waitText(1)).toBe("in 1 second");
+  expect(waitText(45)).toBe("in 45 seconds");
+  expect(waitText(60)).toBe("in 1 minute");
+  expect(waitText(61)).toBe("in 2 minutes");
+  expect(waitText(86_400)).toBe("in 24 hours");
+  expect(waitText(5400)).toBe("in 2 hours");
+  expect(waitText(undefined)).toBe("in a little while");
 });

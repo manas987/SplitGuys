@@ -111,3 +111,10 @@ test("Uuid lower-cases, so ids from bodies match Postgres and lock keys", () => 
     "6f1c2a8e-3b4d-4e5f-9a6b-7c8d9e0f1a2b",
   );
 });
+
+test("hunt #53: a name made only of invisible characters is refused", () => {
+  expect(Name.safeParse("\u200B\u200B").success).toBe(false);
+  expect(Name.safeParse("\u3164").success).toBe(false); // Hangul filler, renders blank
+  expect(Name.safeParse("Zoë 李").success).toBe(true);
+  expect(Name.safeParse("😀").success).toBe(true);
+});

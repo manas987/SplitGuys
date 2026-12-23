@@ -3,6 +3,8 @@
 // Redirect target is ?next= via safeNext (no open redirect). Validation is ours (noValidate): inline errors.
 import { isApiError } from "@repo/api-client";
 import { useAuthStart, useVerifyCode } from "@repo/api-client/react";
+import { waitText } from "@repo/core";
+import { toast } from "../lib/toast";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Button } from "../components/ui/button";
@@ -13,8 +15,7 @@ import { Email } from "@repo/validator";
 // The server's own schema: a looser regex let through addresses the API then rejects with a generic error.
 const validEmail = (s: string) => Email.safeParse(s).success;
 
-export const wait = (sec?: number) =>
-  !sec ? "in a little while" : sec < 60 ? `in ${sec} seconds` : `in ${Math.ceil(sec / 60)} minutes`;
+export const wait = waitText; // "in 24 hours", not "in 1440 minutes" (hunt #51)
 
 export function authMessage(e: unknown): string | undefined {
   if (!e) return undefined;
@@ -37,16 +38,20 @@ export function AuthForm() {
   const start = useAuthStart();
   const verify = useVerifyCode();
   const addr = email.trim().toLowerCase();
-  const [sent, setSent] = useState<{ newUser: boolean }>(); // kept across resends (mutation data resets)
+  const [sent, setSent] = useState<{ newUser: boolean; to: string }>(); // kept across resends; `to` = where the code went
   const newUser = sent?.newUser ?? false;
 
   const send = () => {
+    if (start.isPending || verify.isPending) return; // a resend mid sign-in would drop the sign-in (hunt #49)
     verify.reset();
     setCode("");
-    start.mutate({ email: addr }, { onSuccess: setSent });
+    const to = sent?.to ?? addr; // the address typed when sending, even if edited while it was in flight
+    const resend = !!sent;
+    start.mutate({ email: to }, { onSuccess: (r) => { setSent({ ...r, to }); if (resend) toast("New code sent"); } }); // hunt #50
   };
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (start.isPending || verify.isPending) return;
     setProblem(undefined);
     if (!sent) {
       if (!validEmail(addr)) return setProblem(addr ? "Enter a valid email address." : "Enter your email.");
@@ -54,7 +59,7 @@ export function AuthForm() {
     }
     if (!/^\d{6}$/.test(code)) return setProblem("Enter the 6-digit code.");
     if (newUser && !name.trim()) return setProblem("Enter your name.");
-    verify.mutate({ email: addr, code, name: newUser ? name.trim() : undefined, client: "web" }, { onSuccess: () => router.replace(next) });
+    verify.mutate({ email: sent.to, code, name: newUser ? name.trim() : undefined, client: "web" }, { onSuccess: () => router.replace(next) });
   };
   const err = authMessage(verify.error ?? start.error);
 
@@ -71,7 +76,7 @@ export function AuthForm() {
             className="mb-6 text-[14px] font-semibold text-muted hover:text-text">← Use a different email</button>
           <h2 className="font-display text-[40px] leading-[44px] tracking-[-0.01em]">Check your email.</h2>
           <p className="mt-2 text-muted">
-            We sent a 6-digit code to <span className="font-semibold text-text">{addr}</span>. It expires in 10 minutes.
+            We sent a 6-digit code to <span className="font-semibold text-text">{sent.to}</span>. It expires in 10 minutes.
           </p>
         </>
       )}
@@ -83,10 +88,10 @@ export function AuthForm() {
           </Field>
         ) : (
           <>
-            <input type="email" autoComplete="username" value={addr} readOnly hidden />
+            <input type="email" autoComplete="username" value={sent.to} readOnly hidden />
             <Field label="Code" error={!newUser || code.length < 6 ? problem : undefined}>
-              <Input data-testid="auth-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} autoFocus value={code}
-                className="text-center font-mono text-[22px] tracking-[0.4em]" onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} />
+              <Input data-testid="auth-code" inputMode="numeric" autoComplete="one-time-code" autoFocus value={code}
+                className="text-center font-mono text-[22px] tracking-[0.4em]" onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} />
             </Field>
             {newUser && (
               <Field label="Your name" hint="New here: this is how friends will see you." error={code.length === 6 ? problem : undefined}>

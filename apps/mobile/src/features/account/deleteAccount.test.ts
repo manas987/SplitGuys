@@ -12,7 +12,7 @@ test("unsettled balances point the user to settle up first", () => {
 });
 
 test("rate limit shows the wait; other errors are generic", () => {
-  expect(deleteAccountError(new ApiError(429, "RATE_LIMITED", "Too many requests", undefined, 30))).toEqual({ form: "Too many attempts. Try again in 30 s." });
+  expect(deleteAccountError(new ApiError(429, "RATE_LIMITED", "Too many requests", undefined, 30))).toEqual({ form: "Too many attempts. Try again in 30 seconds." });
   expect(deleteAccountError(new NetworkError("x"))).toEqual({ form: "Can't reach the server. Check your connection." });
   expect(deleteAccountError(null)).toEqual({});
 });

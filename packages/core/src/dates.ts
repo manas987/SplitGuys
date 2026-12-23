@@ -69,3 +69,10 @@ export function todayIso(now = new Date()): string {
   const p = (n: number) => String(n).padStart(2, "0");
   return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`;
 }
+
+/** "in 45 seconds", "in 1 minute", "in 24 hours" for a Retry-After (no "1440 minutes" or "1 minutes"). */
+export function waitText(sec: number | undefined): string {
+  if (!sec || sec <= 0) return "in a little while";
+  const [n, unit] = sec < 60 ? [sec, "second"] : sec < 3600 ? [Math.ceil(sec / 60), "minute"] : [Math.ceil(sec / 3600), "hour"];
+  return `in ${n} ${unit}${n === 1 ? "" : "s"}`;
+}
