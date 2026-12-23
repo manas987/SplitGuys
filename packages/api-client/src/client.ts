@@ -71,6 +71,8 @@ export function createClient(opts: ClientOptions) {
     o.signal?.addEventListener("abort", onAbort);
     if (o.signal?.aborted) ctl.abort();
     let res: Response;
+    let text: string;
+    // The timeout covers the body too: headers then a stalled or dropped body is no connection either (hunt #37).
     try {
       res = await (opts.fetch ?? fetch)(url(`/api${path}${queryString(o.query)}`), {
         method,
@@ -79,21 +81,22 @@ export function createClient(opts: ClientOptions) {
         credentials: opts.credentials,
         signal: ctl.signal,
       });
+      if (!res.ok) {
+        const err = await toApiError(res);
+        if (err.code === "UNAUTHENTICATED") opts.onUnauthorized?.(token ?? null);
+        throw err;
+      }
+      text = res.status === 204 ? "" : await res.text();
+      if (timedOut) throw new NetworkError(new Error("timeout"));
     } catch (e) {
+      if (e instanceof ApiError || e instanceof NetworkError) throw e;
       if (!timedOut && (e as { name?: string })?.name === "AbortError") throw e;
       throw new NetworkError(e);
     } finally {
       clearTimeout(timer);
       o.signal?.removeEventListener("abort", onAbort);
     }
-
-    if (!res.ok) {
-      const err = await toApiError(res);
-      if (err.code === "UNAUTHENTICATED") opts.onUnauthorized?.(token ?? null);
-      throw err;
-    }
     if (res.status === 204) return undefined as T;
-    const text = await res.text();
     try {
       return (text ? JSON.parse(text) : undefined) as T;
     } catch (e) {

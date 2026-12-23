@@ -194,3 +194,17 @@ test("audit: a caller's own abort still surfaces as AbortError", async () => {
   ctl.abort();
   await expect(p).rejects.toMatchObject({ name: "AbortError" });
 });
+
+test("hunt #37: a body dropped mid-way, or one that stalls, is a NetworkError", async () => {
+  const dropped = new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode("{\"a\":")); c.error(new TypeError("network")); } });
+  const c1 = createClient({ baseUrl: "", fetch: (async () => new Response(dropped, { status: 200 })) as unknown as typeof fetch });
+  expect(await c1.request("GET", "/x").catch((e) => e)).toBeInstanceOf(NetworkError);
+  // Headers arrive, the body never does; like real fetch, aborting errors the body with AbortError.
+  const c2 = createClient({ baseUrl: "", timeoutMs: 50, fetch: (async (_: unknown, i: RequestInit) => {
+    let ctl!: ReadableStreamDefaultController;
+    const stalled = new ReadableStream({ start(c) { ctl = c; } });
+    i.signal?.addEventListener("abort", () => ctl.error(new DOMException("aborted", "AbortError")));
+    return new Response(stalled, { status: 200 });
+  }) as unknown as typeof fetch });
+  expect(await c2.request("GET", "/x").catch((e) => e)).toBeInstanceOf(NetworkError);
+});
