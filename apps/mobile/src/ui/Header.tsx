@@ -7,7 +7,8 @@ import { Press } from "./Press";
 import { Text } from "./Text";
 import { radius, useColors } from "./theme";
 
-const goBack = () => (router.canGoBack() ? router.back() : router.replace("/"));
+/** Back, or Home when there is nothing to go back to (a cold-start deep link, hunt #25). */
+export const goBack = () => (router.canGoBack() ? router.back() : router.replace("/"));
 
 // One rule: modals (close) get a centered Inter title3; stack pages get a serif title1 under the back row.
 export function Header({ title, right, close, testID = "header-back", onBack }: { title?: string; right?: ReactNode; close?: boolean; testID?: string; onBack?: () => void }) {

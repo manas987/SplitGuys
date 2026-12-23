@@ -6,7 +6,7 @@ export { type CardItem, CardList } from "./CardList";
 export { Chip } from "./Chip";
 export { useConfirm } from "./Confirm";
 export { Halftone } from "./Halftone";
-export { Header, IconButton } from "./Header";
+export { goBack, Header, IconButton } from "./Header";
 export { Press } from "./Press";
 export { usePullRefresh } from "./usePullRefresh";
 export { Input } from "./Input";

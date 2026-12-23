@@ -24,7 +24,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
         if (route.name === "add") {
           return (
             <Press key={route.key} testID="fab-add" accessibilityRole="button" accessibilityLabel="Add expense" to={0.86}
-              onPress={() => { haptic.tap(); router.push("/expenses/new"); }} style={[styles.add, { backgroundColor: fab }]}>
+              onPress={() => { haptic.tap(); router.navigate("/expenses/new"); }} style={[styles.add, { backgroundColor: fab }]}>
               <Plus color={isDark ? ink : on} size={26} strokeWidth={2.5} />
             </Press>
           );

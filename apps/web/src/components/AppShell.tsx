@@ -1,27 +1,15 @@
 "use client";
 // Desktop sidebar ≥lg, icon rail md, floating pill nav <md; overlays live here so every app page gets them.
 import { Suspense, useEffect, useState, type ReactNode } from "react";
-import { usePathname } from "next/navigation";
-import { useQueryParams } from "../lib/useQueryParam";
 import { useLiveSync, useMe } from "@repo/api-client/react";
 import { MobileNav } from "./MobileNav";
 import { OfflineBanner } from "./OfflineBanner";
 import { SIDEBAR_COOKIE } from "./nav";
-import { Overlays } from "./Overlays";
+import { Overlays, useOpenAdd } from "./Overlays";
 import { Sidebar } from "./Sidebar";
 import { isApiError } from "@repo/api-client";
 import { ErrorState, ListSkeleton } from "./States";
 import { Toaster } from "./Toaster";
-
-function useOpenAdd() {
-  const pathname = usePathname();
-  const { set } = useQueryParams(); // native history push: opens offline, and Back closes it
-  return () => set({
-    add: "1",
-    groupId: /^\/groups\/([^/]+)$/.exec(pathname)?.[1],
-    friendId: /^\/friends\/([^/]+)$/.exec(pathname)?.[1],
-  });
-}
 
 /** ≥lg sidebar collapse state: cookie-backed (server reads it for first paint) + Cmd/Ctrl+B outside text fields. */
 function useSidebar(initial: boolean) {

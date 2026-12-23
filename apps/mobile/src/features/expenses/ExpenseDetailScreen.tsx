@@ -37,7 +37,7 @@ export function ExpenseDetailScreen() {
   // My groups list holds live groups I'm in: not there = deleted or I left, and every write is refused (hunt #64).
   const groupGone = !!e.groupId && !!groups && !groups.some((g) => g.id === e.groupId);
   const live = !e.deletedAt && !groupGone;
-  const remove = () => ask({
+  const remove = () => del.isPending ? undefined : ask({ // slow network: a second delete would race the first (hunt #25)
     title: "Delete this expense?", message: "Balances update for everyone. You can restore it from Activity.", confirmLabel: "Delete",
     onConfirm: () => del.mutate(id, { onSuccess: (r) => { haptic.warn(); toast(r === null ? "Delete saved offline" : "Expense deleted", r === null ? undefined : { label: "Undo", onPress: () => restore.mutate(id) }); if (nav.isFocused()) router.back(); } }),
   });

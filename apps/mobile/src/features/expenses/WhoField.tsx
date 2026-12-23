@@ -74,8 +74,8 @@ export function WhoField({ value, chips, autoFocus, onGroup, onFriend, onRemove 
             <View style={{ padding: 16, gap: 12 }}>
               <Text color="textMuted" style={{ textAlign: "center" }}>{needle ? "No one matches that." : "Add a friend or create a group to split with someone."}</Text>
               <View style={{ flexDirection: "row", gap: 8 }}>
-                <View style={{ flex: 1 }}><Button testID="with-add-friend" label="Add a friend" variant="secondary" size="sm" onPress={() => router.push("/friends/add")} /></View>
-                <View style={{ flex: 1 }}><Button testID="with-new-group" label="Create group" variant="secondary" size="sm" onPress={() => router.push("/groups/new")} /></View>
+                <View style={{ flex: 1 }}><Button testID="with-add-friend" label="Add a friend" variant="secondary" size="sm" onPress={() => router.push("/friends/add?back=1")} /></View>
+                <View style={{ flex: 1 }}><Button testID="with-new-group" label="Create group" variant="secondary" size="sm" onPress={() => router.push("/groups/new?back=1")} /></View>
               </View>
             </View>
           ) : null}

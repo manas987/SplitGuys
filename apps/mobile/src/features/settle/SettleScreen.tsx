@@ -2,7 +2,7 @@ import { held, queries, useApi, useCreatePayment, useMe } from "@repo/api-client
 import { debtKey, friendSettleDebts, groupSettleDebts, type GroupDebt, mineFirst, selectDebt, todayIso, sanitizeAmountInput, shortDate, toDecimalString } from "@repo/core";
 import { onlineManager, useQuery } from "@tanstack/react-query";
 import { randomUUID } from "expo-crypto";
-import { router, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import ArrowRight from "lucide-react-native/icons/arrow-right";
 import Calendar from "lucide-react-native/icons/calendar";
 import Check from "lucide-react-native/icons/check";
@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { TextInput, View } from "react-native";
 import { DateSheet } from "@/features/expenses/DateSheet";
 import { debtText, errorMessage } from "@/features/format";
-import { haptic, Avatar, Button, Card, Chip, Empty, ErrorState, Header, ListRow, Loading, Screen, Text, radius, toast, type, useColors } from "@/ui";
+import { goBack, haptic, Avatar, Button, Card, Chip, Empty, ErrorState, Header, ListRow, Loading, Screen, Text, radius, toast, type, useColors } from "@/ui";
 import { amountText } from "@/ui/amountFormat";
 import { paymentBody, pickDebt } from "./settle";
 
@@ -50,7 +50,7 @@ export function SettleScreen() {
   return (
     <Screen testID="settle-screen"
       footer={<Button testID="settle-save" label="Record payment" disabled={!built?.ok} loading={pay.isPending}
-        onPress={() => { if (!built?.ok || sent.current) return; sent.current = true; haptic.success(); pay.fire({ ...built.body, id: draftId }); toast(onlineManager.isOnline() ? "Payment recorded" : "Payment saved offline. It syncs when you're back online."); router.back(); }} />}>
+        onPress={() => { if (!built?.ok || sent.current) return; sent.current = true; haptic.success(); pay.fire({ ...built.body, id: draftId }); toast(onlineManager.isOnline() ? "Payment recorded" : "Payment saved offline. It syncs when you're back online."); goBack(); }} />}>
       <Header close title="Settle up" testID="settle-close" />
       {failed ? <ErrorState message={errorMessage(failed)!} onRetry={() => void (groupId ? group.refetch() : friend.refetch())} /> : loading ? <Loading /> : (
         <>

@@ -1,7 +1,7 @@
 import { CURRENCIES, freshIdOnChange } from "@repo/core";
 import { randomUUID } from "expo-crypto";
 import { useCreateGroup, useFriends, useMe } from "@repo/api-client/react";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import Check from "lucide-react-native/icons/check";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
 import { useState } from "react";
@@ -13,6 +13,7 @@ import { Avatar, Button, Card, Chip, Header, Input, ListRow, Screen, Text, toast
 export const GROUP_TYPES = ["home", "trip", "couple", "other"] as const;
 
 export function NewGroupScreen() {
+  const back = useLocalSearchParams<{ back?: string }>().back === "1";
   const c = useColors();
   const me = useMe().data;
   const friends = useFriends();
@@ -31,14 +32,14 @@ export function NewGroupScreen() {
     if (create.isPending) return;
     const body = { name: name.trim(), type, memberIds, ...(currency ? { defaultCurrency: currency } : {}) };
     // Same id for a retry after a lost response: the server returns the same group (hunt #34).
-    create.mutate({ ...body, id: idFor(body) }, { onSuccess: (g) => { toast(`${g.name} created`); router.replace(`/groups/${g.id}`); } });
+    create.mutate({ ...body, id: idFor(body) }, { onSuccess: (g) => { toast(`${g.name} created`); if (back) router.back(); else router.replace(`/groups/${g.id}`); } }); // ?back=1: from the expense form
   };
 
   return (
     <Screen testID="group-new-screen"
       footer={<Button testID="group-create" label="Create group" onPress={save} disabled={!name.trim()} loading={create.isPending} />}>
       <Header title="New group" />
-      <Input testID="group-name" label="Group name" value={name} onChangeText={setName} placeholder="e.g. Goa trip" autoFocus />
+      <Input testID="group-name" label="Group name" value={name} onChangeText={setName} maxLength={100} placeholder="e.g. Goa trip" autoFocus />
       <Text variant="caption" color="textMuted">Type</Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         {GROUP_TYPES.map((t) => <Chip key={t} testID={`group-type-${t}`} label={t[0]!.toUpperCase() + t.slice(1)} selected={type === t} onPress={() => setType(t)} />)}

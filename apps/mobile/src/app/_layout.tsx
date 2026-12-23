@@ -9,7 +9,7 @@ import { useFonts } from "expo-font";
 import { router, Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
-import { type ReactNode, useEffect, useMemo } from "react";
+import { type ReactNode, useEffect, useMemo, useRef } from "react";
 import { makeApi } from "@/state/api";
 import { AuthProvider, useAuth } from "@/state/AuthProvider";
 import { takeJoin } from "@/state/pendingJoin";
@@ -38,9 +38,12 @@ function RootStack() {
     if (ready) SplashScreen.hideAsync();
   }, [ready]);
   // A join link opened while signed out: go there as soon as sign-in finishes.
+  // Only after a real sign-in: on a signed-in cold start the router already opens the link itself (hunt #25).
+  const was = useRef(status);
   useEffect(() => {
     // takeJoin empties the slot, so a re-run of this effect can't push the join screen twice.
-    const code = status === "signedIn" ? takeJoin() : null;
+    const code = status === "signedIn" && was.current === "signedOut" ? takeJoin() : null;
+    was.current = status;
     if (code) router.push(`/join/${code}`);
   }, [status]);
 

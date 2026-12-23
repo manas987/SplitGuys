@@ -4,7 +4,7 @@ import { useCreateExpense, useUpdateExpense, useUploadReceipt } from "@repo/api-
 import { buildExpenseInput, type ExpenseForm, freshIdOnChange, getCurrency, hasKeptPayers, isDirty, preview, todayIso, sanitizeAmountInput, shortDate, suggestCategory, withPeople } from "@repo/core";
 import { randomUUID } from "expo-crypto";
 import { Image } from "expo-image";
-import { router, useNavigation, usePreventRemove } from "expo-router";
+import { useNavigation, usePreventRemove } from "expo-router";
 import Calendar from "lucide-react-native/icons/calendar";
 import Divide from "lucide-react-native/icons/divide";
 import Paperclip from "lucide-react-native/icons/paperclip";
@@ -14,7 +14,7 @@ import { type ComponentRef, useEffect, useRef, useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { errorMessage, payerSummary } from "@/features/format";
-import { haptic, Button, Card, Chip, ErrorState, Header, Input, ListRow, Loading, Screen, Text, radius, toast, type, useColors, useConfirm } from "@/ui";
+import { goBack, haptic, Button, Card, Chip, ErrorState, Header, Input, ListRow, Loading, Screen, Text, radius, toast, type, useColors, useConfirm } from "@/ui";
 import { CategoryTile, categoryLabel } from "./CategoryTile";
 import { PayerSheet } from "./PayerSheet";
 import { CategorySheet, CurrencySheet, DateSheet } from "./PickerSheets";
@@ -109,14 +109,14 @@ export function ExpenseFormScreen({ initial, expense }: { initial: With; expense
       setLeaving(true);
       if (!e) { // offline: queued on this device
         toast(receipt ? "Saved offline. Attach the receipt once you're back online." : "Saved offline. It syncs when you're back online.");
-        return router.back();
+        return goBack();
       }
       toast(expense ? "Changes saved" : `"${e.description}" added`);
-      if (!receipt) return router.back();
+      if (!receipt) return goBack();
       // The expense is saved either way; a failed upload says so instead of failing silently.
       upload.mutate({ expenseId: e.id, file: receipt }, {
         onError: () => toast("Saved, but the receipt didn't upload. Add it again from the expense."),
-        onSettled: () => { if (nav.isFocused()) router.back(); },
+        onSettled: () => { if (nav.isFocused()) goBack(); },
       });
     };
     if (!receipt) { // instant: leave now; the row shows "Saving" until the server confirms
@@ -125,7 +125,7 @@ export function ExpenseFormScreen({ initial, expense }: { initial: With; expense
       allowLeave();
       setLeaving(true);
       toast(!onlineManager.isOnline() ? "Saved offline. It syncs when you're back online." : expense ? "Changes saved" : `"${built.body.description}" added`);
-      return router.back();
+      return goBack();
     }
     const onError = () => { sent.current = false; };
     if (expense) update.mutate({ expenseId: expense.id, input: built.body }, { onSuccess: done, onError });
