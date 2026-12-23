@@ -37,7 +37,10 @@ export function NewGroupScreen() {
 
   return (
     <Screen testID="group-new-screen"
-      footer={<Button testID="group-create" label="Create group" onPress={save} disabled={!name.trim()} loading={create.isPending} />}>
+      // The error sits by the button: at the end of a long friends list it was off screen (hunt #99).
+      footer={<View style={{ gap: 8 }}>
+          <Button testID="group-create" label="Create group" onPress={save} disabled={!name.trim()} loading={create.isPending} />
+      </View>}>
       <Header title="New group" />
       <Input testID="group-name" label="Group name" value={name} onChangeText={setName} maxLength={100} placeholder="e.g. Goa trip" autoFocus />
       <Text variant="caption" color="textMuted">Type</Text>

@@ -30,13 +30,15 @@ export function FriendDetailScreen() {
       <Header right={user && user.status !== "deleted" && f.data?.isFriend !== false ? (
         <IconButton testID="friend-remove" label="Remove friend" onPress={() => ask({
           title: `Remove ${user.name}?`, message: "Shared expenses stay. You can add them again later.", confirmLabel: "Remove",
-          onConfirm: () => remove.mutate(id, { onSuccess: () => { toast(`${user.name} removed`); if (nav.isFocused()) router.back(); } }),
+          // The error toasts too: the inline one sits in the list header, possibly scrolled off (hunt #99).
+          onConfirm: () => remove.mutate(id, { onSuccess: () => { toast(`${user.name} removed`); if (nav.isFocused()) router.back(); }, onError: (e) => toast(errorMessage(e) ?? "Couldn't remove them.") }),
         })}><UserMinus color={c.danger} size={20} /></IconButton>
       ) : null} />
     </View>
   );
 
-  if (f.isPending || f.error) {
+  // Just removed: the refetch 404s while we navigate back; keep the last view instead of flashing "Not found" (hunt #99).
+  if ((f.isPending || f.error) && !(remove.isSuccess && f.data)) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={["top"]}>
         {top}

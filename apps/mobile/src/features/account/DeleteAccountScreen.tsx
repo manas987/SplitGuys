@@ -49,7 +49,7 @@ export function DeleteAccountScreen() {
       {err.unsettled ? (
         <View testID="delete-unsettled" style={{ gap: 8 }}>
           <Text color="danger">{err.unsettled}</Text>
-          <Button testID="delete-see-balances" label="See balances" variant="secondary" onPress={() => router.replace("/")} />
+          <Button testID="delete-see-balances" label="See balances" variant="secondary" onPress={() => router.dismissTo("/")} /* back to the tabs, not a second copy (hunt #99) */ />
         </View>
       ) : null}
       {!sent ? (

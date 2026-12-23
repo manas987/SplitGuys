@@ -31,7 +31,8 @@ export function ExpenseDetailScreen() {
   const e = q.data;
   const name = nameIn(e, me);
   const realName = (uid: string) => e.users.find((u) => u.id === uid)?.name ?? name(uid);
-  const err = del.error ?? restore.error ?? upload.error ?? delReceipt.error;
+  // The newest failure wins: a stale one used to hide later errors (hunt #99).
+  const err = [del, restore, upload, delReceipt].filter((m) => m.error).sort((a, b) => b.submittedAt - a.submittedAt)[0]?.error;
   const rows = (pick: "paidMinor" | "owedMinor") => e.shares.filter((s) => BigInt(s[pick]) > 0n);
   const net = myNetWords(e, me);
   // My groups list holds live groups I'm in: not there = deleted or I left, and every write is refused (hunt #64).
