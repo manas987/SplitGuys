@@ -1,6 +1,6 @@
 // My spending: my share of every expense, filtered by period / group / category, in my default currency (≈ when converted).
 import { useFx, useMe, useSpending } from "@repo/api-client/react";
-import { CATEGORIES, formatMoney, NON_GROUP, todayIso, type Period, PERIOD_LABELS as PERIODS, shortDate, ratesLabel, spendingFilter, summarizeSpending } from "@repo/core";
+import { CATEGORIES, formatMoney, NON_GROUP, todayIso, type Period, PERIOD_LABELS as PERIODS, shortDate, ratesLabel, spendingFilter, summarizeSpending, topWithRest } from "@repo/core";
 import { useMemo, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { CategoryTile, categoryLabel } from "@/features/expenses/CategoryTile";
@@ -12,18 +12,23 @@ import { MonthBars, RankedBars } from "./SpendingCharts";
 export function SpendingScreen() {
   const me = useMe().data;
   const q = useSpending();
-  const pull = usePullRefresh(q.refetch);
   const fx = useFx();
+  const pull = usePullRefresh(q.refetch, fx.refetch); // also recovers "Exchange rates unavailable"
   const [period, setPeriod] = useState<Period>("month");
-  const [group, setGroup] = useState("");
-  const [category, setCategory] = useState("");
+  const [groupPick, setGroup] = useState("");
+  const [categoryPick, setCategory] = useState("");
   const [sheet, setSheet] = useState<"group" | "category" | null>(null);
-  const cur = me?.defaultCurrency ?? "USD";
+  const cur = me?.defaultCurrency ?? "USD"; // only used once `me` is in (see the loading check)
   const rows = useMemo(() => q.data?.rows ?? [], [q.data]);
   const groups = useMemo(() => [...new Map(rows.filter((r) => r.groupId).map((r) => [r.groupId!, r.groupName ?? "Group"]))], [rows]);
   const cats = useMemo(() => CATEGORIES.filter((c) => rows.some((r) => r.category === c.id)), [rows]);
-  const s = useMemo(() => summarizeSpending(rows, spendingFilter(period, group, category, todayIso()), cur, fx.data?.rates ?? {}),
-    [rows, period, group, category, cur, fx.data]);
+  // A picked group/category that's gone from the data stops filtering; today in render so "This month" moves on (hunt #87).
+  const group = groupPick === NON_GROUP || groups.some(([id]) => id === groupPick) ? groupPick : "";
+  const category = cats.some((c) => c.id === categoryPick) ? categoryPick : "";
+  const today = todayIso();
+  const s = useMemo(() => summarizeSpending(rows, spendingFilter(period, group, category, today), cur, fx.data?.rates ?? {}),
+    [rows, period, group, category, today, cur, fx.data]);
+  const cat = topWithRest(s.byCategory, 8);
   const converted = s.converted;
   const groupLabel = !group ? "All groups" : group === NON_GROUP ? "Non-group" : groups.find(([id]) => id === group)?.[1] ?? "Group";
 
@@ -39,7 +44,7 @@ export function SpendingScreen() {
       </View>
 
       {/* Rates still loading: a partial "You spent" would read as the total (hunt #86). isLoading: not while offline. */}
-      {q.isPending || (fx.isLoading && rows.some((r) => r.currencyCode !== cur)) ? <Loading /> : q.error ? <ErrorState message={errorMessage(q.error) ?? "Couldn't load spending"} onRetry={() => void q.refetch()} />
+      {q.isPending || !me || (fx.isLoading && rows.some((r) => r.currencyCode !== cur)) ? <Loading /> : q.error && !q.data ? <ErrorState message={errorMessage(q.error) ?? "Couldn't load spending"} onRetry={() => void q.refetch()} />
       : s.count === 0 && s.missing.length ? <Empty testID="spending-empty" title={fx.isPending ? "Loading exchange rates…" : "Exchange rates unavailable"} text={`Spending in ${s.missing.join(", ")} can't be converted to ${cur} right now.`} />
       : s.count === 0 ? <Empty testID="spending-empty" title="Nothing spent here" text="Try a longer period or clear the filters." />
       : (
@@ -59,7 +64,8 @@ export function SpendingScreen() {
           <Card style={{ padding: 20, gap: 16 }}>
             <Text variant="title3">By category</Text>
             <RankedBars testID="spending-categories" currency={cur} total={s.total}
-              items={s.byCategory.slice(0, 8).map((c) => ({ key: c.category, minor: c.minor, label: categoryLabel(c.category), leading: <CategoryTile category={c.category} size={28} /> }))} />
+              items={[...cat.shown.map((c) => ({ key: c.category, minor: c.minor, label: categoryLabel(c.category), leading: <CategoryTile category={c.category} size={28} /> })),
+                ...(cat.rest > 0n ? [{ key: "__rest", minor: cat.rest, label: "Everything else" }] : [])]} />
           </Card>
           <Card style={{ padding: 20, gap: 16 }}>
             <Text variant="title3">By group</Text>

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { NON_GROUP, PERIOD_LABELS, periodRange, spendingFilter, summarizeSpending } from "./spending";
+import { chartMonths, NON_GROUP, topWithRest, PERIOD_LABELS, periodRange, spendingFilter, summarizeSpending } from "./spending";
 
 const row = (id: string, date: string, category: string, groupId: string | null, currencyCode: string, minor: string) =>
   ({ id, date, description: id, category, groupId, groupName: groupId && `G-${groupId}`, currencyCode, minor });
@@ -52,4 +52,17 @@ test("audit: converted is about the kept rows only; spendingFilter maps the UI c
   expect(summarizeSpending(rows, spendingFilter("all", "", "", "2026-12-21"), "INR", { INR: 85, USD: 1 }).converted).toBe(true);
   expect(spendingFilter("month", NON_GROUP, "food", "2026-12-21")).toEqual({ from: "2026-12-01", to: "2026-12-31", groupIds: [null], categories: ["food"] });
   expect(PERIOD_LABELS.map(([p]) => p)).toEqual(["month", "lastMonth", "3months", "year", "all"]);
+});
+
+test("hunt #87: chart months end at this month, so one future-dated expense can't push real months out", () => {
+  const byMonth = ["2026-10", "2026-11", "2026-12", "2027-01", "2099-01"].map((month) => ({ month, minor: 1n }));
+  expect(chartMonths(byMonth, "2026-12-23", 2).map((m) => m.month)).toEqual(["2026-11", "2026-12"]);
+  const future = [{ month: "2099-01", minor: 1n }]; // only future months: show them rather than nothing
+  expect(chartMonths(future, "2026-12-23", 12)).toEqual(future);
+});
+
+test("hunt #87: categories past the shown ones fold into one rest amount", () => {
+  const cats = [5n, 4n, 3n, 2n, 1n].map((minor, i) => ({ category: `c${i}`, minor }));
+  expect(topWithRest(cats, 3)).toEqual({ shown: cats.slice(0, 2), rest: 6n }); // 3 rows: 2 + everything else
+  expect(topWithRest(cats, 5)).toEqual({ shown: cats, rest: 0n }); // fits: no fold
 });

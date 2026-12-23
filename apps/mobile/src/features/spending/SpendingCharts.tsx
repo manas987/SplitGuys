@@ -1,6 +1,6 @@
 // Single-hue charts for Spending (plain Views, no chart lib): ranked bars and monthly columns.
 // One series each, so no legend; names and values are text, the bar only shows size.
-import { formatMoney, monthLabel, MONTHS } from "@repo/core";
+import { chartMonths, formatMoney, monthLabel, MONTHS, todayIso } from "@repo/core";
 import { useState, type ReactNode } from "react";
 import { Pressable, View } from "react-native";
 import { Text, radius, useColors } from "@/ui";
@@ -37,7 +37,7 @@ const monthName = (ym: string, long = false) => (long ? monthLabel(ym) : MONTHS[
 /** Last 6 months as columns; tap one for its value (the busiest is picked to start). */
 export function MonthBars({ months, currency }: { months: { month: string; minor: bigint }[]; currency: string }) {
   const c = useColors();
-  const shown = months.slice(-6);
+  const shown = chartMonths(months, todayIso(), 6);
   const max = shown.reduce((m, x) => (x.minor > m ? x.minor : m), 0n);
   const [picked, setPicked] = useState<number | null>(null);
   // New data (another filter): drop the old pick, its index may point past the new bars.
@@ -52,7 +52,7 @@ export function MonthBars({ months, currency }: { months: { month: string; minor
       </Text>
       <View style={{ height: 140, flexDirection: "row", alignItems: "flex-end", gap: 8 }}>
         {shown.map((m, i) => (
-          <Pressable key={m.month} accessibilityRole="button" accessibilityLabel={`${monthName(m.month, true)}: ${formatMoney(m.minor, currency)}`}
+          <Pressable key={m.month} accessibilityRole="button" accessibilityState={{ selected: i === at }} accessibilityLabel={`${monthName(m.month, true)}: ${formatMoney(m.minor, currency)}`}
             onPress={() => setPicked(i)} style={{ flex: 1, height: "100%", justifyContent: "flex-end", alignItems: "center" }}>
             <View style={{
               width: "100%", maxWidth: 36, borderTopLeftRadius: 4, borderTopRightRadius: 4,

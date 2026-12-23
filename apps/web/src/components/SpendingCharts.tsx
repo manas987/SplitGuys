@@ -1,7 +1,7 @@
 "use client";
 // Single-hue charts for Spending: ranked horizontal bars (categories, groups) and a monthly column chart.
 // One series each, so no legend; names and values are text in text colours, the bar only shows size.
-import { formatMoney, monthLabel, MONTHS } from "@repo/core";
+import { chartMonths, formatMoney, monthLabel, MONTHS, todayIso } from "@repo/core";
 import { useState, type ReactNode } from "react";
 import { cn } from "../lib/cn";
 
@@ -16,7 +16,7 @@ export function RankedBars({ items, currency, total, testId }: {
       {items.map((i) => (
         <li key={i.key} className="group">
           <div className="mb-1.5 flex items-baseline justify-between gap-3 text-[14px]">
-            <span className="flex min-w-0 items-center gap-2 truncate font-medium">{i.label}</span>
+            <span className="flex min-w-0 items-center gap-2 truncate font-medium">{typeof i.label === "string" ? <span className="truncate">{i.label}</span> : i.label}</span>
             <span className="shrink-0 tabular-nums">
               <b className="font-semibold">{formatMoney(i.minor, currency)}</b>
               <span className="ml-2 text-[12px] text-muted">{total > 0n ? Math.round(Number((i.minor * 1000n) / total) / 10) : 0}%</span>
@@ -35,7 +35,7 @@ const monthName = (ym: string, long = false) => (long ? monthLabel(ym) : MONTHS[
 
 /** Columns per month, last 12 shown. Hover/focus a column for its value; the busiest month is labelled. */
 export function MonthBars({ months, currency }: { months: { month: string; minor: bigint }[]; currency: string }) {
-  const shown = months.slice(-12);
+  const shown = chartMonths(months, todayIso(), 12);
   const max = shown.reduce((m, x) => (x.minor > m ? x.minor : m), 0n);
   const [hover, setHover] = useState<number | null>(null);
   const at = hover ?? shown.findIndex((x) => x.minor === max);

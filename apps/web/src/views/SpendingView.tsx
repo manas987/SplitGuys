@@ -1,7 +1,7 @@
 "use client";
 // My spending: my share of every expense, filtered by period / group / category, in my default currency (≈ when converted).
 import { useFx, useMe, useSpending } from "@repo/api-client/react";
-import { CATEGORIES, categoryLabel, dayLabel, formatMoney, NON_GROUP, type Period, PERIOD_LABELS, ratesLabel, spendingFilter, summarizeSpending, todayIso } from "@repo/core";
+import { CATEGORIES, categoryLabel, dayLabel, formatMoney, NON_GROUP, type Period, PERIOD_LABELS, ratesLabel, spendingFilter, summarizeSpending, todayIso, topWithRest } from "@repo/core";
 import { useMemo, useState } from "react";
 import { CategoryTile } from "../components/CategoryTile";
 import { EmptyState } from "../components/EmptyState";
@@ -18,15 +18,20 @@ export function SpendingView() {
   const q = useSpending();
   const fx = useFx();
   const [period, setPeriod] = useState<Period>("month");
-  const [group, setGroup] = useState("");
-  const [category, setCategory] = useState("");
+  const [groupPick, setGroup] = useState("");
+  const [categoryPick, setCategory] = useState("");
   const cur = me?.defaultCurrency;
   const rows = useMemo(() => q.data?.rows ?? [], [q.data]);
 
   const groups = useMemo(() => [...new Map(rows.filter((r) => r.groupId).map((r) => [r.groupId!, r.groupName ?? "Group"]))], [rows]);
   const cats = useMemo(() => CATEGORIES.filter((c) => rows.some((r) => r.category === c.id)), [rows]);
-  const s = useMemo(() => summarizeSpending(rows, spendingFilter(period, group, category, todayIso()), cur ?? "USD", fx.data?.rates ?? {}),
-    [rows, period, group, category, cur, fx.data]);
+  // A picked group/category that's gone from the data (left, deleted, recategorised) stops filtering (hunt #87).
+  const group = groupPick === NON_GROUP || groups.some(([id]) => id === groupPick) ? groupPick : "";
+  const category = cats.some((c) => c.id === categoryPick) ? categoryPick : "";
+  const today = todayIso(); // in render: "This month" moves on after midnight
+  const s = useMemo(() => summarizeSpending(rows, spendingFilter(period, group, category, today), cur ?? "USD", fx.data?.rates ?? {}),
+    [rows, period, group, category, today, cur, fx.data]);
+  const cat = topWithRest(s.byCategory, 8);
   const converted = s.converted;
 
   return (
@@ -47,7 +52,7 @@ export function SpendingView() {
 
       {/* Wait for me (the currency) and rates: otherwise USD flashes, or rows needing a rate read as "nothing spent". */}
       {q.isPending || !cur || (fx.isLoading && rows.some((r) => r.currencyCode !== cur)) /* isLoading: not while paused offline */ ? <div className="grid gap-4 md:grid-cols-2"><CardSkeleton className="h-40 md:col-span-2" /><CardSkeleton className="h-64" /><CardSkeleton className="h-64" /></div>
-      : q.error ? <ErrorState error={q.error} onRetry={() => q.refetch()} />
+      : q.error && !q.data ? <ErrorState error={q.error} onRetry={() => q.refetch()} />
       : s.count === 0 && s.missing.length ? <EmptyState title="Exchange rates unavailable" body={`Spending in ${s.missing.join(", ")} can't be converted to ${cur} right now. Try again later.`} />
       : s.count === 0 ? <EmptyState title="Nothing spent here" body="Try a longer period or clear the filters." />
       : (
@@ -70,7 +75,8 @@ export function SpendingView() {
           <Card className="p-6">
             <h2 className="mb-5 font-display text-[20px]">By category</h2>
             <RankedBars testId="spending-categories" currency={cur} total={s.total}
-              items={s.byCategory.slice(0, 8).map((c) => ({ key: c.category, minor: c.minor, label: <><CategoryTile category={c.category} className="!size-7 [&_svg]:!size-3.5" />{categoryLabel(c.category)}</> }))} />
+              items={[...cat.shown.map((c) => ({ key: c.category, minor: c.minor, label: <><CategoryTile category={c.category} className="!size-7 [&_svg]:!size-3.5" />{categoryLabel(c.category)}</> })),
+                ...(cat.rest > 0n ? [{ key: "__rest", minor: cat.rest, label: "Everything else" }] : [])]} />
           </Card>
           <Card className="p-6">
             <h2 className="mb-5 font-display text-[20px]">By group</h2>

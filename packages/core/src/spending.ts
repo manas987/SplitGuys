@@ -67,3 +67,15 @@ export function summarizeSpending(rows: SpendRow[], f: SpendFilter, to: string, 
     top: top.map(({ converted, ...t }) => ({ ...t, originalMinor: t.minor, minor: converted })).sort(desc).slice(0, 5),
   };
 }
+
+/** The last `n` months up to this month: a future-dated expense would otherwise push real months off the chart (hunt #87). */
+export function chartMonths<M extends { month: string }>(byMonth: M[], today: string, n: number): M[] {
+  const past = byMonth.filter((m) => m.month <= today.slice(0, 7));
+  return (past.length ? past : byMonth).slice(-n);
+}
+
+/** At most `n` rows (list already sorted): past that, the last row is the sum of the rest, "Everything else" (hunt #87). */
+export function topWithRest<T extends { minor: Minor }>(list: T[], n: number): { shown: T[]; rest: Minor } {
+  if (list.length <= n) return { shown: list, rest: 0n };
+  return { shown: list.slice(0, n - 1), rest: list.slice(n - 1).reduce((a, t) => a + t.minor, 0n) };
+}
