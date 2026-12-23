@@ -1,3 +1,4 @@
+import { isApiError } from "@repo/api-client";
 import { CURRENCIES, userMeta } from "@repo/core";
 import { useAddMember, useDeleteGroup, useFriends, useGroup, useMe, useRemoveGroupCover, useRemoveMember, useRestoreGroup, useUpdateGroup, useUploadGroupCover } from "@repo/api-client/react";
 import { router, useLocalSearchParams } from "expo-router";
@@ -33,7 +34,8 @@ export function GroupSettingsScreen() {
   const [name, setName] = useState("");
   const [title, setTitle] = useState<string | null>(null);
   const [currencyOpen, setCurrencyOpen] = useState(false);
-  if (!g.data) return <Screen><Header title="Group settings" />{g.error ? <ErrorState message={errorMessage(g.error) ?? "Couldn't load this group."} onRetry={() => g.refetch()} /> : <Loading />}</Screen>;
+  const gone = isApiError(g.error) && (g.error.status === 403 || g.error.status === 404); // removed: not usable (hunt #42)
+  if (!g.data || gone) return <Screen><Header title="Group settings" />{g.error ? <ErrorState message={errorMessage(g.error) ?? "Couldn't load this group."} onRetry={() => g.refetch()} /> : <Loading />}</Screen>;
   const group = g.data;
   const memberIds = new Set(group.members.map((m) => m.id));
   const candidates = (friends.data ?? []).filter((f) => !memberIds.has(f.user.id) && f.user.status !== "deleted");

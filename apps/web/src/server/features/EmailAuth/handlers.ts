@@ -55,15 +55,17 @@ export async function guardCode<T>(email: string, attempt: () => Promise<T>): Pr
   const key = `code-fail:${email}`;
   const r = await rateLimit(key, FAILS);
   if (!r.ok) throw limited(r.retryAfterSec);
+  let out: T;
   try {
-    const out = await attempt();
-    await release(key);
-    return out;
+    out = await attempt();
   } catch (e) {
     const wrongGuess = e instanceof HttpError && e.code === "INVALID_CODE" && !(e as { rightCode?: boolean }).rightCode;
-    if (!wrongGuess) await release(key);
+    if (!wrongGuess) await release(key).catch(() => {});
     throw e;
   }
+  // Signed in (code spent, session made): a failed quota give-back must not turn that into a 500 (hunt #47).
+  await release(key).catch((e) => console.error("[auth] code quota release failed", e));
+  return out;
 }
 
 export async function verify({ body }: Ctx<false, typeof VerifyCode, undefined>) {

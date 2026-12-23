@@ -104,7 +104,7 @@ export function FriendDetailScreen() {
         contentContainerStyle={{ paddingHorizontal: 4 }}
         refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} tintColor={c.textMuted} colors={[c.text]} progressBackgroundColor={c.surface} />}
         renderItem={({ item }) => <ExpenseRow e={item} me={me} />}
-        onEndReached={() => ex.hasNextPage && !ex.isFetchingNextPage && ex.fetchNextPage()}
+        onEndReached={() => ex.hasNextPage && !ex.isFetching /* not mid-refetch: it would cancel a live update (hunt #40) */ && ex.fetchNextPage()}
         ListEmptyComponent={ex.isPending ? <Loading /> : <Empty text="No shared expenses yet." action={{ testID: "friend-empty-add", label: "Add an expense", onPress: () => router.push({ pathname: "/expenses/new", params: { friendId: id } }) }} />}
         ListFooterComponent={ex.isFetchingNextPage ? <ActivityIndicator color={c.textMuted} style={{ padding: 16 }} /> : <View style={{ height: 48 }} />}
       />

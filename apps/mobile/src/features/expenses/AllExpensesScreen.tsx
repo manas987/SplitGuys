@@ -39,7 +39,7 @@ export function AllExpensesScreen() {
           renderSectionHeader={({ section }) => <Text variant="micro" color="textMuted" style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4 }}>{section.title}</Text>}
           renderItem={({ item }) => <ExpenseRow e={item} me={me} groupName={item.groupId ? groups.get(item.groupId) : undefined} />}
           onEndReachedThreshold={0.5}
-          onEndReached={() => ex.hasNextPage && !ex.isFetchingNextPage && ex.fetchNextPage()}
+          onEndReached={() => ex.hasNextPage && !ex.isFetching /* not mid-refetch: it would cancel a live update (hunt #40) */ && ex.fetchNextPage()}
           ListEmptyComponent={q ? <Empty testID="all-expenses-no-match" title="No matches" text={`No expenses match “${q}”.`} /> : <Empty testID="all-expenses-empty" title="No expenses yet" text="Expenses from your groups and friends show up here."
             action={{ testID: "all-expenses-add", label: "Add an expense", onPress: () => router.push("/expenses/new") }} />}
           ListFooterComponent={ex.isFetchingNextPage ? <ActivityIndicator color={c.textMuted} style={{ padding: 16 }} /> : <View style={{ height: 48 }} />}

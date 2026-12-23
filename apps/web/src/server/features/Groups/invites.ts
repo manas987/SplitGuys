@@ -14,10 +14,12 @@ export async function inviteLink(db: Db, me: string, groupId: string, reset = fa
   if ((await requireMember(db, groupId, me)).deletedAt) throw notFound();
   const { rows } = await db.query<{ code: string }>(
     `UPDATE groups SET invite_code = ${reset ? "gen_random_uuid()" : "COALESCE(invite_code, gen_random_uuid())"}
-      WHERE id = $1 RETURNING invite_code AS code`,
-    [groupId],
+      WHERE id = $1 AND deleted_at IS NULL AND EXISTS (SELECT 1 FROM group_members WHERE group_id = $1 AND user_id = $2)
+      RETURNING invite_code AS code`, // in the same statement: a delete or removal meanwhile wins (hunt #66)
+    [groupId, me],
   );
-  return link(rows[0]!.code);
+  if (!rows[0]) throw notFound();
+  return link(rows[0].code);
 }
 
 /** What the join page shows before you join. 404 for unknown, reset or deleted. */

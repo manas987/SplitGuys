@@ -6,6 +6,7 @@ import { makeExpense, makeFriends, makeGroup, makeUser, resetDb } from "../../te
 import { restoreExpense } from "../Expenses/lifecycle";
 import { removeMember } from "../Groups/membersService";
 import { deleteAccount } from "./deleteAccount";
+import { updateMe } from "./meService";
 
 beforeEach(resetDb);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -65,4 +66,11 @@ test("hunt #94: restoring a non-group expense can't recreate a debt between two 
   const [lo, hi] = [b.id, c.id].sort();
   await pool().query("DELETE FROM friendships WHERE user_low = $1 AND user_high = $2", [lo, hi]);
   await expect(restoreExpense(pool(), a.id, e.id)).rejects.toMatchObject({ status: 422 });
+});
+
+test("hunt #60: a profile edit that waited on the account deletion doesn't put the name back", async () => {
+  const u = await makeUser({ name: "Real Name" });
+  await pool().query("UPDATE users SET status = 'deleted', name = 'Deleted user', email = 'deleted+' || id || '@invalid' WHERE id = $1", [u.id]);
+  await expect(updateMe(pool(), u.id, { name: "Real Name" })).rejects.toThrow();
+  expect((await pool().query("SELECT name FROM users WHERE id = $1", [u.id])).rows[0].name).toBe("Deleted user");
 });

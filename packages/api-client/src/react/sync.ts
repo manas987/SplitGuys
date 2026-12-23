@@ -27,8 +27,11 @@ export function startLiveSync(api: Api, qc: QueryClient, myId: string, connect: 
   });
   // Rejects when the attach fails (realtime off, or closed before attaching): nothing to do but not crash.
   void Promise.resolve(ably.channels.get(channelFor(myId)).subscribe(REALTIME_EVENT, refresh)).catch(() => {});
-  let first = true; // app start already refetched (onRestored)
-  ably.connection.on("connected", () => (first ? (first = false) : refresh()));
+  // App start already refetched (onRestored), so a quick first connect needs nothing; a late one (slow network,
+  // token retries) may have missed pings in between and catches up (hunt #40).
+  const started = Date.now();
+  let first = true;
+  ably.connection.on("connected", () => { if (!first || Date.now() - started > 5_000) refresh(); first = false; });
   return () => {
     clearTimeout(timer);
     ably.close();

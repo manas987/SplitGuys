@@ -24,6 +24,8 @@ export async function uploadReceipt(db: Db, me: string, expenseId: string, bytes
   let saved: { id: string; old?: string };
   try {
     saved = await withTx(async (c) => {
+      // Again under the expense row lock: a delete or removal that committed meanwhile wins (hunt #66).
+      await requireWritable(c, expenseId, me, { live: true, lock: true });
       const prev = await c.query<{ storage_key: string }>(
         "DELETE FROM receipts WHERE expense_id = $1 RETURNING storage_key",
         [expenseId],
@@ -47,10 +49,10 @@ export async function uploadReceipt(db: Db, me: string, expenseId: string, bytes
 
 export async function removeReceipt(db: Db, me: string, expenseId: string): Promise<void> {
   await requireWritable(db, expenseId, me, { live: true });
-  const { rows } = await db.query<{ storage_key: string }>(
-    "DELETE FROM receipts WHERE expense_id = $1 RETURNING storage_key",
-    [expenseId],
-  );
+  const rows = await withTx(async (c) => {
+    await requireWritable(c, expenseId, me, { live: true, lock: true }); // a removal meanwhile wins (hunt #66)
+    return (await c.query<{ storage_key: string }>("DELETE FROM receipts WHERE expense_id = $1 RETURNING storage_key", [expenseId])).rows;
+  });
   // The row is gone either way: a failed file delete only leaves an orphan, not a failed request.
   if (rows[0]) await deleteFile(rows[0].storage_key).catch((e) => console.error("receipt cleanup failed", e));
 }

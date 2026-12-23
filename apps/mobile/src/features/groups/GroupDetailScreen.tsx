@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { ActivityIndicator, RefreshControl, SectionList, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import type { Expense } from "@repo/api-client";
+import { isApiError, type Expense } from "@repo/api-client";
 import { ExpenseRow } from "@/features/expenses/ExpenseRow";
 import { errorMessage, groupByMonth } from "@/features/format";
 import { BalanceHero } from "@/features/shared/BalanceTrail";
@@ -25,7 +25,8 @@ export function GroupDetailScreen() {
   const g = useGroup(id);
   const ex = useExpenses({ groupId: id });
   const pull = usePullRefresh(g.refetch, ex.refetch);
-  const group = g.data;
+  // Removed from it (403/404 on refetch): the cached copy must not stay usable (hunt #42); `held` keeps these errors.
+  const group = isApiError(g.error) && (g.error.status === 403 || g.error.status === 404) ? undefined : g.data;
   const cover = useCoverColor(group?.type);
   const items = useWithPending(ex.data?.pages.flatMap((p) => p.items) ?? [], { groupId: id });
   const mine = group ? nonZero(group.myBalances) : [];
@@ -96,7 +97,7 @@ export function GroupDetailScreen() {
             <Text variant="micro" color="textMuted" style={{ paddingHorizontal: space.xl, paddingVertical: 8, backgroundColor: c.bg }}>{section.title}</Text>
           )}
           renderItem={({ item }) => <View style={{ paddingHorizontal: 4 }}><ExpenseRow e={item} me={me} /></View>}
-          onEndReached={() => ex.hasNextPage && !ex.isFetchingNextPage && !ex.isFetchNextPageError && ex.fetchNextPage()}
+          onEndReached={() => ex.hasNextPage && !ex.isFetching /* not mid-refetch: it would cancel a live update (hunt #40) */ && !ex.isFetchNextPageError && ex.fetchNextPage()}
           ListEmptyComponent={ex.isPending ? <Loading /> : ex.error && !items.length ? <ErrorState message={errorMessage(ex.error)!} onRetry={ex.refetch} /> : (
             <Empty testID="group-expenses-empty" title="No expenses yet" text="Add the first expense for this group."
               action={group?.deletedAt ? undefined : { testID: "group-empty-add", label: "Add an expense", onPress: addExpense }} />

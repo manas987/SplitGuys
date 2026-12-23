@@ -58,7 +58,7 @@ export function ActivityScreen() {
           style={{ marginHorizontal: -16 }} // rows pad 16, so text lines up with the screen's 20
           refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} tintColor={c.textMuted} colors={[c.text]} progressBackgroundColor={c.surface} />}
           onEndReachedThreshold={0.5}
-          onEndReached={() => q.hasNextPage && !q.isFetchingNextPage && q.fetchNextPage()}
+          onEndReached={() => q.hasNextPage && !q.isFetching /* not mid-refetch: it would cancel a live update (hunt #40) */ && q.fetchNextPage()}
           renderSectionHeader={({ section }) => <Text variant="micro" color="textMuted" style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4 }}>{section.title}</Text>}
           renderItem={({ item: a }) => {
             const eff = effectText(a);

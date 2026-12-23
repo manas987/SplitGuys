@@ -22,6 +22,7 @@ export async function listComments(db: Db, me: string, expenseId: string): Promi
 export async function createComment(db: Db, me: string, expenseId: string, content: string, clientId?: string): Promise<Comment> {
   await requireWritable(db, expenseId, me, { live: true });
   const id = await createOnce(db, "comments", clientId, me, () => withTx(async (c) => {
+    await requireWritable(c, expenseId, me, { live: true, lock: true }); // a delete/removal meanwhile wins (hunt #66)
     const { rows } = await c.query<{ id: string }>(
       `INSERT INTO comments (id, expense_id, user_id, kind, content)
        VALUES (COALESCE($4::uuid, gen_random_uuid()), $1, $2, 'user', $3) RETURNING id`,

@@ -16,7 +16,7 @@ export async function updateMe(
 ): Promise<User> {
   const { rows } = await db.query<User>(
     `UPDATE users SET name = coalesce($2, name), default_currency = coalesce($3, default_currency), updated_at = now()
-     WHERE id = $1 RETURNING ${USER_COLS}`,
+     WHERE id = $1 AND status <> 'deleted' RETURNING ${USER_COLS}`, // an edit racing deletion can't restore the name (hunt #60)
     [userId, patch.name ?? null, patch.defaultCurrency ?? null],
   );
   if (!rows[0]) throw notFound();

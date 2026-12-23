@@ -75,3 +75,20 @@ test("hunt #39: a transient 503/403 from a proxy is retried, not treated as 'rea
     expect(FakeAbly.last.token).toMatchObject({ statusCode: 500 });
   }
 });
+
+test("hunt #40: a first connect that comes late (> 5 s) catches up on pings it missed", async () => {
+  const qc = new QueryClient();
+  let n = 0;
+  qc.invalidateQueries = (async () => void n++) as never;
+  const realNow = Date.now;
+  const t0 = realNow();
+  try {
+    startLiveSync(createApi({ baseUrl: "", fetch: fakeFetch(() => json(200, { token: "jwt" })).fetch }), qc, "u1", ((o: never) => new FakeAbly(o)) as never);
+    Date.now = () => t0 + 6_000;
+    FakeAbly.last.handlers.connected!();
+  } finally {
+    Date.now = realNow;
+  }
+  await wait(350);
+  expect(n).toBe(1);
+});
