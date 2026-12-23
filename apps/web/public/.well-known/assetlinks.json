@@ -4,7 +4,7 @@
     "target": {
       "namespace": "android_app",
       "package_name": "dev.splitguys.app",
-      "sha256_cert_fingerprints": ["45:FF:F9:AC:5E:EB:31:EC:D1:48:1B:0D:3D:39:79:74:F8:1E:C8:1D:0F:2C:AE:DB:5A:9E:03:49:80:70:0E:2D"]
+      "sha256_cert_fingerprints": ["FB:59:57:D4:F0:59:8C:8E:40:9F:F3:E0:B5:A2:44:0D:3E:22:FC:73:85:52:3E:F7:B9:2E:42:AC:C7:3B:85:5D"]
     }
   }
 ]

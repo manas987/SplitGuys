@@ -7,13 +7,13 @@ The release build covers `armeabi-v7a` and `arm64-v8a`. It is minified with R8, 
 ## Prerequisites (once per machine)
 
 - Android Studio. Its bundled JDK is used: `export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"`.
-- The release keystore at `~/.android-keystores/splitwise-release.jks`. It is outside the repo and must never be committed: `*.jks` and `*.keystore` are in `.gitignore`. (The keystore file, alias and `SPLITWISE_*` property names predate the SplitGuys rename and are kept as-is.)
+- The release keystore at `~/.android-keystores/splitguys-upload.jks`. It is outside the repo and must never be committed: `*.jks` and `*.keystore` are in `.gitignore`. (The `SPLITWISE_*` property names predate the SplitGuys rename and are kept as-is. The first upload key, `splitwise-release.jks` with the "Splitwise OSS" owner name, was replaced before any Play upload on 2026-12-23 and is kept only as a backup.)
 - In `~/.gradle/gradle.properties` (chmod 600):
 
   ```properties
-  SPLITWISE_RELEASE_STORE_FILE=/Users/<you>/.android-keystores/splitwise-release.jks
+  SPLITWISE_RELEASE_STORE_FILE=/Users/<you>/.android-keystores/splitguys-upload.jks
   SPLITWISE_RELEASE_STORE_PASSWORD=...
-  SPLITWISE_RELEASE_KEY_ALIAS=splitwise-release
+  SPLITWISE_RELEASE_KEY_ALIAS=splitguys-upload
   SPLITWISE_RELEASE_KEY_PASSWORD=...
   ```
 
@@ -22,14 +22,14 @@ The release build covers `armeabi-v7a` and `arm64-v8a`. It is minified with R8, 
 **Back up the keystore and its password somewhere safe, such as a password manager.** With Play App Signing, a lost upload key can be reset through Play support, but the reset takes days.
 
 Upload certificate SHA-256:
-`45:FF:F9:AC:5E:EB:31:EC:D1:48:1B:0D:3D:39:79:74:F8:1E:C8:1D:0F:2C:AE:DB:5A:9E:03:49:80:70:0E:2D`
+`FB:59:57:D4:F0:59:8C:8E:40:9F:F3:E0:B5:A2:44:0D:3E:22:FC:73:85:52:3E:F7:B9:2E:42:AC:C7:3B:85:5D`
 
 ## Play App Signing
 
 Google keeps the **app signing key** and signs the APKs it delivers to phones. Our keystore is only the **upload key**: it proves that an upload came from us. When the first AAB is uploaded, accept "Let Google manage and protect your app signing key". The upload key is then registered from that AAB automatically. If Play Console asks for the upload certificate separately, export it:
 
 ```sh
-keytool -export -rfc -keystore ~/.android-keystores/splitwise-release.jks -alias splitwise-release -file upload_certificate.pem
+keytool -export -rfc -keystore ~/.android-keystores/splitguys-upload.jks -alias splitguys-upload -file upload_certificate.pem
 ```
 
 The SHA-256 that apps installed from Play are signed with is listed under Play Console → Test and release → App integrity. Use that one, not the upload certificate, for anything that checks the app's signature.
