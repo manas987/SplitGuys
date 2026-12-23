@@ -85,7 +85,8 @@ export async function removeFriend(db: Db, me: string, friendId: string): Promis
     await lockUsers(c, [me, friendId], true); // in-flight expenses between us land first, then count
     if ((await balancesWith(c, me)).get(friendId)?.length)
       throw conflict("BALANCE_NOT_ZERO", "Settle up before removing this friend");
-    await c.query("DELETE FROM friendships WHERE user_low = $1 AND user_high = $2", pair(me, friendId));
-    await logActivity(c, { actorId: me, type: "friend_removed", payload: { userId: friendId }, visibleTo: [friendId] });
+    const { rowCount } = await c.query("DELETE FROM friendships WHERE user_low = $1 AND user_high = $2", pair(me, friendId));
+    // Two removals at once: only the one that deleted the row logs it (hunt #85).
+    if (rowCount) await logActivity(c, { actorId: me, type: "friend_removed", payload: { userId: friendId }, visibleTo: [friendId] });
   });
 }

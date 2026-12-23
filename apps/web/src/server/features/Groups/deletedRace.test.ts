@@ -1,10 +1,11 @@
 import { beforeEach, expect, test } from "bun:test";
 import { pool } from "../../db/client";
-import { makeGroup, makeUser, resetDb, waitForLockWaiters } from "../../test/fixtures";
+import { makeExpense, makeGroup, makeUser, resetDb, waitForLockWaiters } from "../../test/fixtures";
 import { deleteAccount } from "../Me/deleteAccount";
 import { groupDetail } from "./groupView";
 import { createGroup, restoreGroup, updateGroup } from "./groupsService";
 import { addMember, removeMember } from "./membersService";
+import { listExpenses } from "../Expenses/expensesService";
 
 beforeEach(resetDb);
 
@@ -60,4 +61,16 @@ test("hunt #34: create group with a client id is retry-safe; someone else's id â
   expect(again.id).toBe(first.id);
   expect((await pool().query("SELECT count(*)::int AS n FROM groups WHERE created_by = $1", [a.id])).rows[0].n).toBe(1);
   await expect(createGroup(pool(), b.id, { id, name: "Trip", type: "trip", memberIds: [] })).rejects.toMatchObject({ status: 409 });
+});
+
+test("hunt #83: 'load more' doesn't skip rows when the cursor expense's date changes between pages", async () => {
+  const a = await makeUser();
+  const g = await makeGroup(a, []);
+  const ids: string[] = [];
+  for (const d of ["2026-06-10", "2026-06-09", "2026-06-08", "2026-06-07"])
+    ids.push((await makeExpense({ by: a, participants: [a], groupId: g.id, date: d })).id);
+  const p1 = await listExpenses(pool(), a.id, { groupId: g.id, limit: 2 });
+  await pool().query("UPDATE expenses SET date = '2026-01-01' WHERE id = $1", [p1.items.at(-1)!.id]); // moved far back
+  const p2 = await listExpenses(pool(), a.id, { groupId: g.id, limit: 2, cursor: p1.nextCursor! });
+  expect(p2.items.map((e) => e.id).slice(0, 2)).toEqual(ids.slice(2, 4));
 });

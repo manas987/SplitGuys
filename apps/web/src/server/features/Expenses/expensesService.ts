@@ -155,9 +155,10 @@ export async function listExpenses(db: Db, me: string, q: ListQuery): Promise<Pa
   if (q.cursor) {
     const c = decodeCursor(q.cursor);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(c.sortKey)) throw badRequest("Invalid cursor");
-    // Same-day rows order by creation time; the cursor row (never hard-deleted) supplies its own position.
-    vals.push(c.id);
-    where += ` AND (e.date, e.created_at, e.id) < (SELECT date, created_at, id FROM expenses WHERE id = $${vals.length}::uuid)`;
+    // The boundary date comes from the cursor: re-reading the row's date skipped rows when someone changed it between
+    // pages (hunt #83). created_at (never edited) and id come from the cursor row, never hard-deleted.
+    vals.push(c.sortKey, c.id);
+    where += ` AND (e.date, e.created_at, e.id) < ($${vals.length - 1}::date, (SELECT created_at FROM expenses WHERE id = $${vals.length}::uuid), $${vals.length}::uuid)`;
   }
   vals.push(q.limit + 1);
   const { rows } = await db.query<{ id: string; date: string }>(
