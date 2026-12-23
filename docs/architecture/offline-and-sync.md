@@ -1,6 +1,6 @@
 # Offline and live sync
 
-> How both apps work without a connection (persisted React Query cache, paused write queue, pending rows) and stay fresh (Ably pings). Last verified against code: 2026-12-22.
+> How both apps work without a connection (persisted React Query cache, paused write queue, pending rows) and stay fresh (Ably pings). Last verified against code: 2026-12-23.
 
 ## Files
 | Path | Role |
@@ -53,7 +53,7 @@ Retries: network errors, 429 and 500/502-504 (bounded). 4xx is final and stays l
 ### Live sync
 1. Server: every `logActivity` inserts the row and calls `notify(users)` (`shared/activity.ts`). `notify` runs after the response via `bg.after` and POSTs one batch to `https://rest.ably.io/messages` on channels `user:<id>` with event `changed`, using a 60 s server JWT. No `ABLY_API_KEY` → no-op.
 2. `GET /api/realtime/token` → Ably JWT (HS256, `kid` = key name) for my own channel, subscribe-only, 1 h; 503 `REALTIME_OFF` without a key.
-3. Client `startLiveSync` (`sync.ts:12`): Ably client with `authCallback` → token endpoint; 4xx/503 is reported as 403 so Ably stops retrying. A ping or a re-connect (not the first connect) triggers `qc.invalidateQueries()` (all but `fx`) debounced 300 ms.
+3. Client `startLiveSync` (`sync.ts:12`): Ably client with `authCallback` → token endpoint; only `REALTIME_OFF` / 401 is reported as 403 so Ably stops retrying (a proxy 503/403 retries). A ping, a re-connect, or a first connect that comes more than 5 s after start triggers `qc.invalidateQueries()` (all but `fx`) debounced 300 ms.
 4. Mounted once while signed in: web `AppShell`, mobile `<LiveSync/>` in `app/_layout.tsx`.
 
 ## Rules and invariants

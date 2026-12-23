@@ -1,6 +1,6 @@
 # Web components
 
-> Catalog of `apps/web/src/components`, grouped by purpose, with what each exports. Last verified against code: 2026-12-22.
+> Catalog of `apps/web/src/components`, grouped by purpose, with what each exports. Last verified against code: 2026-12-23.
 
 ## Files
 All paths below are under `apps/web/src/components/`.

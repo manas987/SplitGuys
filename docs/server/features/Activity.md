@@ -1,6 +1,6 @@
 # Activity (server)
 
-> The activity feed: every logged write, visible to a snapshot of users, with "my effect". Last verified against code: 2026-12-19.
+> The activity feed: every logged write, visible to a snapshot of users, with "my effect". Last verified against code: 2026-12-23.
 
 ## Files
 | Path | Role |
@@ -14,7 +14,7 @@
 1. Writers call `logActivity(db, {actorId, type, groupId?, expenseId?, payload?, visibleTo})` inside their tx. `visible_to` = unique(actor ∪ visibleTo), stored as a snapshot; then `notify(users)` pings them after the response.
 2. Expense events use `logExpenseActivity` (`Expenses/expenseWrite.ts`): payload `{description, amountMinor, currencyCode, netByUser}` (+ `prevNetByUser` on same-currency edits, + `content` for comments); visible to share holders ∪ current members ∪ extra (old share holders on edit).
 3. `listActivity(me, {limit, cursor})`: `visible_to @> ARRAY[me]`, ordered `created_at DESC, id DESC`, keyset cursor on `created_at::text` (microseconds kept) + id; actor joined as `PublicUser`.
-4. `myEffect` (`activityService.ts`): from `netByUser[me]`; `expense_deleted` negates it; `expense_updated` shows `net − prev` (null when no `prevNetByUser`); zero → null.
+4. `myEffect` (`activityService.ts`): from `netByUser[me]`; `expense_deleted` negates it; `expense_updated` shows `net − prev` (null when no `prevNetByUser`); zero → null. Clients word edits/deletes as a balance change ("+$5.00 to your balance", core `activityEffect`), creates as "You get back"/"You owe", payments as paid/received.
 
 ## API / interface
 | Method | Path | Auth | Input → Output | Errors |

@@ -1,6 +1,6 @@
 # @repo/validator
 
-> Zod request schemas (shared by server routes and clients) and plain-TS response types. Last verified against code: 2026-12-22.
+> Zod request schemas (shared by server routes and clients) and plain-TS response types. Last verified against code: 2026-12-23.
 
 ## Files
 | Path | Role |

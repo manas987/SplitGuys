@@ -1,6 +1,6 @@
 # @repo/api-client
 
-> Platform-neutral fetch client for the REST API plus the React Query layer (queries, mutations, offline queue, pending rows, live sync) shared by web and mobile. Last verified against code: 2026-12-19.
+> Platform-neutral fetch client for the REST API plus the React Query layer (queries, mutations, offline queue, pending rows, live sync) shared by web and mobile. Last verified against code: 2026-12-23.
 
 ## Files
 | Path | Role |

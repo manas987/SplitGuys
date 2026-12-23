@@ -1,6 +1,6 @@
 # Receipts (server)
 
-> One image per expense: upload/replace, delete, and an authorised byte stream. Last verified against code: 2026-12-22.
+> One image per expense: upload/replace, delete, and an authorised byte stream. Last verified against code: 2026-12-23.
 
 ## Files
 | Path | Role |

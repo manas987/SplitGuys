@@ -193,4 +193,8 @@ Go through `raw/` one scope at a time. Anything not already covered by phases 1�
 - ✅ #27 queued-edit base (B-61); UI highs #13 #14 #48 #50 #89 #92 (B-62..B-66).
 - ✅ Phase 3 leftovers: #59 deadlocks (B-67), #65 (B-68), #63 (B-69), #64 (B-70), #73 (B-71), #84 (B-72), #86 (B-73, B-78), #62 (B-74). #74 was already fixed (comment delete scrubs the feed; test in place).
 - ✅ Phase 4 rest: #34 (B-75), #32 (B-76); #90 covered by `held()`; #91 #88 (B-77).
-- Next: Phase 5/6 oranges (#15–#21, #55, #78, #93–#96), Phase 7 (#80, #81, licence), Phase 8 sweep, Phase 9.
+- ✅ Phase 5/6 oranges: #15–#21, #55, #78, #93–#96 (B-79..B-93; B-83 open: browser Back draft).
+- ✅ Phase 7: MIT licence, optional camera/wifi features, privacy policy + in-app links, data-safety doc. #56 waits on the Play app-signing SHA-256.
+- ✅ Phase 8 (every ⚪): #49–#54 (B-94), #95 #36 #75 (B-95), #35 #38 #39 #76 (B-96), #37 (B-97), #83 #85 (B-98), #24 (B-99), #23 (B-100), #25 (B-101), #79 (B-102), #87 (B-103), #97 (B-104), #98 (B-105), #99 (B-106), #5 (B-107), #6 (B-108), #7 (B-109), #8–#11 (B-110), #70 #71 (B-111), #40 #42 #47 #60 #66 (B-112), #72 (B-113). #1/#12/#22 are C1/C2/D5 (B-45, B-46, B-52).
+- ✅ Raw sweep: all 99 issues referenced; the 19 raw findings in files no commit touched fixed (B-114) or kept with a reason (B-115); the 59 high/critical raw titles all map to fixed rows.
+- Next: Phase 9 (gates ✅ 55/55 e2e on every batch; re-hunt; deploy web, then APK). Needs from the owner: Play app-signing SHA-256 (#56).

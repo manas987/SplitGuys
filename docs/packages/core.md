@@ -1,6 +1,6 @@
 # @repo/core
 
-> Pure TypeScript domain logic shared by server, web and mobile: money, splits, balances, debts, FX, spending, categories, Splitwise CSV. No I/O. Last verified against code: 2026-12-22.
+> Pure TypeScript domain logic shared by server, web and mobile: money, splits, balances, debts, FX, spending, categories, Splitwise CSV. No I/O. Last verified against code: 2026-12-23.
 
 ## Files
 | Path | Role |

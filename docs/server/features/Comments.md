@@ -1,6 +1,6 @@
 # Comments (server)
 
-> User and system comments on an expense. Last verified against code: 2026-12-22.
+> User and system comments on an expense. Last verified against code: 2026-12-23.
 
 ## Files
 | Path | Role |

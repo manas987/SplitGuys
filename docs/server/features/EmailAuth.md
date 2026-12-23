@@ -1,6 +1,6 @@
 # EmailAuth (server)
 
-> Passwordless sign-in and sign-up with a 6-digit emailed code. Last verified against code: 2026-12-22.
+> Passwordless sign-in and sign-up with a 6-digit emailed code. Last verified against code: 2026-12-23.
 
 ## Files
 | Path | Role |

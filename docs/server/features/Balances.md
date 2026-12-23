@@ -1,6 +1,6 @@
 # Balances (server)
 
-> The dashboard summary: per-currency totals, per-person balances, per-group balances. Last verified against code: 2026-12-18.
+> The dashboard summary: per-currency totals, per-person balances, per-group balances. Last verified against code: 2026-12-23.
 
 ## Files
 | Path | Role |

@@ -1,6 +1,6 @@
 # Expenses (server)
 
-> Create, read, list, edit, soft-delete and restore expenses (payments are expenses too; see Payments.md). Last verified against code: 2026-12-22.
+> Create, read, list, edit, soft-delete and restore expenses (payments are expenses too; see Payments.md). Last verified against code: 2026-12-23.
 
 ## Files
 | Path | Role |
@@ -16,7 +16,7 @@
 ### Create (`createExpense`, `expensesService.ts`)
 1. `alreadyCreated(db, "expenses", i.id, me)`: same client id by me → return the existing expense; by someone else → 409 `ID_TAKEN`.
 2. `withTx`: `prepare()` → non-group with fewer than 2 people → 422; `checkEligibility` (locks membership rows); `computeShares` (SplitError → 422 `SPLIT_INVALID`); `splitInput = {payers, split}` stored raw.
-3. `writeExpense` inserts expense + shares (`unnest` arrays); for non-group expenses it befriends every pair of participants.
+3. `writeExpense` inserts expense + shares (`unnest` arrays); for non-group expenses it befriends every pair of participants (on an edit, only pairs with someone new to the expense, so a typo fix can't re-create a friendship two people removed). Responses carry an optional `author` (the creator, even when not in the split).
 4. `logExpenseActivity(..., "expense_created")`: payload `{description, amountMinor, currencyCode, netByUser}`, visible to share holders ∪ current group members.
 5. Return `getExpense` (full `Expense`, money as strings).
 
@@ -30,7 +30,7 @@ Full replace. `requireWritable` first; payments → 400. In the tx: `prepare` ag
 ### List (`listExpenses`)
 - `groupId` → must be a member (deleted groups allowed); `friendId` → must be able to see them (`canSeeUser`: friends, a shared live group, or a shared live expense; else 404), expenses where both have a share; neither → `visibleTo(me)`. `q` (trimmed, ≤100, blank = none): `description ILIKE` or `details ILIKE`, with `%`/`_`/`\` escaped so they match literally (no index; F-05).
 - Outside the group filter, expenses of soft-deleted groups are hidden. Deleted expenses are included (UI shows them struck through).
-- Order `date DESC, created_at DESC, id DESC`; cursor = base64url(`date|id`); the cursor row's own `(date, created_at, id)` is the boundary. `limit` 1..50, default 20.
+- Order `date DESC, created_at DESC, id DESC`; cursor = base64url(`date|id`); the boundary is the cursor's own date with the cursor row's `(created_at, id)`, so editing that row's date between pages can't skip rows. `limit` 1..50, default 20.
 
 ## API / interface
 | Method | Path | Auth | Input → Output | Errors |
