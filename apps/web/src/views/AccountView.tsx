@@ -5,7 +5,7 @@ import { CACHE_KEY, useLogout, useMe, usePendingWrites, useUpdateMe } from "@rep
 import { useQueryClient } from "@tanstack/react-query";
 import { CURRENCIES } from "@repo/core";
 import { useRouter } from "next/navigation";
-import { ChartColumn, Coins, ExternalLink, FileUp, List, LogOut, Palette, Trash2 } from "lucide-react";
+import { ChartColumn, Coins, ExternalLink, FileUp, List, LogOut, Palette, ShieldCheck, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Avatar } from "../components/Avatar";
@@ -128,6 +128,10 @@ export function AccountView() {
             <ExternalLink className="size-5 text-muted" strokeWidth={1.75} />
             <span className="flex-1">Open source on GitHub</span>
           </a>
+          <Link href="/privacy" data-testid="account-privacy" className={`${row} hover:bg-bg-subtle`}>
+            <ShieldCheck className="size-5 text-muted" strokeWidth={1.75} />
+            <span className="flex-1">Privacy policy</span>
+          </Link>
         </Card>
       </section>
 

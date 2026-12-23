@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Logo } from "../components/Logo";
 
 const CONTACT = "manaskushwaha123@gmail.com";
-const UPDATED = "December 19, 2026";
+const UPDATED = "December 23, 2026";
 
 const H = ({ children }: { children: ReactNode }) => <h2 className="mt-10 font-display text-[26px] leading-[32px]">{children}</h2>;
 
@@ -23,10 +23,13 @@ export function PrivacyView() {
             <li>Your name and email address.</li>
             <li>One-time sign-in codes we email you (we store only a hash; each expires after 10 minutes). We never ask for a password.</li>
             <li>What you and your friends add: groups, expenses, payments, comments and friend lists.</li>
-            <li>Receipt photos you choose to upload.</li>
+            <li>Receipt and group cover photos you choose to upload. We strip location and other metadata (EXIF) from them when they arrive.</li>
+            <li>People you invite by email: their email address and the name you give them. We email them an invitation; they get an account only if they sign in.</li>
             <li>Session tokens that keep you signed in (we store only a hash; sessions expire after 30 days).</li>
             <li>Your IP address and the email you sign in with, kept in short-lived rate-limit records to stop code guessing and abuse: up to 1 hour, or 24 hours for a count of wrong codes entered for an email.</li>
+            <li>To limit invitation emails: a one-way hash of each invited address (kept up to 7 days) and a count per sender (24 hours).</li>
           </ul>
+          <p>On the web we set one cookie: your session (sign-in). Your theme choice and an offline copy of your data are kept in your browser&apos;s storage on your device; signing out clears the offline copy. We use no advertising or tracking cookies.</p>
 
           <H>Why</H>
           <p>Only to provide the service: show who owes what, keep your shared ledger in sync, and email you sign-in codes.</p>
@@ -38,17 +41,18 @@ export function PrivacyView() {
             <li>Vercel: hosting.</li>
             <li>Neon: the database that stores your account and ledger.</li>
             <li>Vercel Blob: storage for receipt photos.</li>
-            <li>Resend: sending sign-in code emails.</li>
+            <li>Resend: sending sign-in code and invitation emails.</li>
+            <li>Ably: real-time &ldquo;something changed&rdquo; signals so open apps refresh. They carry no names, amounts or other content.</li>
           </ul>
           <p>People in your groups can see the expenses, comments and receipts in those groups, and your name. Your email stays private.</p>
 
           <H>Camera and photos</H>
-          <p>The Android app asks for camera or photo access only when you attach a receipt. Nothing is uploaded unless you pick or take a photo.</p>
+          <p>The Android app asks for camera or photo access only when you attach a receipt or set a group cover. Nothing is uploaded unless you pick or take a photo.</p>
 
           <H>How long we keep it</H>
           <p>We keep your data while your account exists. Sign-in codes expire after 10 minutes; rate-limit records after at most 1 hour (IP address, email), or 24 hours (wrong-code counts per email).</p>
           <p>You can delete your account yourself in the app or on the web: Account → Delete account (you&apos;ll need to be settled up first).
-            Shared expense history stays in other people&apos;s ledgers, shown as &ldquo;Deleted user&rdquo;.{" "}
+            Shared expense history stays in other people&apos;s ledgers, shown as &ldquo;Deleted user&rdquo;, including receipts and covers you added to shared expenses and groups.{" "}
             <Link href="/delete-account" className="font-semibold underline underline-offset-4">How account deletion works</Link>.</p>
           <p>To ask what we hold about you, or for help deleting your data, email{" "}
             <a href={`mailto:${CONTACT}`} className="font-semibold underline underline-offset-4">{CONTACT}</a>. We&apos;ll respond within 30 days.</p>

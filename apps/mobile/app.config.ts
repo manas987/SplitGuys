@@ -32,6 +32,12 @@ const withNetworkSecurity: ConfigPlugin = (config) => {
   config = withAndroidManifest(config, (cfg) => {
     const app = cfg.modResults.manifest.application![0]!;
     app.$["android:networkSecurityConfig"] = "@xml/network_security_config";
+    // CAMERA / ACCESS_WIFI_STATE imply required hardware: Play would hide the app from devices without them.
+    // Receipts can come from the gallery, so neither is required (hunt #81).
+    const m = cfg.modResults.manifest;
+    const optional = ["android.hardware.camera", "android.hardware.camera.autofocus", "android.hardware.wifi"];
+    m["uses-feature"] = [...(m["uses-feature"] ?? []).filter((f) => !optional.includes(f.$["android:name"] ?? "")),
+      ...optional.map((name) => ({ $: { "android:name": name, "android:required": "false" } }) as never)];
     for (const activity of app.activity ?? []) {
       for (const filter of activity["intent-filter"] ?? []) {
         filter.data = filter.data?.filter((d) => d.$["android:scheme"] !== DEV_SCHEME);

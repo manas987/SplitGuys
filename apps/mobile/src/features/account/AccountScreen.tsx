@@ -4,11 +4,12 @@ import Constants from "expo-constants";
 import { router } from "expo-router";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
 import { useState } from "react";
-import { View } from "react-native";
+import { Linking, View } from "react-native";
 import { CurrencySheet } from "@/features/expenses/PickerSheets";
 import { errorMessage } from "@/features/format";
 import { useAuth } from "@/state/AuthProvider";
 import { getScheme, type Scheme, setScheme as saveScheme } from "@/state/theme";
+import { env } from "@/env";
 import { haptic, Avatar, Button, Card, Input, ListRow, Screen, Segmented, Text, toast, useColors, useConfirm } from "@/ui";
 
 export function AccountScreen() {
@@ -57,6 +58,9 @@ export function AccountScreen() {
               trailing={<ChevronRight color={c.textMuted} size={18} />} onPress={() => router.push("/spending")} />
             <ListRow testID="account-import" title="Import from Splitwise" trailing={<ChevronRight color={c.textMuted} size={18} />}
               onPress={() => router.push("/import")} />
+            {/* Play requires the policy reachable in the app (hunt #80). */}
+            <ListRow testID="account-privacy" title="Privacy policy" trailing={<ChevronRight color={c.textMuted} size={18} />}
+              onPress={() => void Linking.openURL(`${env.EXPO_PUBLIC_API_URL}/privacy`)} />
           </Card>
           <Text variant="micro" color="textMuted">Appearance</Text>
           <Segmented testID="account-theme" value={scheme} onChange={pickScheme}

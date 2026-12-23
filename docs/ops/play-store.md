@@ -77,12 +77,12 @@ Does the app collect or share user data? **Yes, it collects. It does not share**
 | Personal info → **Name** | Yes | App functionality, Account management | Required |
 | Personal info → **Email address** | Yes | App functionality, Account management (sign-in codes by email) | Required |
 | Financial info → **Other financial info** (expenses, amounts and payments the user enters) | Yes | App functionality | Required to use the app |
-| Photos and videos → **Photos** (receipt images the user chooses to attach) | Yes | App functionality | Optional |
+| Photos and videos → **Photos** (receipt and group cover images the user chooses to attach; metadata such as location is stripped on upload) | Yes | App functionality | Optional |
 | Messages → **Other in-app messages** (expense comments) | Yes | App functionality | Optional |
 
 - Processed ephemerally? No: the data is stored on our server.
 - **Encrypted in transit**: Yes. All API traffic is https, and the release build refuses cleartext.
-- **Users can request deletion**: Yes. In the app: Account → Delete account (confirmed with an emailed code, available once settled up). On the web: `https://<domain>/delete-account`, which is the **deletion URL** to enter in this form. Deletion removes the name, email, receipts, and group and friend memberships. Shared expenses stay, with the user shown as "Deleted user", so other people's balances stay correct. Say this in the privacy policy too.
+- **Users can request deletion**: Yes. In the app: Account → Delete account (confirmed with an emailed code, available once settled up). On the web: `https://<domain>/delete-account`, which is the **deletion URL** to enter in this form. Deletion removes the name, email, sessions, sign-in and invite-limit records, and group and friend memberships. Shared expenses stay, with the user shown as "Deleted user" (also in their activity and edit history), so other people's balances stay correct. Receipts and covers on shared expenses and groups stay with them (the privacy policy says so). Say this in the privacy policy too.
 - Not collected: location, contacts, device IDs, analytics, crash logs, app activity.
 
 ## 6. Closed testing (required before production)
@@ -103,3 +103,9 @@ Internal testing (up to 100 testers, no review) can run in parallel for fast smo
 - [ ] Bump `android.versionCode` in `apps/mobile/app.config.ts`, and bump `version` too for user-visible releases.
 - [ ] Build: `EXPO_PUBLIC_API_URL=https://… bunx expo prebuild --platform android --clean --no-install && (cd android && ./gradlew bundleRelease)`.
 - [ ] Verify the signature (release-android.md). Upload. Write release notes.
+
+## Before the Play release (hunt 2026-12-23)
+
+- **App Links (#56):** `apps/web/public/.well-known/assetlinks.json` lists only the upload key. Play re-signs installs with its **app-signing key**, so add that SHA-256 too (Play Console → Test and release → App integrity → App signing key certificate), or `/join/` links open the browser instead of the app.
+- **User-generated content (#81, decision D3):** report/block users is planned **after launch**. Content is only visible to people you share a group or expense with (no public profiles, no strangers), which keeps the UGC exposure small for now.
+- **Permissions:** camera, autofocus and Wi-Fi are declared `required="false"` (`apps/mobile/app.config.ts`).

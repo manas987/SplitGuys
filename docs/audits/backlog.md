@@ -97,6 +97,10 @@
 | B-87 | ✅ | **Fixed** (hunt #93) · Mobile delete-account: no "send a new code" button though the text said so; going back mid-delete skipped the sign-out (mutate callbacks dropped); delete could be pressed twice; a lost response then 401 signed out but kept the deleted account's cache | mobile `DeleteAccountScreen.tsx` |
 | B-88 | ✅ | **Fixed** (hunt #20) · Web composer: a picked receipt couldn't be removed, and in edit it silently replaced the old one (now Remove + "Replace the receipt" label). Duplicate-on-failed-upload and the discard prompt were fixed earlier (B-82, `mine`) | web `ExpenseComposer.tsx`, `AddExpenseModal.tsx` |
 | B-89 | ✅ | **Fixed** (hunt #78) · Mobile receipts were cropped to a strip with no full-size view and no loading state, and stayed cached on disk after sign-out; now whole (`contain`), tap for full screen, placeholder while loading, memory-only cache cleared on sign-out | mobile `ReceiptImage.tsx`, `AuthImage.tsx`, `AuthProvider.tsx` |
+| B-90 | ✅ | **Fixed** (hunt #80) · Privacy policy missed Ably, invitations to non-users, cookies/storage, covers, EXIF stripping and the invite-limit hash; the data-safety doc wrongly said deletion removes receipts; no privacy link in the apps (now in Account on web and mobile) | web `PrivacyView.tsx`, `AccountView.tsx`, mobile `AccountScreen.tsx`, `docs/ops/play-store.md` |
+| B-91 | ✅ | **Fixed** (hunt #81) · Camera/Wi-Fi were implied required hardware on Play (now `uses-feature required=false`); release doc permission list missed ACCESS_WIFI_STATE; no licence (MIT `LICENSE`, D4) | `apps/mobile/app.config.ts`, `docs/ops/release-android.md`, `LICENSE` |
+| B-92 | open | (hunt #81, D3) · Report/block users: after launch. Content is visible only to people you share a group/expense with | `docs/ops/play-store.md` |
+| B-93 | open | (hunt #56) · `assetlinks.json` lacks Play's app-signing SHA-256, so App Links fail for Play installs. Needs the fingerprint from Play Console → App integrity | `apps/web/public/.well-known/assetlinks.json` |
 
 ## U: UX and UI
 
