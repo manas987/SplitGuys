@@ -62,3 +62,16 @@ test("restore: a friend removal committing between the check and the lock wins",
   blocker.release();
   expect(await restoring).toBe("NOT_PARTICIPANT_ELIGIBLE");
 });
+
+test("hunt #5: editing a non-group expense doesn't re-create a friendship two participants removed; a newcomer is befriended", async () => {
+  const [a, b, c, d] = [await makeUser(), await makeUser(), await makeUser(), await makeUser()];
+  await makeFriends(a, b); await makeFriends(a, c); await makeFriends(a, d);
+  const e = await makeExpense({ by: a, participants: [a, b, c] }); // a paid: b and c owe only a
+  const pair = (x: { id: string }, y: { id: string }) => [x.id, y.id].sort();
+  await pool().query("DELETE FROM friendships WHERE user_low = $1 AND user_high = $2", pair(b, c)); // b and c owe each other nothing
+  await updateExpense(pool(), a.id, e.id, expenseInput({ description: "Typo fixed", payers: paidBy(a.id), split: equal(a, b, c, d) }));
+  const has = async (x: { id: string }, y: { id: string }) =>
+    (await pool().query("SELECT 1 FROM friendships WHERE user_low = $1 AND user_high = $2", pair(x, y))).rowCount === 1;
+  expect(await has(b, c)).toBe(false);
+  expect(await has(b, d)).toBe(true); // d is new on it
+});

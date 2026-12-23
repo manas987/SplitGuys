@@ -97,6 +97,7 @@ export async function lockEligible(c: Db, me: string, groupId: string | null, us
 
 /** Insert (or full-replace when `id` is given) the expense row and its shares. Returns the id. */
 export async function writeExpense(c: Db, me: string, d: ExpenseData, id?: string): Promise<string> {
+  let before: string[] = []; // on edit: who was already on it
   const vals = [
     d.groupId, d.description, d.details ?? null, d.category, String(d.amountMinor), d.currencyCode, d.date,
     d.splitType === "payment", d.splitType, stringify(d.splitInput), me,
@@ -108,7 +109,8 @@ export async function writeExpense(c: Db, me: string, d: ExpenseData, id?: strin
          updated_by = $11, updated_at = now() WHERE id = $12`,
       [...vals, id],
     );
-    await c.query("DELETE FROM expense_shares WHERE expense_id = $1", [id]);
+    const gone = await c.query<{ user_id: string }>("DELETE FROM expense_shares WHERE expense_id = $1 RETURNING user_id", [id]);
+    before = gone.rows.map((r) => r.user_id);
   } else {
     const { rows } = await c.query<{ id: string }>(
       `INSERT INTO expenses (id, group_id, description, details, category, amount_minor, currency_code, date,
@@ -123,12 +125,13 @@ export async function writeExpense(c: Db, me: string, d: ExpenseData, id?: strin
      SELECT $1, unnest($2::uuid[]), unnest($3::bigint[]), unnest($4::bigint[])`,
     [id, d.shares.map((s) => s.userId), d.shares.map((s) => String(s.paidMinor)), d.shares.map((s) => String(s.owedMinor))],
   );
-  // Non-group expenses befriend every pair of participants (as in the original Splitwise app).
+  // Non-group expenses befriend every pair of participants (as in the original Splitwise app). On an edit only
+  // pairs with someone new: a typo fix must not re-create a friendship two settled people removed (hunt #5).
   if (!d.groupId)
     await c.query(
       `INSERT INTO friendships (user_low, user_high) SELECT a, b FROM unnest($1::uuid[]) a, unnest($1::uuid[]) b
-       WHERE a < b ON CONFLICT DO NOTHING`,
-      [d.shares.map((s) => s.userId)],
+       WHERE a < b AND NOT (a = ANY($2::uuid[]) AND b = ANY($2::uuid[])) ON CONFLICT DO NOTHING`,
+      [d.shares.map((s) => s.userId), before],
     );
   return id;
 }
