@@ -41,7 +41,7 @@ describe("buildExpenseInput", () => {
 
   test("no group and nobody else → blocked; a group with only me is fine", () => {
     const solo = { ...newForm({ me: A, people: [A], currencyCode: "USD", groupId: null, date: "2026-12-01" }), description: "Lunch", amount: "5" };
-    expect(buildExpenseInput(solo)).toEqual({ ok: false, code: "NO_ONE_ELSE", error: "Pick a group or a friend to split with" });
+    expect(buildExpenseInput(solo)).toEqual({ ok: false, code: "NO_ONE_ELSE", error: "Pick a group, or split it with a friend and include yourself" });
     expect(buildExpenseInput({ ...solo, groupId: "g1" }).ok).toBe(true);
   });
 
@@ -218,4 +218,14 @@ test("hunt #18: untick and re-tick someone keeps an imported expense's several p
   const kept = { ...f, kept: { money: moneyKey(f), payers: [], split: { type: "equal", userIds: [] } } } as ExpenseForm;
   const again = { ...kept, included: ["b", "c", "a"] }; // same people, toggled back in another order
   expect(hasKeptPayers(again)).toBe(true);
+});
+
+test("hunt #23: a non-group split the server refuses is blocked in the form (me left out, or only me)", () => {
+  const f = { ...newForm({ me: A, people: [A, B, C], currencyCode: "USD", groupId: null, date: "2026-12-01" }), description: "Lunch", amount: "9" };
+  expect(buildExpenseInput(f, A).ok).toBe(true);
+  const notMe = { ...f, payer: B, people: [A, B, C], splitType: "exact" as const, values: { [A]: "0", [B]: "0", [C]: "9" } };
+  expect(buildExpenseInput(notMe, A)).toMatchObject({ ok: false, code: "NO_ONE_ELSE" });
+  const onlyMe = { ...f, splitType: "exact" as const, values: { [A]: "9", [B]: "0", [C]: "0" } };
+  expect(buildExpenseInput(onlyMe, A)).toMatchObject({ ok: false, code: "NO_ONE_ELSE" });
+  expect(buildExpenseInput({ ...onlyMe, groupId: "g1" }, A).ok).toBe(true); // groups have no such rule
 });

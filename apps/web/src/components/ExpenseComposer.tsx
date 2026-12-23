@@ -84,7 +84,7 @@ export function ExpenseComposer(p: Props) {
     });
   };
 
-  const result = buildExpenseInput(form);
+  const result = buildExpenseInput(form, me.id);
   const dirty = isDirty(withPeople(p.initial, form.people), form) || !!receipt; // a joined member isn't an edit
   // Braces: a value returned here would become the effect cleanup (and crash when React calls it).
   useEffect(() => { p.onDirty?.(dirty); }, [dirty]); // eslint-disable-line react-hooks/exhaustive-deps

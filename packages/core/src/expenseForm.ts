@@ -58,7 +58,7 @@ const MESSAGES: Record<FormErrorCode, string> = {
   DESCRIPTION: "Add a description",
   AMOUNT: "Enter a valid amount",
   INVALID_NUMBER: "Check the amounts",
-  NO_ONE_ELSE: "Pick a group or a friend to split with",
+  NO_ONE_ELSE: "Pick a group, or split it with a friend and include yourself",
   NO_PAYERS: "Who paid?",
   NO_PARTICIPANTS: "Pick at least one person",
   DUPLICATE_USER: "Someone is listed twice",
@@ -149,7 +149,8 @@ function wireSplit(s: SplitInput): WireSplit {
 
 export type BuildResult = { ok: true; body: ExpenseBody; shares: Share[] } | { ok: false; code: FormErrorCode; error: string };
 
-export function buildExpenseInput(f: ExpenseForm): BuildResult {
+/** `me`: checks the server's non-group rule (2+ people with a share, me among them) before Save (hunt #23). */
+export function buildExpenseInput(f: ExpenseForm, me?: string): BuildResult {
   try {
     if (!f.description.trim()) fail("DESCRIPTION");
     let amountMinor = 0n;
@@ -164,6 +165,7 @@ export function buildExpenseInput(f: ExpenseForm): BuildResult {
     const payers = kept ? kept.payers.map((p) => ({ userId: p.userId, amountMinor: BigInt(p.amountMinor) })) : [{ userId: f.payer, amountMinor }];
     const split = splitOf(f);
     const shares = computeShares({ amountMinor, payers, split });
+    if (!f.groupId && me && (shares.length < 2 || !shares.some((s) => s.userId === me))) fail("NO_ONE_ELSE");
     const details = f.details.trim();
     return {
       ok: true,

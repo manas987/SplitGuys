@@ -80,7 +80,7 @@ export function ExpenseFormScreen({ initial, expense }: { initial: With; expense
   if (!form || !me) return <Screen><Header close title={title} testID="expense-close" />{failed ? <ErrorState message={errorMessage(failed.error)!} onRetry={failed.retry} /> : <Loading />}</Screen>;
   const set = (p: Partial<ExpenseForm>) => setMade((b) => b && { ...b, form: { ...b.form, ...p } });
   const gone = [...(left ?? [])].filter((id) => form.payer === id || form.included.includes(id));
-  const built = buildExpenseInput(form);
+  const built = buildExpenseInput(form, me.id);
   // The picked group/friends haven't loaded yet: the form still holds the previous pick (hunt #13).
   const behind = made?.builtFor !== withKey;
   const nameOf = (id: string) => people.find((p) => p.id === id)?.name ?? "Someone";

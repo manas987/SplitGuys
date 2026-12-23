@@ -107,6 +107,7 @@
 | B-97 | ✅ | **Fixed** (hunt #37) · A response whose body dropped mid-way threw a plain error (not `NetworkError`, so queued writes didn't wait and retry), and the timeout stopped at the headers, so a stalled body hung forever; the client's timeout now covers the body | api-client `client.ts` |
 | B-98 | ✅ | **Fixed** (hunt #83, #85) · "Load more" skipped rows when the cursor expense's date was edited between pages (the boundary date now comes from the cursor); two removals of the same friend at once logged "friend removed" twice | `expensesService.ts`, `friendsService.ts` |
 | B-99 | ✅ | **Fixed** (hunt #24) · Add expense, edit and Settle up spun forever (or said "all settled up") when the group, friends or balances couldn't load (offline and uncached, or a 404/500): they now show the error with Try again | mobile `usePeople.ts`, `ExpenseFormScreen.tsx`, `SettleScreen.tsx`; web `SettleUpModal.tsx`, `AddExpenseModal.tsx` |
+| B-100 | ✅ | **Fixed** (hunt #23) · A non-group split that left me out, or had only me with a share, passed the form, closed as "added", then failed 422 in the queue (core `buildExpenseInput(form, me)` now applies the server's rule); a comma in a percent field became thousands for JPY/KWD ("3,5%" → 35%) | core `expenseForm.ts`; web `ExpenseComposer.tsx`, `SplitEditor.tsx`; mobile `ExpenseFormScreen.tsx`, `SplitSheet.tsx` |
 
 ## U: UX and UI
 
