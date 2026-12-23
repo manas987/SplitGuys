@@ -3,7 +3,8 @@ import { z } from "zod";
 import { Email, Name, Uuid } from "./common";
 
 /** A Splitwise "Export as spreadsheet" file, as text. Generous cap: years of a busy group are ~1 MB. */
-const Csv = z.string().min(1).max(2_000_000);
+export const MAX_CSV_CHARS = 2_000_000;
+const Csv = z.string().min(1).max(MAX_CSV_CHARS);
 
 export const ImportPreviewInput = z.object({ csv: Csv });
 

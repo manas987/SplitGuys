@@ -31,3 +31,19 @@ describe("import picks", () => {
     ]);
   });
 });
+
+test("hunt #72: picks the server would refuse are caught here (email shape, same email twice, long name)", () => {
+  const me = { choice: "me", email: "", name: "Me" };
+  const nu = (email: string, name = "N") => ({ choice: "new", email, name });
+  expect(picksProblem([me, nu("a@b.c")])).toBe("Add an email for everyone new."); // zod refuses a 1-letter TLD
+  expect(picksProblem([me, nu("a..b@x.com")])).toBe("Add an email for everyone new.");
+  expect(picksProblem([me, nu("a@x.com"), nu("A@x.com ")])).toBe("Two people have the same email.");
+  expect(picksProblem([me, nu("a@x.com", "x".repeat(101))])).toBe("Names can be up to 100 characters.");
+  expect(picksProblem([me, nu("ok@x.com")])).toBeNull();
+});
+
+test("hunt #72: group name from a re-downloaded or non-ASCII file name", () => {
+  expect(groupNameFromFile("dharma-valley_2026-12-13_export (1).csv")).toBe("Dharma Valley");
+  expect(groupNameFromFile("café-crew_2026-12-13_export.csv")).toBe("Café Crew");
+  expect(groupNameFromFile("o'brien flat.csv")).toBe("O'brien Flat");
+});

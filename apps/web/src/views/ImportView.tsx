@@ -61,6 +61,7 @@ export function ImportView() {
           <span className="text-[13px] text-muted">{file ? "Choose a different file" : "or drop the .csv here"}</span>
           <input data-testid="import-file" type="file" accept=".csv,text/csv" className="sr-only" onChange={(e) => { choose(e.target.files?.[0]); e.target.value = ""; }} /* the same file again retries (hunt #97) */ />
         </label>
+        {preview.isPending && <p role="status" className="text-[13px] text-muted">Checking the file…</p>}{/* hunt #72 */}
         <FormError testId="import-error">{preview.isPending ? null : message(preview.error)}</FormError>
       </section>
 

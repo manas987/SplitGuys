@@ -5,6 +5,7 @@ import { useImportSplitwise, usePreviewSplitwise } from "@repo/api-client/react"
 import * as DocumentPicker from "expo-document-picker";
 import { router } from "expo-router";
 import { useState } from "react";
+import { MAX_CSV_CHARS } from "@repo/validator";
 import { View } from "react-native";
 import { errorMessage } from "@/features/format";
 import { Button, Card, Header, Input, Screen, Segmented, Text, toast, useColors } from "@/ui";
@@ -33,20 +34,35 @@ export function ImportScreen() {
   const [device, setDevice] = useState<keyof typeof STEPS>("phone");
   const [file, setFile] = useState<{ name: string; text: string } | null>(null);
   const [readErr, setReadErr] = useState<string | null>(null);
+  const [reading, setReading] = useState(false);
   const [groupName, setGroupName] = useState("");
   const [picks, setPicks] = useState<ImportPick[]>([]);
   const p = preview.data;
 
+  // Not mid-import (it would detach the running one) or mid-read; picker failures and huge files say so (hunt #72).
   const choose = async () => {
-    // ponytail: "*/*" because Android labels downloaded .csv files inconsistently; the server rejects non-CSV.
-    const r = await DocumentPicker.getDocumentAsync({ type: "*/*", copyToCacheDirectory: true });
-    const a = r.canceled ? null : r.assets[0];
-    if (!a) return;
-    setReadErr(null);
-    const text = await fetch(a.uri).then((x) => x.text()).catch(() => null);
-    if (text === null) return setReadErr("Couldn't read that file. Try saving it again.");
-    setFile({ name: a.name, text });
-    setGroupName(groupNameFromFile(a.name));
+    if (reading || run.isPending) return;
+    setReading(true);
+    try {
+      // ponytail: "*/*" because Android labels downloaded .csv files inconsistently; the server rejects non-CSV.
+      const r = await DocumentPicker.getDocumentAsync({ type: "*/*", copyToCacheDirectory: true });
+      const a = r.canceled ? null : r.assets[0];
+      if (!a) return;
+      setReadErr(null);
+      if ((a.size ?? 0) > MAX_CSV_CHARS * 4) return setReadErr("This file is too large to import.");
+      const text = await fetch(a.uri).then((x) => x.text()).catch(() => null);
+      if (text === null) return setReadErr("Couldn't read that file. Try saving it again.");
+      if (text.length > MAX_CSV_CHARS) return setReadErr("This file is too large to import.");
+      load(a.name, text);
+    } catch {
+      setReadErr("Couldn't open the file picker. Try again.");
+    } finally {
+      setReading(false);
+    }
+  };
+  const load = (name: string, text: string) => {
+    setFile({ name, text });
+    setGroupName(groupNameFromFile(name));
     run.reset();
     preview.mutate(text, { onSuccess: (res) => setPicks(initialPicks(res)) });
   };
@@ -76,7 +92,7 @@ export function ImportScreen() {
         </>
       ) : null}
       <Button testID="import-choose" label={file ? `Choose a different file` : "Choose file"} variant={p ? "secondary" : "primary"}
-        loading={preview.isPending} onPress={() => void choose()} />
+        loading={preview.isPending || reading} disabled={run.isPending} onPress={() => void choose()} />
       {file && !p && !preview.isPending ? <Text variant="caption" color="textMuted">{file.name}</Text> : null}
       {readErr ?? (preview.isPending ? null : errorMessage(preview.error)) ? (
         <Text testID="import-error" color="danger">{readErr ?? errorMessage(preview.error)}</Text>
