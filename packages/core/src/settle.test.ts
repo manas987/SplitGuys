@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { groupSettleDebts, mineFirst, sanitizeAmountInput, settleAmount } from "./settle";
+import { minusPending, groupSettleDebts, mineFirst, sanitizeAmountInput, settleAmount } from "./settle";
 
 test("settleAmount allows partial payments and says what's still owed", () => {
   expect(settleAmount("4.5", 1000n, "USD")).toEqual({ ok: true, minor: 450n, rest: 550n });
@@ -42,4 +42,11 @@ test("audit: comma is a decimal mark only for 2-decimal currencies; a thousands 
   expect(sanitizeAmountInput("1,000", "1,00", "KWD")).toBe("1000");
   expect(sanitizeAmountInput("1,000", "1,00", "JPY")).toBe("1000");
   expect(sanitizeAmountInput("1,5", "1")).toBe("1.5"); // no currency: old behaviour
+});
+
+test("hunt #6: payments still waiting to sync come off their debt; a fully covered debt is gone", () => {
+  const d = (to: string, amountMinor: string) => ({ groupId: "g", fromUserId: "me", toUserId: to, currencyCode: "USD", amountMinor });
+  const pending = [{ groupId: "g", userIds: ["me", "al"], currencyCode: "USD", amountMinor: "400" }, { groupId: "g", userIds: ["me", "bo"], currencyCode: "USD", amountMinor: "900" }];
+  expect(minusPending([d("al", "1000"), d("bo", "900"), d("cy", "100")], pending)).toEqual([d("al", "600"), d("cy", "100")]);
+  expect(minusPending([d("al", "1000")], [{ ...pending[0]!, currencyCode: "EUR" }])).toEqual([d("al", "1000")]); // other currency
 });

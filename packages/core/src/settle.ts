@@ -2,6 +2,7 @@
 import { getCurrency } from "./currencies";
 import { formatMoney, parseMoney } from "./money";
 import type { Minor } from "./types";
+import type { GroupDebt } from "./debts";
 
 export type SettleResult = { ok: true; minor: Minor; rest: Minor } | { ok: false; error: string };
 
@@ -60,4 +61,21 @@ export function selectDebt<D extends Identified>(
       ? debts.find((d) => d.fromUserId === preset.from && d.toUserId === preset.to && d.currencyCode === preset.currency && (!preset.groupId || d.groupId === preset.groupId))
       : debts[0];
   return { key: key ?? (debt ? debtKey(debt) : null), debt: debt ?? null, gone: !debt && !!(key || preset) };
+}
+
+/** A queued payment, as the "Waiting to sync" list has it: userIds = [from, to]. */
+type PendingPay = { groupId?: string | null; userIds: string[]; currencyCode?: string; amountMinor?: string };
+
+/**
+ * Debts less the payments still waiting to sync, so Settle up can't record the same debt twice while offline
+ * (hunt #6). A debt paid in full drops out.
+ */
+export function minusPending<D extends GroupDebt>(debts: D[], pending: PendingPay[]): D[] {
+  return debts.flatMap((d) => {
+    const paid = pending
+      .filter((p) => (p.groupId ?? null) === d.groupId && p.userIds[0] === d.fromUserId && p.userIds[1] === d.toUserId && p.currencyCode === d.currencyCode)
+      .reduce((a, p) => a + BigInt(p.amountMinor ?? "0"), 0n);
+    const left = BigInt(d.amountMinor) - paid;
+    return left > 0n ? [{ ...d, amountMinor: String(left) }] : [];
+  });
 }

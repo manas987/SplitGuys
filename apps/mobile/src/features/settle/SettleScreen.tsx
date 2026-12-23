@@ -1,5 +1,5 @@
-import { held, queries, useApi, useCreatePayment, useMe } from "@repo/api-client/react";
-import { debtKey, friendSettleDebts, groupSettleDebts, type GroupDebt, mineFirst, selectDebt, todayIso, sanitizeAmountInput, shortDate, toDecimalString } from "@repo/core";
+import { held, queries, useApi, useCreatePayment, useMe, usePendingWrites } from "@repo/api-client/react";
+import { debtKey, friendSettleDebts, groupSettleDebts, type GroupDebt, mineFirst, minusPending, selectDebt, todayIso, sanitizeAmountInput, shortDate, toDecimalString } from "@repo/core";
 import { onlineManager, useQuery } from "@tanstack/react-query";
 import { randomUUID } from "expo-crypto";
 import { useLocalSearchParams } from "expo-router";
@@ -32,7 +32,9 @@ export function SettleScreen() {
   const [draftId] = useState(randomUUID); // a double tap re-sends the same payment; the server records it once
   const sent = useRef(false);
 
-  const debts = group.data ? groupSettleDebts(group.data, me) : friend.data ? mineFirst(friendSettleDebts(friend.data.user.id, me, friend.data.groups), me) : [];
+  // Payments still waiting to sync come off their debt: recording the same debt twice offline was possible (hunt #6).
+  const queued = usePendingWrites().filter((w) => w.kind === "payment" && !w.final);
+  const debts = minusPending(group.data ? groupSettleDebts(group.data, me) : friend.data ? mineFirst(friendSettleDebts(friend.data.user.id, me, friend.data.groups), me) : [], queued);
   const groupName = (id: string | null) => friend.data?.groups.find((g) => g.groupId === id)?.groupName ?? "Non-group";
   const users = group.data?.members ?? (friend.data ? [friend.data.user] : []);
   const nameOf = (id: string) => (id === me ? "You" : users.find((u) => u.id === id)?.name ?? "Someone");

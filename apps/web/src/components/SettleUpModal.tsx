@@ -2,8 +2,8 @@
 // ?settle=1&groupId|friendId[&from&to&currency] → record a payment. from/to/currency only pick which live
 // debt starts selected: the amount owed (and the cap) always come from current balances, never the URL.
 import { onlineManager } from "@tanstack/react-query";
-import { useBalances, useCreatePayment, useMe } from "@repo/api-client/react";
-import { debtKey, formatMoney, friendSettleDebts, type GroupDebt, groupSettleDebts, mineFirst, sanitizeAmountInput, selectDebt, settleAmount, todayIso, toDecimalString } from "@repo/core";
+import { useBalances, useCreatePayment, useMe, usePendingWrites } from "@repo/api-client/react";
+import { debtKey, formatMoney, friendSettleDebts, type GroupDebt, groupSettleDebts, mineFirst, minusPending, sanitizeAmountInput, selectDebt, settleAmount, todayIso, toDecimalString } from "@repo/core";
 import type { PublicUser } from "@repo/validator/responses";
 import { ArrowRight, Calendar, Check } from "lucide-react";
 import { useState } from "react";
@@ -51,14 +51,15 @@ export function SettleUpModal({ onClose, groupId, friendId, preset }: Props) {
   if (me) users.set(me.id, { id: me.id, name: me.name, status: me.status });
 
   let options: GroupDebt[] = [];
+  const queued = usePendingWrites().filter((w) => w.kind === "payment" && !w.final); // off their debt (hunt #6)
   const loading = !me || (groupId && !group.data) || (fid && !friend.data) || (!groupId && !fid && !balances.data);
   // A failed load with nothing cached: an error with retry, not an endless skeleton (hunt #24).
   const failed = groupId ? !group.data && group.error : fid ? !friend.data && friend.error : !balances.data && balances.error;
   const retry = () => void (groupId ? group.refetch() : fid ? friend.refetch() : balances.refetch());
   if (me && group.data) {
-    options = groupSettleDebts(group.data, me.id);
+    options = minusPending(groupSettleDebts(group.data, me.id), queued);
   } else if (me && friend.data) {
-    options = mineFirst(friendSettleDebts(friend.data.user.id, me.id, friend.data.groups), me.id);
+    options = minusPending(mineFirst(friendSettleDebts(friend.data.user.id, me.id, friend.data.groups), me.id), queued);
   }
   const where = (o: GroupDebt) => (fid ? ` · ${friend.data?.groups.find((g) => g.groupId === o.groupId)?.groupName ?? "Non-group"}` : "");
   const friendsToPick = !groupId && !fid ? (balances.data?.friends ?? []).filter((f) => f.balances.some((b) => BigInt(b.amountMinor) !== 0n)) : [];
