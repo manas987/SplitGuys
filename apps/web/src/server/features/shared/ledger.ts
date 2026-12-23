@@ -98,3 +98,20 @@ export async function myDebts(db: Db, me: string): Promise<GroupedDebt[]> {
   const inGroups = (await groupDebts(db, groups)).filter((d) => d.fromUserId === me || d.toUserId === me);
   return [...nonGroup, ...inGroups];
 }
+
+/**
+ * Ids of the newest payments I recorded in a group, or that a friend and I are both in (any group or none), deleted
+ * ones too: the server has these, so a queued copy is never applied again (createOnce). Read this BEFORE the
+ * balances, so each id is already in them (or deleted); read after, it could name one they lack (B-116).
+ * ponytail: newest 20, and one saved between this read and the balances still counts twice until it syncs (ms).
+ */
+export async function recordedPayments(db: Db, me: string, f: { groupId: string } | { friendId: string }): Promise<string[]> {
+  const both = "JOIN expense_shares a ON a.expense_id = e.id AND a.user_id = $1 JOIN expense_shares b ON b.expense_id = e.id AND b.user_id = $2";
+  const { rows } = await db.query<{ id: string }>(
+    `SELECT e.id FROM expenses e ${"groupId" in f ? "" : both}
+     WHERE e.is_payment AND e.created_by = $1 ${"groupId" in f ? "AND e.group_id = $2" : ""}
+     ORDER BY e.created_at DESC, e.id DESC LIMIT 20`,
+    [me, "groupId" in f ? f.groupId : f.friendId],
+  );
+  return rows.map((r) => r.id);
+}

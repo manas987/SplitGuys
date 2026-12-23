@@ -1,6 +1,6 @@
 # Mobile features
 
-> Per-folder notes for `apps/mobile/src/features`: the expense form, settle, groups, import, spending, join and the rest. Last verified against code: 2026-12-22.
+> Per-folder notes for `apps/mobile/src/features`: the expense form, settle, groups, import, spending, join and the rest. Last verified against code: 2026-12-23.
 
 ## Files
 | Path | Role |
@@ -32,7 +32,7 @@
 - `CategoryTile`, `categoryLabel` (bare "Other" names its group).
 
 ### Settle (`settle/`)
-- `SettleScreen` params `groupId | friendId`, optional `from`, `to`, `currency`. Group → core `groupSettleDebts(group, me)` (simplified or original debts per the group's setting); friend → `mineFirst(friendSettleDebts(friendId, me, groups), me)` from `queries.friend`. `pickDebt` preselects a deep-linked debt. Amount + date → `paymentBody(debt, amount, date)` → `useCreatePayment().fire`, haptic, toast, back. Partial payments show "₹X still owed after this"; more than owed is refused (no advances).
+- `SettleScreen` params `groupId | friendId`, optional `from`, `to`, `currency`. Group → core `groupSettleDebts(group, me)` (simplified or original debts per the group's setting); friend → `mineFirst(friendSettleDebts(friendId, me, groups), me)` from `queries.friend`. `pickDebt` preselects a deep-linked debt. Amount + date → `paymentBody(debt, amount, date)` → `useCreatePayment().fire`, haptic, toast, back. Partial payments show "₹X still owed after this"; more than owed is refused (no advances). Queued payments come off their debt (core `minusPending`) unless the same response lists them in `recordedPaymentIds` (already counted, B-116); `countPending` drives the "Counting N payments still waiting to sync" note.
 - `settle.ts`: `paymentBody` (core `settleAmount`: valid, > 0, ≤ owed; returns `rest`), `pickDebt`. The screen keeps the chosen debt's key, not a copy, so amounts stay live; once paid it shows "That balance is already settled." (core `selectDebt`).
 - Expense form: an imported multi-payer expense keeps its payers until money changes (a note says so); a stale edit is refused with a toast.
 

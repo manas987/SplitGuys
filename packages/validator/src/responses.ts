@@ -38,6 +38,8 @@ export type FriendDetail = Friend & {
     groupName: string | null;
     balances: Money[];
   }[];
+  /** As `GroupDetail.recordedPaymentIds`, for payments this friend and I are both in (any group or none). */
+  recordedPaymentIds?: string[];
 };
 
 export type Group = {
@@ -59,6 +61,11 @@ export type GroupDetail = Group & {
   originalDebts: Debt[];
   simplifiedDebts: Debt[];
   totals: GroupTotal[];
+  /**
+   * The newest 20 payments I recorded here (deleted ones too), read before the balances: each is already in them
+   * (or deleted). Settle up doesn't take a queued payment with one of these ids off again (B-116). Old servers omit it.
+   */
+  recordedPaymentIds?: string[];
 };
 
 /** Stored exactly as submitted, i.e. the request (wire) form with money as strings. */

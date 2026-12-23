@@ -170,6 +170,7 @@ export type PendingWrite = {
   userIds: string[];
   failed?: string; // the server rejected it: shown until dismissed
   final?: boolean; // rejected for good (isFinalError): dismiss only, a retry can't work
+  id?: string; // payments: the id it is sent with (Settle up skips it once the server lists it, B-116)
 };
 
 const people = (b: ExpenseInputBody | ExpenseUpdateBody) => [
@@ -217,7 +218,7 @@ function describe(name: Queued, v: any, key: number, lookup: Lookup): PendingWri
     }
     case "createPayment": {
       const p = v as PaymentInputBody;
-      return { key, kind: "payment", description: "Payment", amountMinor: String(p.amountMinor), currencyCode: p.currencyCode, groupId: p.groupId, userIds: [p.fromUserId, p.toUserId] };
+      return { key, kind: "payment", id: p.id, description: "Payment", amountMinor: String(p.amountMinor), currencyCode: p.currencyCode, groupId: p.groupId, userIds: [p.fromUserId, p.toUserId] };
     }
   }
 }

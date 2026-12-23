@@ -1,5 +1,5 @@
 import { held, queries, useApi, useCreatePayment, useMe, usePendingWrites } from "@repo/api-client/react";
-import { debtKey, friendSettleDebts, groupSettleDebts, type GroupDebt, mineFirst, minusPending, selectDebt, todayIso, sanitizeAmountInput, shortDate, toDecimalString } from "@repo/core";
+import { countPending, debtKey, friendSettleDebts, groupSettleDebts, type GroupDebt, mineFirst, minusPending, selectDebt, todayIso, sanitizeAmountInput, shortDate, toDecimalString } from "@repo/core";
 import { onlineManager, useQuery } from "@tanstack/react-query";
 import { randomUUID } from "expo-crypto";
 import { useLocalSearchParams } from "expo-router";
@@ -33,9 +33,12 @@ export function SettleScreen() {
   const sent = useRef(false);
 
   // Payments still waiting to sync come off their debt: recording the same debt twice offline was possible (hunt #6).
+  // Not ones the server already has: `recorded` comes in the same response as the debts, which include them (B-116).
   const queued = usePendingWrites().filter((w) => w.kind === "payment");
-  const sending = queued.filter((w) => !w.failed).length; // failed ones aren't counted (minusPending)
-  const debts = minusPending(group.data ? groupSettleDebts(group.data, me) : friend.data ? mineFirst(friendSettleDebts(friend.data.user.id, me, friend.data.groups), me) : [], queued);
+  const owed = group.data ? groupSettleDebts(group.data, me) : friend.data ? mineFirst(friendSettleDebts(friend.data.user.id, me, friend.data.groups), me) : [];
+  const recorded = (group.data ?? friend.data)?.recordedPaymentIds;
+  const debts = minusPending(owed, queued, recorded);
+  const sending = countPending(owed, queued, recorded); // only the ones taken off here
   const groupName = (id: string | null) => friend.data?.groups.find((g) => g.groupId === id)?.groupName ?? "Non-group";
   const users = group.data?.members ?? (friend.data ? [friend.data.user] : []);
   const nameOf = (id: string) => (id === me ? "You" : users.find((u) => u.id === id)?.name ?? "Someone");

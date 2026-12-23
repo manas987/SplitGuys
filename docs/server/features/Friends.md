@@ -14,7 +14,7 @@
 - **balancesWith(me)**: `loadLedger({userId: me})` → core `friendBalances` → `Map<userId, Money[]>` (+ = they owe me), across groups and non-group.
 - **List**: users in my friendships, by name, each with `balances`.
 - **Add**: tx → `findOrInvite(email, name?)` (unknown email → `invited` placeholder; no name → 400; deleted account → 422) → self → 400 → `befriend` (exists → 409 `ALREADY_FRIENDS`) → log `friend_added {userId, name}`. After commit `sendInvites` mails new placeholders.
-- **Get**: must be a friend (404). Returns total balances plus `groups[]`: every non-deleted group we're both in, plus any group with a non-zero balance between us, plus a `{groupId: null}` row for non-group balances. Group balances come from each group's settleable debts (`myDebts`), so they match the group page and the payment cap (hunt B9).
+- **Get**: must be a friend (404). Returns total balances plus `groups[]`: every non-deleted group we're both in, plus any group with a non-zero balance between us, plus a `{groupId: null}` row for non-group balances. Group balances come from each group's settleable debts (`myDebts`), so they match the group page and the payment cap (hunt B9). `recordedPaymentIds` (B-116): the newest 20 payments I created that we're both in (any group or none, deleted ones too), read before `myDebts`, so Settle up doesn't count a payment whose reply was lost twice.
 - **Remove**: must be friends (404); any balance → 409 `BALANCE_NOT_ZERO`; else delete the pair and log `friend_removed`.
 - Friendships are also created implicitly: non-group expenses befriend all participants (`Expenses/expenseWrite.ts` `writeExpense`), adding a member by email befriends the adder (`Groups/membersService.ts`).
 
@@ -32,7 +32,7 @@
 - Non-group expenses may only include my friends (`checkEligibility`).
 
 ## Tests
-`Friends/friendsService.test.ts`: list order and balances, add (existing, invited, self, duplicate), detail breakdown, remove with/without balance, route codes.
+`Friends/friendsService.test.ts`: list order and balances, add (existing, invited, self, duplicate), detail breakdown, remove with/without balance, route codes. `Payments/recorded.test.ts`: `recordedPaymentIds`.
 
 ## Gotchas
 - `/friends/:id` and `?friendId=` also open for people you share a live group or expense with (`canSeeUser`).

@@ -3,7 +3,7 @@
 // debt starts selected: the amount owed (and the cap) always come from current balances, never the URL.
 import { onlineManager } from "@tanstack/react-query";
 import { useBalances, useCreatePayment, useMe, usePendingWrites } from "@repo/api-client/react";
-import { debtKey, formatMoney, friendSettleDebts, type GroupDebt, groupSettleDebts, mineFirst, minusPending, sanitizeAmountInput, selectDebt, settleAmount, todayIso, toDecimalString } from "@repo/core";
+import { countPending, debtKey, formatMoney, friendSettleDebts, type GroupDebt, groupSettleDebts, mineFirst, minusPending, sanitizeAmountInput, selectDebt, settleAmount, todayIso, toDecimalString } from "@repo/core";
 import type { PublicUser } from "@repo/validator/responses";
 import { ArrowRight, Calendar, Check } from "lucide-react";
 import { useState } from "react";
@@ -50,18 +50,18 @@ export function SettleUpModal({ onClose, groupId, friendId, preset }: Props) {
   balances.data?.friends.forEach((f) => users.set(f.user.id, f.user));
   if (me) users.set(me.id, { id: me.id, name: me.name, status: me.status });
 
-  let options: GroupDebt[] = [];
-  const queued = usePendingWrites().filter((w) => w.kind === "payment"); // still sending: off their debt (hunt #6)
-  const sending = queued.filter((w) => !w.failed).length;
+  // Still sending: off their debt (hunt #6), unless the server already has it: `recorded` comes in the same
+  // response as the debts, which include it (B-116).
+  const queued = usePendingWrites().filter((w) => w.kind === "payment");
+  const owed: GroupDebt[] = !me ? [] : group.data ? groupSettleDebts(group.data, me.id)
+    : friend.data ? mineFirst(friendSettleDebts(friend.data.user.id, me.id, friend.data.groups), me.id) : [];
+  const recorded = (group.data ?? friend.data)?.recordedPaymentIds;
+  const options = minusPending(owed, queued, recorded);
+  const sending = countPending(owed, queued, recorded); // only the ones taken off here
   const loading = !me || (groupId && !group.data) || (fid && !friend.data) || (!groupId && !fid && !balances.data);
   // A failed load with nothing cached: an error with retry, not an endless skeleton (hunt #24).
   const failed = groupId ? !group.data && group.error : fid ? !friend.data && friend.error : !balances.data && balances.error;
   const retry = () => void (groupId ? group.refetch() : fid ? friend.refetch() : balances.refetch());
-  if (me && group.data) {
-    options = minusPending(groupSettleDebts(group.data, me.id), queued);
-  } else if (me && friend.data) {
-    options = minusPending(mineFirst(friendSettleDebts(friend.data.user.id, me.id, friend.data.groups), me.id), queued);
-  }
   const where = (o: GroupDebt) => (fid ? ` · ${friend.data?.groups.find((g) => g.groupId === o.groupId)?.groupName ?? "Non-group"}` : "");
   const friendsToPick = !groupId && !fid ? (balances.data?.friends ?? []).filter((f) => f.balances.some((b) => BigInt(b.amountMinor) !== 0n)) : [];
   const sel = selectDebt(options, picked, preset && { ...preset, groupId });

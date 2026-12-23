@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { parseMoney } from "./money";
-import { minusPending, groupSettleDebts, mineFirst, sanitizeAmountInput, settleAmount } from "./settle";
+import { countPending, minusPending, groupSettleDebts, mineFirst, sanitizeAmountInput, settleAmount } from "./settle";
 
 test("settleAmount allows partial payments and says what's still owed", () => {
   expect(settleAmount("4.5", 1000n, "USD")).toEqual({ ok: true, minor: 450n, rest: 550n });
@@ -79,4 +79,26 @@ test("review: a failed payment is not counted as paid; one still sending is", ()
   const p = { groupId: "g", userIds: ["me", "al"], currencyCode: "USD", amountMinor: "1000" };
   expect(minusPending([d], [{ ...p, failed: "Server error" }])).toEqual([d]);
   expect(minusPending([d], [p])).toEqual([]);
+});
+
+test("B-116: a queued payment the server already has (its id in recorded) isn't taken off again", () => {
+  const d = { groupId: "g", fromUserId: "me", toUserId: "al", currencyCode: "USD", amountMinor: "600" }; // 1000 less my 400, already in
+  const noId = { groupId: "g", userIds: ["me", "al"], currencyCode: "USD", amountMinor: "400" };
+  const p = { ...noId, id: "p1" };
+  const left = [{ ...d, amountMinor: "200" }];
+  expect(minusPending([d], [p], ["p1"])).toEqual([d]);
+  expect(minusPending([d], [{ ...p, id: "P1" }], ["p1"])).toEqual([d]); // compared lowercased, as the server stores ids
+  expect(minusPending([d], [p], ["p2"])).toEqual(left); // not recorded yet: still on its way
+  expect(minusPending([d], [noId], ["p1"])).toEqual(left); // no id (an old queue): as before
+  expect(minusPending([d], [p])).toEqual(left); // no list (an old server or cache): as before
+});
+
+test("B-116: countPending counts only the queued payments minusPending takes off these debts", () => {
+  const d = { groupId: "g", fromUserId: "me", toUserId: "al", currencyCode: "USD", amountMinor: "600" };
+  const p = { id: "p1", groupId: "g", userIds: ["me", "al"], currencyCode: "USD", amountMinor: "400" };
+  expect(countPending([d], [p, { ...p, id: "p2" }])).toBe(2);
+  expect(countPending([d], [p, { ...p, id: "p2" }], ["p1"])).toBe(1); // the server has p1
+  expect(countPending([d], [{ ...p, failed: "Server error" }])).toBe(0);
+  expect(countPending([d], [{ ...p, groupId: "h" }])).toBe(0); // another group's debt
+  expect(countPending([], [p])).toBe(0);
 });

@@ -15,7 +15,7 @@
 ## How it works
 - **List**: my non-deleted groups by name; each built with `detailOf` then `summary` (N queries per group, `ponytail:`).
 - **Create**: other `memberIds` must all be my friends (else 422); in a tx insert group (currency = input or my `default_currency`), insert me + others as members, log `group_created`. Returns `GroupDetail` (201).
-- **Detail**: `requireMember` (deleted groups included) → members, `loadLedger({groupId})` → `groupBalances(ledger, memberIds, simplifyDebts)` → `memberBalances`, `originalDebts`, `simplifiedDebts`, `myBalances`. A deleted group's ledger is empty, so it shows no balances. `totals` (F-08, detail only, not in `listGroups`): one SQL aggregate per currency over live non-payment expenses: `spentMinor` = Σ amount, `myShareMinor` = Σ my `owed_minor`; `[]` for a deleted group.
+- **Detail**: `requireMember` (deleted groups included) → members, `loadLedger({groupId})` → `groupBalances(ledger, memberIds, simplifyDebts)` → `memberBalances`, `originalDebts`, `simplifiedDebts`, `myBalances`. A deleted group's ledger is empty, so it shows no balances. `totals` (F-08, detail only, not in `listGroups`): one SQL aggregate per currency over live non-payment expenses: `spentMinor` = Σ amount, `myShareMinor` = Σ my `owed_minor`; `[]` for a deleted group. `recordedPaymentIds` (B-116, detail only): `recordedPayments` (`shared/ledger.ts`) = the newest 20 payments I created in the group, deleted ones too, read after `requireMember` and **before** the ledger, so each is already in the balances (or deleted). Settle up then doesn't take a queued payment with one of those ids off again.
 - **Update**: in a tx, `requireMember(lock)`, COALESCE patch of name/type/simplifyDebts/defaultCurrency, log `group_updated {changes}`.
 - **Delete / restore**: any member; sets/clears `deleted_at/by`, logs `group_deleted` / `group_restored`. Delete needs a fully settled group: members are locked with `lockUsers(exclusive)`, then any non-zero net → 409 `BALANCE_NOT_ZERO` (a deleted group's debts would leave every balance). The settings page of a deleted group (web and mobile) offers only Restore.
 - **Add member** (`membersService.ts`): tx with `requireMember(lock)`. By `userId` → must be me or my friend (422). By email → `findOrInvite` (unknown → `invited` placeholder, name required) and befriend me. Duplicate → 409 `ALREADY_MEMBER`. Logs `member_added`. After commit `sendInvites` mails new placeholders (capped per inviter).
@@ -51,7 +51,7 @@ All need auth. Invite codes are uuids, so `route()`'s uuid param check applies.
 - Invite `url` = `${APP_ORIGIN}/join/<code>`.
 
 ## Tests
-`groupsService.test.ts` (create, detail debts, list, deleted exclusion, update, add/remove member, in-tx membership), `handlers.test.ts` (status codes, stranger 404), `invites.test.ts` (stable link, join once, reset, non-member). Also `server/security/authz*.test.ts`, `audit/removedMember.test.ts`.
+`groupsService.test.ts` (create, detail debts, list, deleted exclusion, update, add/remove member, in-tx membership), `handlers.test.ts` (status codes, stranger 404), `invites.test.ts` (stable link, join once, reset, non-member), `Payments/recorded.test.ts` (`recordedPaymentIds`, read before the balances). Also `server/security/authz*.test.ts`, `audit/removedMember.test.ts`.
 
 ## Gotchas
 - Create group is rate-limited: 60 per user per hour (`CREATE_LIMIT`).

@@ -5,7 +5,7 @@ import { withTx } from "../../db/client";
 import { badRequest, conflict, notFound } from "../../http/errors";
 import { FRIEND_IDS, areFriends, befriend, canSeeUser, lockActiveUsers, lockUsers, pair } from "../shared/access";
 import { logActivity } from "../shared/activity";
-import { money, myDebts } from "../shared/ledger";
+import { money, myDebts, recordedPayments } from "../shared/ledger";
 import { type Invitee, sendInvites } from "../../mail/invite";
 import { PUBLIC_COLS, findOrInvite, publicUsers } from "../shared/users";
 
@@ -56,6 +56,7 @@ export async function getFriend(db: Db, me: string, friendId: string): Promise<F
   if (!(await canSeeUser(db, me, friendId))) throw notFound();
   const [user] = await publicUsers(db, [friendId]);
   if (!user) throw notFound();
+  const recordedPaymentIds = await recordedPayments(db, me, { friendId }); // before the balances (B-116)
   const debts = await myDebts(db, me);
   const of = (groupId: string | null) =>
     (debtBalances(debts.filter((d) => d.groupId === groupId), me).get(friendId) ?? []).map(money);
@@ -76,7 +77,7 @@ export async function getFriend(db: Db, me: string, friendId: string): Promise<F
   }));
   const nonGroup = of(null);
   if (nonGroup.length) groups.push({ groupId: null, groupName: null, balances: nonGroup });
-  return { user, isFriend: await areFriends(db, me, friendId), balances: (debtBalances(debts, me).get(friendId) ?? []).map(money), groups };
+  return { user, isFriend: await areFriends(db, me, friendId), balances: (debtBalances(debts, me).get(friendId) ?? []).map(money), groups, recordedPaymentIds };
 }
 
 export async function removeFriend(db: Db, me: string, friendId: string): Promise<void> {

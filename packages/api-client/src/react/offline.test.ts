@@ -198,3 +198,15 @@ test("audit: a queued write confirms without waiting for the lists to refetch", 
   await o.onSuccess({} as never, {} as never);
   expect(refetched).toBe(true);
 });
+
+test("B-116: a queued payment is listed with the id it is sent with (Settle up matches it to recordedPaymentIds)", async () => {
+  const { qc } = setup();
+  onlineManager.setOnline(false);
+  const p = { groupId: "g", fromUserId: "a", toUserId: "b", amountMinor: "500", currencyCode: "USD", date: "2026-01-01" };
+  await send(qc, "createPayment", { ...p, id: "p1" });
+  await send(qc, "createPayment", p);
+  const [given, made] = qc.getMutationCache().getAll();
+  expect(pendingWrite(given!)).toMatchObject({ kind: "payment", id: "p1", groupId: "g", userIds: ["a", "b"], amountMinor: "500" });
+  expect(pendingWrite(made!)?.id).toBe((made!.state.variables as { id: string }).id); // made on the device (withId)
+  expect(pendingWrite(made!)?.id).toMatch(/^[0-9a-f-]{36}$/);
+});

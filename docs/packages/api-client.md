@@ -66,7 +66,7 @@ Offline queue and live sync: see [../architecture/offline-and-sync.md](../archit
 ### Offline (`react/offline.ts`)
 - `CACHE_VERSION`, `queryDefaults`, `QUEUED`, `Queued`, `withId`, `queuedOptions`, `registerQueue`, `send`, `watchConflicts` (stale-edit 409s).
 - Queued hooks: `useCreateExpense`, `useUpdateExpense`, `useDeleteExpense`, `useCreatePayment`, `useCreateComment` (each also has `fire`).
-- `PendingWrite`, `pendingWrite(m)`, `usePendingWrites(only)`, `retryWrite(qc, key)` (re-send a failed write, same id), `dismissWrite(qc, key)`.
+- `PendingWrite` (a payment carries its `id`, matched against `recordedPaymentIds` by Settle up, B-116), `pendingWrite(m)`, `usePendingWrites(only)`, `retryWrite(qc, key)` (re-send a failed write, same id), `dismissWrite(qc, key)`.
 - `persistOptions(storage)`, `useOnline()`, `onRestored(qc)`.
 
 ### Pending (`react/pending.ts`)

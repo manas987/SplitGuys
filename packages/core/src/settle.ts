@@ -65,20 +65,32 @@ export function selectDebt<D extends Identified>(
   return { key: key ?? (debt ? debtKey(debt) : null), debt: debt ?? null, gone: !debt && !!(key || preset) };
 }
 
-/** A queued payment, as the "Waiting to sync" list has it: userIds = [from, to]. */
-type PendingPay = { groupId?: string | null; userIds: string[]; currencyCode?: string; amountMinor?: string; failed?: string };
+/** A queued payment, as the "Waiting to sync" list has it: userIds = [from, to]; id = the id it is sent with. */
+type PendingPay = { id?: string; groupId?: string | null; userIds: string[]; currencyCode?: string; amountMinor?: string; failed?: string };
+
+/** Comes off `d`: still sending (not failed), not one the server already has, and for exactly this debt. */
+const takesOff = (p: PendingPay, d: GroupDebt, recorded: Set<string>) =>
+  !p.failed && !(p.id && recorded.has(p.id.toLowerCase())) && (p.groupId ?? null) === d.groupId &&
+  p.userIds[0] === d.fromUserId && p.userIds[1] === d.toUserId && p.currencyCode === d.currencyCode;
 
 /**
  * Debts less the payments still waiting to sync, so Settle up can't record the same debt twice while offline
- * (hunt #6). A debt paid in full drops out. A failed payment (it won't be recorded unless retried) doesn't count.
- * ponytail: a payment the server recorded whose reply was lost counts twice until it syncs (B-116).
+ * (hunt #6). A debt paid in full drops out. A failed payment (it won't be recorded unless retried) doesn't count,
+ * nor one in `recorded`: the `recordedPaymentIds` of the response these debts came from. The server read them before
+ * the balances, so they're in them already: a payment whose reply was lost isn't counted twice (B-116).
+ * Ids are compared lowercased, as the server stores them.
  */
-export function minusPending<D extends GroupDebt>(debts: D[], pending: PendingPay[]): D[] {
+export function minusPending<D extends GroupDebt>(debts: D[], pending: PendingPay[], recorded: readonly string[] = []): D[] {
+  const has = new Set(recorded);
   return debts.flatMap((d) => {
-    const paid = pending
-      .filter((p) => !p.failed && (p.groupId ?? null) === d.groupId && p.userIds[0] === d.fromUserId && p.userIds[1] === d.toUserId && p.currencyCode === d.currencyCode)
-      .reduce((a, p) => a + BigInt(p.amountMinor ?? "0"), 0n);
+    const paid = pending.filter((p) => takesOff(p, d, has)).reduce((a, p) => a + BigInt(p.amountMinor ?? "0"), 0n);
     const left = BigInt(d.amountMinor) - paid;
     return left > 0n ? [{ ...d, amountMinor: String(left) }] : [];
   });
+}
+
+/** How many queued payments `minusPending` takes off these debts (Settle up's "still waiting to sync" note). */
+export function countPending(debts: GroupDebt[], pending: PendingPay[], recorded: readonly string[] = []): number {
+  const has = new Set(recorded);
+  return pending.filter((p) => debts.some((d) => takesOff(p, d, has))).length;
 }

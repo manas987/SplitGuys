@@ -2,14 +2,15 @@ import { groupBalances } from "@repo/core";
 import type { Group, GroupDetail, GroupTotal } from "@repo/validator/responses";
 import type { Db } from "../../db/client";
 import { type GroupRow, memberIds, requireMember } from "../shared/access";
-import { debt, loadLedger, money } from "../shared/ledger";
+import { debt, loadLedger, money, recordedPayments } from "../shared/ledger";
 import { publicUsers } from "../shared/users";
 
 /** GroupDetail for a member (deleted groups readable, with no balances); otherwise 404. */
 export async function groupDetail(db: Db, groupId: string, me: string): Promise<GroupDetail> {
   const g = await requireMember(db, groupId, me);
+  const recordedPaymentIds = await recordedPayments(db, me, { groupId: g.id }); // before the balances (B-116)
   const [d, totals] = await Promise.all([detailOf(db, g, me), g.deletedAt ? [] : groupTotals(db, groupId, me)]);
-  return { ...d, totals };
+  return { ...d, totals, recordedPaymentIds };
 }
 
 /** Totals only on the group page; lists skip the extra query. */
