@@ -11,7 +11,9 @@ export function toMinor(s: string): Minor {
 /** User-typed decimal ("12.3", " .5", "5.") → minor units, at most the currency's decimals. Maths is worked out exactly and rounded half-up once. */
 export function parseMoney(raw: string, code: string): Minor {
   const { decimals } = getCurrency(code);
-  const input = raw.trim();
+  // 0/3-decimal currencies keep a typed comma: before exactly 3 digits it groups thousands, else it's the decimal
+  // mark (see sanitizeAmountInput). 2-decimal input never has one.
+  const input = decimals === 2 ? raw.trim() : raw.trim().replace(/,(?=\d{3}(?!\d))/g, "").replace(/,/g, ".");
   if (/[-+*/x×÷()]/i.test(input)) return inRange(calc(input, decimals));
   const m = /^(\d*)(?:\.(\d*))?$/.exec(input);
   if (!m || !/\d/.test(input) || (m[2] ?? "").length > decimals) throw new Error(`Invalid amount: ${JSON.stringify(input)}`);

@@ -21,15 +21,15 @@ export function settleAmount(input: string, owed: Minor, code: string): SettleRe
 
 /**
  * Accepts a keystroke only if the amount is still digits + maths ("10+20", "3 x 4"), one dot per number.
- * "," is a decimal mark for 2-decimal currencies (typed as "."); for 0- and 3-decimal ones (JPY, KWD) it's a
- * thousands separator and is dropped, so "1,000" never means 1.000.
+ * "," is a decimal mark for 2-decimal currencies (typed as "."). For 0- and 3-decimal ones (JPY, KWD) it stays
+ * as typed and `parseMoney` decides once the number is complete: "1,000" is 1000, "1,5" is 1.5 (hunt #8). Turning
+ * it into "." at the keystroke made "1,000" typed key by key 1.000 (review).
  */
 export function sanitizeAmountInput(next: string, prev: string, code?: string): string {
-  // 0/3-decimal currencies: a comma before exactly 3 digits is a (pasted) thousands group; any other is the
-  // decimal key of a comma keyboard ("1,5" KWD is 1.5, not 15: hunt #8).
-  const thousands = code !== undefined && getCurrency(code).decimals !== 2;
-  const v = (thousands ? next.replace(/,(?=\d{3}(?!\d))/g, "") : next).replace(/,/g, ".");
-  return /^[\d.+\-*/()x×÷ ]*$/i.test(v) && v.split(/[^\d.]/).every((n) => /^\d*\.?\d*$/.test(n)) ? v : prev;
+  const keepComma = code !== undefined && getCurrency(code).decimals !== 2;
+  const v = keepComma ? next : next.replace(/,/g, ".");
+  const num = (n: string) => /^\d*\.?\d*$/.test(n) || (keepComma && /^[\d,]*$/.test(n));
+  return /^[\d.,+\-*/()x×÷ ]*$/i.test(v) && v.split(/[^\d.,]/).every(num) ? v : prev;
 }
 
 type DebtLike = { fromUserId: string; toUserId: string };
@@ -66,16 +66,17 @@ export function selectDebt<D extends Identified>(
 }
 
 /** A queued payment, as the "Waiting to sync" list has it: userIds = [from, to]. */
-type PendingPay = { groupId?: string | null; userIds: string[]; currencyCode?: string; amountMinor?: string };
+type PendingPay = { groupId?: string | null; userIds: string[]; currencyCode?: string; amountMinor?: string; failed?: string };
 
 /**
  * Debts less the payments still waiting to sync, so Settle up can't record the same debt twice while offline
- * (hunt #6). A debt paid in full drops out.
+ * (hunt #6). A debt paid in full drops out. A failed payment (it won't be recorded unless retried) doesn't count.
+ * ponytail: a payment the server recorded whose reply was lost counts twice until it syncs (B-116).
  */
 export function minusPending<D extends GroupDebt>(debts: D[], pending: PendingPay[]): D[] {
   return debts.flatMap((d) => {
     const paid = pending
-      .filter((p) => (p.groupId ?? null) === d.groupId && p.userIds[0] === d.fromUserId && p.userIds[1] === d.toUserId && p.currencyCode === d.currencyCode)
+      .filter((p) => !p.failed && (p.groupId ?? null) === d.groupId && p.userIds[0] === d.fromUserId && p.userIds[1] === d.toUserId && p.currencyCode === d.currencyCode)
       .reduce((a, p) => a + BigInt(p.amountMinor ?? "0"), 0n);
     const left = BigInt(d.amountMinor) - paid;
     return left > 0n ? [{ ...d, amountMinor: String(left) }] : [];

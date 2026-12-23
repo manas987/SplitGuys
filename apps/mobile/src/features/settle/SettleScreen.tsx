@@ -33,7 +33,8 @@ export function SettleScreen() {
   const sent = useRef(false);
 
   // Payments still waiting to sync come off their debt: recording the same debt twice offline was possible (hunt #6).
-  const queued = usePendingWrites().filter((w) => w.kind === "payment" && !w.final);
+  const queued = usePendingWrites().filter((w) => w.kind === "payment");
+  const sending = queued.filter((w) => !w.failed).length; // failed ones aren't counted (minusPending)
   const debts = minusPending(group.data ? groupSettleDebts(group.data, me) : friend.data ? mineFirst(friendSettleDebts(friend.data.user.id, me, friend.data.groups), me) : [], queued);
   const groupName = (id: string | null) => friend.data?.groups.find((g) => g.groupId === id)?.groupName ?? "Non-group";
   const users = group.data?.members ?? (friend.data ? [friend.data.user] : []);
@@ -77,6 +78,7 @@ export function SettleScreen() {
             })}
             {!debts.length ? <Empty testID="settle-empty" text="Nothing to settle. You're all settled up." /> : null}
           </Card>
+          {sending ? <Text testID="settle-syncing" color="textMuted">Counting {sending} payment{sending > 1 ? "s" : ""} still waiting to sync.</Text> : null}
           {gone ? <Text testID="settle-gone" color="textMuted">That balance is already settled.</Text> : null}
           {picked ? (
             <Card style={{ padding: 16, gap: 12, borderRadius: radius.xl }}>

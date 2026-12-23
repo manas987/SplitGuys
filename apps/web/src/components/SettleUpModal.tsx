@@ -51,7 +51,8 @@ export function SettleUpModal({ onClose, groupId, friendId, preset }: Props) {
   if (me) users.set(me.id, { id: me.id, name: me.name, status: me.status });
 
   let options: GroupDebt[] = [];
-  const queued = usePendingWrites().filter((w) => w.kind === "payment" && !w.final); // off their debt (hunt #6)
+  const queued = usePendingWrites().filter((w) => w.kind === "payment"); // still sending: off their debt (hunt #6)
+  const sending = queued.filter((w) => !w.failed).length;
   const loading = !me || (groupId && !group.data) || (fid && !friend.data) || (!groupId && !fid && !balances.data);
   // A failed load with nothing cached: an error with retry, not an endless skeleton (hunt #24).
   const failed = groupId ? !group.data && group.error : fid ? !friend.data && friend.error : !balances.data && balances.error;
@@ -100,6 +101,8 @@ export function SettleUpModal({ onClose, groupId, friendId, preset }: Props) {
 
   return (
     <Dialog open onClose={onClose} title="Settle up" width={560} testId="settle-modal">
+      {/* Says why an amount is lower than the balance shown elsewhere (review) */}
+      {sending ? <p data-testid="settle-syncing" className="px-6 pb-3 text-[13px] text-muted">Counting {sending} payment{sending > 1 ? "s" : ""} still waiting to sync.</p> : null}
       {failed ? (
         <div className="p-6"><ErrorState error={failed} onRetry={retry} /></div>
       ) : loading ? (

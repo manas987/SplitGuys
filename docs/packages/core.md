@@ -33,14 +33,15 @@ See [../architecture/money-and-splits.md](../architecture/money-and-splits.md) f
 - `settleAmount(input, owedMinor, code)` → `{ok, minor, rest}` or `{ok:false, error}` ("Enter a valid amount" / "That's more than the ₹X owed"). Partial payments OK; advances refused.
 - `formFromExpense` records `baseUpdatedAt` and, for several payers, `kept`: `buildExpenseInput` sends the original payers and split while the money fields are untouched (`hasKeptPayers`). `freshIdOnChange(newId)` gives a create a new id once its fields change.
 - `groupSettleDebts(group, me)`: the group's settleable debts (`simplifiedDebts`) involving me, mine first, tagged with `groupId`. `mineFirst(debts, me)` orders any list the same way.
-- `sanitizeAmountInput(next, prev)`: keeps a keystroke only if still digits + maths, one dot per number; `,` typed as `.`. Used by every amount, split and settle input on web and mobile.
+- `sanitizeAmountInput(next, prev, code?)`: keeps a keystroke only if still digits + maths, one dot per number. For 2-decimal currencies `,` is typed as `.`; for 0/3-decimal ones (JPY, KWD) the comma stays and `parseMoney` reads it when the number is complete (before exactly 3 digits = thousands, else decimal), so "1,000" typed key by key is 1000.
+- `minusPending(debts, pending)`: debts less the payments still sending (not failed ones); Settle up says how many it counted. Used by every amount, split and settle input on web and mobile.
 
 ### Currencies (`currencies.ts`)
 - `CURRENCIES` (30 entries `{code, symbol, decimals}`), `isCurrency(code)`, `getCurrency(code)` (throws on unknown).
 
 ### Money (`money.ts`)
 - `toMinor(s)` strict integer string → bigint (throws).
-- `parseMoney(input, code)` user decimal (trimmed; ".5" and "5." ok) or arithmetic (`+ - * / x × ÷ ( )`) → minor, half-up rounding, range-checked.
+- `parseMoney(input, code)` user decimal (0/3-decimal currencies: commas as above) (trimmed; ".5" and "5." ok) or arithmetic (`+ - * / x × ÷ ( )`) → minor, half-up rounding, range-checked.
 - `toDecimalString(minor, code)` → `"12.30"`.
 - `formatMoney(minor|string, code, {signed?})` → `"$1,234.50"` (`+` prefix when signed and positive).
 

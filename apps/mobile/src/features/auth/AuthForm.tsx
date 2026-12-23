@@ -41,12 +41,14 @@ export function AuthForm() {
     return () => { clearTimeout(t); setLockedUntil(0); };
   }, [limited]);
 
-  // Android Back on the code step goes back to the email step instead of leaving the app (hunt #52).
+  // Android Back on the code step goes back to the email step instead of leaving the app (hunt #52). Not while
+  // signing in: reset() would drop the session the server may already have made with the spent code (review).
+  const back = () => { if (verify.isPending) return; setSent(undefined); start.reset(); verify.reset(); };
   useEffect(() => {
     if (!sent) return;
-    const sub = BackHandler.addEventListener("hardwareBackPress", () => { setSent(undefined); start.reset(); verify.reset(); return true; });
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => { back(); return true; });
     return () => sub.remove();
-  }, [sent]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [sent, verify.isPending]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const send = () => {
     if (start.isPending || verify.isPending) return; // a resend mid sign-in would drop the sign-in
@@ -89,7 +91,7 @@ export function AuthForm() {
         </>
       ) : (
         <>
-          <Pressable testID="auth-back" accessibilityRole="button" onPress={() => { setSent(undefined); start.reset(); verify.reset(); }} hitSlop={10}>
+          <Pressable testID="auth-back" accessibilityRole="button" onPress={back} disabled={verify.isPending} hitSlop={10}>
             <Text variant="bodyStrong" color="textMuted">← Use a different email</Text>
           </Pressable>
           <Text variant="display">Check your email</Text>

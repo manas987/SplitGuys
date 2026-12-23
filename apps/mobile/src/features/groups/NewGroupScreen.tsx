@@ -39,6 +39,7 @@ export function NewGroupScreen() {
     <Screen testID="group-new-screen"
       // The error sits by the button: at the end of a long friends list it was off screen (hunt #99).
       footer={<View style={{ gap: 8 }}>
+          {create.error ? <Text testID="group-new-error" color="danger">{errorMessage(create.error)}</Text> : null}
           <Button testID="group-create" label="Create group" onPress={save} disabled={!name.trim()} loading={create.isPending} />
       </View>}>
       <Header title="New group" />
@@ -63,7 +64,6 @@ export function NewGroupScreen() {
         })}
         {friends.data && !friends.data.length ? <Text color="textMuted">No friends yet.</Text> : null}
       </View>
-      {create.error ? <Text testID="group-new-error" color="danger">{errorMessage(create.error)}</Text> : null}
       <CurrencySheet visible={currencyOpen} onClose={() => setCurrencyOpen(false)} value={code ?? ""} onChange={setCurrency} />
     </Screen>
   );

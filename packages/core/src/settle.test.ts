@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { parseMoney } from "./money";
 import { minusPending, groupSettleDebts, mineFirst, sanitizeAmountInput, settleAmount } from "./settle";
 
 test("settleAmount allows partial payments and says what's still owed", () => {
@@ -39,8 +40,8 @@ describe("groupSettleDebts", () => {
 
 test("audit: comma is a decimal mark only for 2-decimal currencies; a thousands separator elsewhere", () => {
   expect(sanitizeAmountInput("1,5", "1", "USD")).toBe("1.5");
-  expect(sanitizeAmountInput("1,000", "1,00", "KWD")).toBe("1000");
-  expect(sanitizeAmountInput("1,000", "1,00", "JPY")).toBe("1000");
+  expect(sanitizeAmountInput("1,000", "1,00", "KWD")).toBe("1,000"); // kept; parseMoney reads it as 1000
+  expect(sanitizeAmountInput("1,000", "1,00", "JPY")).toBe("1,000");
   expect(sanitizeAmountInput("1,5", "1")).toBe("1.5"); // no currency: old behaviour
 });
 
@@ -52,9 +53,30 @@ test("hunt #6: payments still waiting to sync come off their debt; a fully cover
 });
 
 test("hunt #8: a typed comma is a decimal in 0/3-decimal currencies; a pasted thousands group still is one", () => {
-  expect(sanitizeAmountInput("1,5", "1", "KWD")).toBe("1.5"); // was "15": 10× the money
-  expect(sanitizeAmountInput("1,500", "", "JPY")).toBe("1500"); // pasted grouping
-  expect(sanitizeAmountInput("12,345,678", "", "JPY")).toBe("12345678");
-  expect(sanitizeAmountInput("1,", "1", "KWD")).toBe("1.");
+  expect(sanitizeAmountInput("1,5", "1", "KWD")).toBe("1,5"); // parseMoney: 1.5, not 15
+  expect(sanitizeAmountInput("12,345,678", "", "JPY")).toBe("12,345,678");
+  expect(sanitizeAmountInput("1,2,", "1,2", "KWD")).toBe("1,2,"); // shape only; parseMoney rejects it
+  expect(sanitizeAmountInput("1,5.3", "1,5", "KWD")).toBe("1,5"); // no dot after a comma
   expect(sanitizeAmountInput("1,50", "1,5", "USD")).toBe("1.50"); // 2-decimal currencies unchanged
+});
+
+test("review: typing 1,000 in KWD key by key is 1000 dinars, not 1; 1,5 is still 1.5", () => {
+  let v = "";
+  for (const k of "1,000") v = sanitizeAmountInput(v + k, v, "KWD");
+  expect(parseMoney(v, "KWD")).toBe(1000000n);
+  v = "";
+  for (const k of "1,5") v = sanitizeAmountInput(v + k, v, "KWD");
+  expect(parseMoney(v, "KWD")).toBe(1500n);
+  v = "";
+  for (const k of "1,000") v = sanitizeAmountInput(v + k, v, "JPY");
+  expect(parseMoney(v, "JPY")).toBe(1000n);
+  expect(parseMoney("12,345,678", "JPY")).toBe(12345678n);
+  expect(parseMoney("2,5+1,000", "KWD")).toBe(1002500n);
+});
+
+test("review: a failed payment is not counted as paid; one still sending is", () => {
+  const d = { groupId: "g", fromUserId: "me", toUserId: "al", currencyCode: "USD", amountMinor: "1000" };
+  const p = { groupId: "g", userIds: ["me", "al"], currencyCode: "USD", amountMinor: "1000" };
+  expect(minusPending([d], [{ ...p, failed: "Server error" }])).toEqual([d]);
+  expect(minusPending([d], [p])).toEqual([]);
 });
