@@ -90,7 +90,7 @@ export function GroupDetailScreen() {
           stickySectionHeadersEnabled={false}
           onScroll={onScroll}
           scrollEventThrottle={16}
-          refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} tintColor={c.textMuted} />}
+          refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} tintColor={c.textMuted} colors={[c.text]} progressBackgroundColor={c.surface} />}
           renderSectionHeader={({ section }) => (
             <Text variant="micro" color="textMuted" style={{ paddingHorizontal: space.xl, paddingVertical: 8, backgroundColor: c.bg }}>{section.title}</Text>
           )}
@@ -100,7 +100,7 @@ export function GroupDetailScreen() {
             <Empty testID="group-expenses-empty" title="No expenses yet" text="Add the first expense for this group."
               action={group?.deletedAt ? undefined : { testID: "group-empty-add", label: "Add an expense", onPress: addExpense }} />
           )}
-          ListFooterComponent={ex.isFetchingNextPage ? <ActivityIndicator color={c.textMuted} style={{ padding: 16 }} /> : <View style={{ height: insets.bottom + 160 }} />}
+          ListFooterComponent={<View style={{ height: insets.bottom + 160 }}>{ex.isFetchingNextPage ? <ActivityIndicator color={c.textMuted} style={{ padding: 16 }} /> : null}</View>}
         />
       )}
       {group && !group.deletedAt ? (

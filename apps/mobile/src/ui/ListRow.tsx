@@ -13,6 +13,7 @@ export function ListRow({ title, titleLines = 1, meta, below, leading, trailing,
       accessibilityRole={onPress ? "button" : undefined}
       accessibilityState={selected !== undefined ? { selected } : undefined}
       disabled={!onPress && !onLongPress}
+      accessible={!!(onPress || onLongPress)} // a static row is text, not a "disabled" button (hunt #98)
       onPress={onPress}
       onLongPress={onLongPress}
       style={({ pressed }) => [styles.row, (pressed || selected) && { backgroundColor: c.bgSubtle }]}

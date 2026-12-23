@@ -20,7 +20,7 @@ export function GroupBalances({ group, me }: { group: GroupDetail; me: string })
           <Text>Simplify debts</Text>
           <Text variant="caption" color="textMuted">Combine debts to minimize the number of payments.</Text>
         </View>
-        <Switch testID="group-simplify" value={group.simplifyDebts} disabled={update.isPending || !!group.deletedAt}
+        <Switch testID="group-simplify" accessibilityLabel="Simplify debts" value={group.simplifyDebts} disabled={update.isPending || !!group.deletedAt}
           trackColor={{ true: c.sel, false: c.textFaint }} thumbColor={group.simplifyDebts ? c.onSel : c.onInk}
           onValueChange={(simplifyDebts) => update.mutate({ groupId: group.id, input: { simplifyDebts } })} />
       </View>

@@ -1,6 +1,6 @@
 import { pushToast, toastMs } from "@repo/core";
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { AccessibilityInfo, Keyboard, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "./Text";
 import { radius, useColors } from "./theme";
@@ -19,11 +19,19 @@ export function ToastHost() {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const [list, setList] = useState<Shown[]>([]);
+  // Above the keyboard when it's open: under it the toast was hidden (hunt #98).
+  const [kb, setKb] = useState(0);
+  useEffect(() => {
+    const up = Keyboard.addListener("keyboardDidShow", (e) => setKb(e.endCoordinates.height));
+    const down = Keyboard.addListener("keyboardDidHide", () => setKb(0));
+    return () => { up.remove(); down.remove(); };
+  }, []);
   useEffect(() => {
     const timers = new Set<ReturnType<typeof setTimeout>>();
     show = (x) => {
       const t: Shown = { ...x, key: ++seq };
       setList((l) => pushToast(l, t));
+      AccessibilityInfo.announceForAccessibility(t.message); // a newly mounted live region isn't always read out
       const id = setTimeout(() => (timers.delete(id), setList((l) => l.filter((y) => y.key !== t.key))), toastMs(t));
       timers.add(id);
     };
@@ -34,7 +42,7 @@ export function ToastHost() {
   }, []);
   if (!list.length) return null;
   return (
-    <View pointerEvents="box-none" style={[styles.wrap, { bottom: insets.bottom + 92 }]}>
+    <View pointerEvents="box-none" style={[styles.wrap, { bottom: Math.max(insets.bottom + 92, kb + 12) }]}>
       {list.map((t) => (
         <View key={t.key} testID="toast" accessibilityLiveRegion="polite" style={[styles.pill, { backgroundColor: c.ink }]}>
           <Text style={{ color: c.onInk, flexShrink: 1 }}>{t.message}</Text>

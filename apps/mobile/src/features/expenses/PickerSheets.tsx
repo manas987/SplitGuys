@@ -14,6 +14,7 @@ const NAMES: Record<string, string> = {
   CHF: "Swiss franc", CNY: "Chinese yuan", SGD: "Singapore dollar", AED: "UAE dirham", HKD: "Hong Kong dollar", NZD: "New Zealand dollar",
   SEK: "Swedish krona", NOK: "Norwegian krone", DKK: "Danish krone", MXN: "Mexican peso", BRL: "Brazilian real", ZAR: "South African rand",
   KRW: "South Korean won", THB: "Thai baht", IDR: "Indonesian rupiah", MYR: "Malaysian ringgit", PHP: "Philippine peso", PLN: "Polish złoty",
+  TRY: "Turkish lira", KWD: "Kuwaiti dinar", BHD: "Bahraini dinar", SAR: "Saudi riyal", ILS: "Israeli shekel",
 };
 
 export function CurrencySheet({ value, onChange, ...b }: Base & { value: string; onChange: (c: string) => void }) {

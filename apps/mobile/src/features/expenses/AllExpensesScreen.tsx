@@ -29,12 +29,13 @@ export function AllExpensesScreen() {
       {offline ? <Empty title="You're offline" text="Search needs a connection." /> : ex.isPending ? <Loading rows={6} /> : ex.error && !ex.data ? <ErrorState message={errorMessage(ex.error)!} onRetry={ex.refetch} /> : (
         <SectionList
           testID="all-expenses-list"
+          keyboardShouldPersistTaps="handled" // the first tap on a result opens it, not just closes the keyboard (hunt #98)
           sections={groupByMonth(items)}
           keyExtractor={(e) => e.id}
           stickySectionHeadersEnabled={false}
           showsVerticalScrollIndicator={false}
           style={{ marginHorizontal: -16 }}
-          refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} tintColor={c.textMuted} />}
+          refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} tintColor={c.textMuted} colors={[c.text]} progressBackgroundColor={c.surface} />}
           renderSectionHeader={({ section }) => <Text variant="micro" color="textMuted" style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4 }}>{section.title}</Text>}
           renderItem={({ item }) => <ExpenseRow e={item} me={me} groupName={item.groupId ? groups.get(item.groupId) : undefined} />}
           onEndReachedThreshold={0.5}

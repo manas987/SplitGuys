@@ -9,7 +9,7 @@ export function BalanceTrail({ balances }: { balances: Money[] }) {
   const nz = nonZero(balances);
   if (!nz.length) return <Text variant="caption" color="settled">settled up</Text>;
   return (
-    <View style={{ alignItems: "flex-end" }}>
+    <View style={{ alignItems: "flex-end", flexShrink: 1, maxWidth: "55%" }}>{/* long amounts don't squeeze the name away (hunt #98) */}
       {nz.map((m) => (
         <Text key={m.currencyCode} variant="caption" color={BigInt(m.amountMinor) > 0n ? "owed" : "owe"}>{balanceWords(m)}</Text>
       ))}

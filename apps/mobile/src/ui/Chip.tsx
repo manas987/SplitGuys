@@ -17,6 +17,7 @@ export function Chip({ label, onPress, testID, selected, icon, error, style }: P
       accessibilityRole={onPress ? "button" : undefined}
       accessibilityState={onPress ? { selected: !!selected } : undefined}
       disabled={!onPress}
+      accessible={!!onPress} // a plain chip is text, not a "disabled" button to TalkBack (hunt #98)
       onPress={onPress && (() => { haptic.select(); onPress(); })}
       hitSlop={{ top: 4, bottom: 4 }}
       style={[styles.chip, {

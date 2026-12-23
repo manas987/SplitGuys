@@ -24,7 +24,8 @@ export function GroupsScreen() {
     return (
       <ListRow testID={`group-row-${g.name}`} title={g.name}
         meta={`${g.members.length} ${g.members.length === 1 ? "member" : "members"}${nz.length ? "" : " · settled up"}`}
-        leading={g.coverUrl ? <AuthImage testID={`group-cover-thumb-${g.name}`} url={g.coverUrl} style={{ width: 48, height: 48, borderRadius: radius.md }} /> : <Avatar id={g.id} name={g.name} size={48} square />}
+        leading={g.coverUrl ? <AuthImage testID={`group-cover-thumb-${g.name}`} url={g.coverUrl} style={{ width: 48, height: 48, borderRadius: radius.md }}
+          fallback={<Avatar id={g.id} name={g.name} size={48} square />} /> : <Avatar id={g.id} name={g.name} size={48} square />}
         onPress={() => router.push(`/groups/${g.id}`)}
         trailing={<View style={{ alignItems: "flex-end" }}>{nz.map((m) => (
           <Text key={m.currencyCode} variant="caption" color={BigInt(m.amountMinor) > 0n ? "owed" : "owe"}>{balanceWords(m)}</Text>
