@@ -106,6 +106,7 @@
 | B-96 | ✅ | **Fixed** (hunt #35, #38, #39, #76) · Searching hid changes still waiting to sync (`searchPending` matches them locally; the dashboard already shows the pending box); the offline fallback served the dashboard under other URLs (now a redirect) and old chunks were never evicted (newest 200 kept); one proxy 503/403 on the Ably token turned live sync off for good (only REALTIME_OFF/401 stop it); mobile Activity filter offline re-fetched about once a second | api-client `pending.ts`, `sync.ts`; web `ExpenseList.tsx`, `public/sw.js`; mobile `AllExpensesScreen.tsx`, `ActivityScreen.tsx` |
 | B-97 | ✅ | **Fixed** (hunt #37) · A response whose body dropped mid-way threw a plain error (not `NetworkError`, so queued writes didn't wait and retry), and the timeout stopped at the headers, so a stalled body hung forever; the client's timeout now covers the body | api-client `client.ts` |
 | B-98 | ✅ | **Fixed** (hunt #83, #85) · "Load more" skipped rows when the cursor expense's date was edited between pages (the boundary date now comes from the cursor); two removals of the same friend at once logged "friend removed" twice | `expensesService.ts`, `friendsService.ts` |
+| B-99 | ✅ | **Fixed** (hunt #24) · Add expense, edit and Settle up spun forever (or said "all settled up") when the group, friends or balances couldn't load (offline and uncached, or a 404/500): they now show the error with Try again | mobile `usePeople.ts`, `ExpenseFormScreen.tsx`, `SettleScreen.tsx`; web `SettleUpModal.tsx`, `AddExpenseModal.tsx` |
 
 ## U: UX and UI
 

@@ -14,7 +14,7 @@ import { type ComponentRef, useEffect, useRef, useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { errorMessage, payerSummary } from "@/features/format";
-import { haptic, Button, Card, Chip, Header, Input, ListRow, Loading, Screen, Text, radius, toast, type, useColors, useConfirm } from "@/ui";
+import { haptic, Button, Card, Chip, ErrorState, Header, Input, ListRow, Loading, Screen, Text, radius, toast, type, useColors, useConfirm } from "@/ui";
 import { CategoryTile, categoryLabel } from "./CategoryTile";
 import { PayerSheet } from "./PayerSheet";
 import { CategorySheet, CurrencySheet, DateSheet } from "./PickerSheets";
@@ -35,7 +35,7 @@ export function ExpenseFormScreen({ initial, expense }: { initial: With; expense
   const amountRef = useRef<ComponentRef<typeof TextInput>>(null);
   const [categoryPicked, setCategoryPicked] = useState(!!expense);
   // Editing: people on the expense stay nameable (non-friends) and, in its own group, kept even if they left.
-  const { me, people, ready, defaultCurrency, groupName, left } =
+  const { me, people, ready, failed, defaultCurrency, groupName, left } =
     usePeople(w, expense && (!w.groupId || w.groupId === expense.groupId) ? expense.users : []);
   const [made, setMade] = useState<Built | null>(null);
   const form = made?.form ?? null;
@@ -77,7 +77,7 @@ export function ExpenseFormScreen({ initial, expense }: { initial: With; expense
   const allowLeave = usePreventRemove(dirty && !leaving && !(create.isPending || update.isPending || upload.isPending), ({ repeat }) =>
     ask({ title: "Discard changes?", message: "What you typed will be lost.", confirmLabel: "Discard", onConfirm: () => { setLeaving(true); repeat(); } }));
 
-  if (!form || !me) return <Screen><Header close title={title} testID="expense-close" /><Loading /></Screen>;
+  if (!form || !me) return <Screen><Header close title={title} testID="expense-close" />{failed ? <ErrorState message={errorMessage(failed.error)!} onRetry={failed.retry} /> : <Loading />}</Screen>;
   const set = (p: Partial<ExpenseForm>) => setMade((b) => b && { ...b, form: { ...b.form, ...p } });
   const gone = [...(left ?? [])].filter((id) => form.payer === id || form.included.includes(id));
   const built = buildExpenseInput(form);

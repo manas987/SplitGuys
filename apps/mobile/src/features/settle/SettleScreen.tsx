@@ -1,4 +1,4 @@
-import { queries, useApi, useCreatePayment, useMe } from "@repo/api-client/react";
+import { held, queries, useApi, useCreatePayment, useMe } from "@repo/api-client/react";
 import { debtKey, friendSettleDebts, groupSettleDebts, type GroupDebt, mineFirst, selectDebt, todayIso, sanitizeAmountInput, shortDate, toDecimalString } from "@repo/core";
 import { onlineManager, useQuery } from "@tanstack/react-query";
 import { randomUUID } from "expo-crypto";
@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { TextInput, View } from "react-native";
 import { DateSheet } from "@/features/expenses/DateSheet";
 import { debtText, errorMessage } from "@/features/format";
-import { haptic, Avatar, Button, Card, Chip, Empty, Header, ListRow, Loading, Screen, Text, radius, toast, type, useColors } from "@/ui";
+import { haptic, Avatar, Button, Card, Chip, Empty, ErrorState, Header, ListRow, Loading, Screen, Text, radius, toast, type, useColors } from "@/ui";
 import { amountText } from "@/ui/amountFormat";
 import { paymentBody, pickDebt } from "./settle";
 
@@ -20,8 +20,10 @@ export function SettleScreen() {
   const api = useApi();
   const meQ = useMe().data;
   const me = meQ?.id ?? "";
-  const group = useQuery({ ...queries.group(api, groupId ?? ""), enabled: !!groupId });
-  const friend = useQuery({ ...queries.friend(api, friendId ?? ""), enabled: !!friendId });
+  // held: offline with nothing cached is an error, not an endless spinner; a failed load isn't "all settled up" (hunt #24).
+  const group = held(useQuery({ ...queries.group(api, groupId ?? ""), enabled: !!groupId }));
+  const friend = held(useQuery({ ...queries.friend(api, friendId ?? ""), enabled: !!friendId }));
+  const failed = (groupId && !group.data && group.error) || (friendId && !friend.data && friend.error) || null;
   const pay = useCreatePayment();
   const [chosen, setChosen] = useState<string | null>(null); // which debt, not a copy of it: amounts stay live
   const [typed, setTyped] = useState<string | null>(null);
@@ -50,7 +52,7 @@ export function SettleScreen() {
       footer={<Button testID="settle-save" label="Record payment" disabled={!built?.ok} loading={pay.isPending}
         onPress={() => { if (!built?.ok || sent.current) return; sent.current = true; haptic.success(); pay.fire({ ...built.body, id: draftId }); toast(onlineManager.isOnline() ? "Payment recorded" : "Payment saved offline. It syncs when you're back online."); router.back(); }} />}>
       <Header close title="Settle up" testID="settle-close" />
-      {loading ? <Loading /> : (
+      {failed ? <ErrorState message={errorMessage(failed)!} onRetry={() => void (groupId ? group.refetch() : friend.refetch())} /> : loading ? <Loading /> : (
         <>
           <Text variant="micro" color="textMuted">Choose a balance to settle</Text>
           <Card>

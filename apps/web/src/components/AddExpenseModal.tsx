@@ -84,7 +84,10 @@ export function AddExpenseModal({ onClose, groupId, friendId, editId }: Props) {
   // A missing/forbidden expense, or a payment (they can't be edited), must not spin forever or open the composer.
   if (editing && (existing.error || existing.data?.isPayment))
     body = <div className="p-6"><ErrorState error={existing.error ?? new Error("Payments can't be edited")} onRetry={existing.error ? () => void existing.refetch() : undefined} /></div>;
-  else if (ready) {
+  else if (!ready && (!groups.data && groups.error || !friends.data && friends.error)) { // nothing cached and it failed (hunt #24)
+    const q = !groups.data && groups.error ? groups : friends;
+    body = <div className="p-6"><ErrorState error={q.error} onRetry={() => void q.refetch()} /></div>;
+  } else if (ready) {
     const user = me.data!;
     const editGroupId = editing ? existing.data!.groupId : groupId;
     const group = editGroupId ? groups.data!.find((g) => g.id === editGroupId) : undefined;

@@ -15,7 +15,7 @@ import { cn } from "../lib/cn";
 import { Avatar } from "./Avatar";
 import { MoneyText } from "./MoneyText";
 import { EmptyState } from "./EmptyState";
-import { Skeleton } from "./States";
+import { ErrorState, Skeleton } from "./States";
 import { Button } from "./ui/button";
 import { Dialog } from "./ui/dialog";
 
@@ -52,6 +52,9 @@ export function SettleUpModal({ onClose, groupId, friendId, preset }: Props) {
 
   let options: GroupDebt[] = [];
   const loading = !me || (groupId && !group.data) || (fid && !friend.data) || (!groupId && !fid && !balances.data);
+  // A failed load with nothing cached: an error with retry, not an endless skeleton (hunt #24).
+  const failed = groupId ? !group.data && group.error : fid ? !friend.data && friend.error : !balances.data && balances.error;
+  const retry = () => void (groupId ? group.refetch() : fid ? friend.refetch() : balances.refetch());
   if (me && group.data) {
     options = groupSettleDebts(group.data, me.id);
   } else if (me && friend.data) {
@@ -96,7 +99,9 @@ export function SettleUpModal({ onClose, groupId, friendId, preset }: Props) {
 
   return (
     <Dialog open onClose={onClose} title="Settle up" width={560} testId="settle-modal">
-      {loading ? (
+      {failed ? (
+        <div className="p-6"><ErrorState error={failed} onRetry={retry} /></div>
+      ) : loading ? (
         <div className="space-y-3 p-6"><Skeleton className="h-14 w-full" /><Skeleton className="h-40 w-full rounded-xl" /></div>
       ) : friendsToPick.length ? (
         <ul aria-label="Who to settle with" className="mx-6 mb-6 divide-y divide-border overflow-hidden rounded-lg border border-border">

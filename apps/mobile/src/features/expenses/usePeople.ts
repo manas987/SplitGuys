@@ -15,7 +15,8 @@ export function peopleFor(me: PublicUser, w: With, friends: PublicUser[], member
   return [...base, ...onExpense.filter((u) => !base.some((p) => p.id === u.id))];
 }
 
-type People = { me: PublicUser | undefined; people: PublicUser[]; ready: boolean; defaultCurrency: string; groupName?: string; left?: Set<string> };
+// `failed`: what the form needs couldn't load (offline and uncached, or the group is gone): show it, not a spinner (hunt #24).
+type People = { me: PublicUser | undefined; people: PublicUser[]; ready: boolean; failed?: { error: Error; retry: () => void }; defaultCurrency: string; groupName?: string; left?: Set<string> };
 
 export function usePeople(w: With, onExpense: PublicUser[] = []): People {
   const api = useApi();
@@ -27,7 +28,10 @@ export function usePeople(w: With, onExpense: PublicUser[] = []): People {
   if (w.groupId) {
     // People kept from the expense who are no longer members: the server refuses a save that still includes them.
     const left = new Set(people.filter((p) => group.data && !group.data.members.some((m) => m.id === p.id)).map((p) => p.id));
-    return { me, people, ready: !!group.data, defaultCurrency: group.data?.defaultCurrency ?? me.defaultCurrency, groupName: group.data?.name, left };
+    const failed = !group.data && group.error ? { error: group.error, retry: () => void group.refetch() } : undefined;
+    return { me, people, ready: !!group.data, failed, defaultCurrency: group.data?.defaultCurrency ?? me.defaultCurrency, groupName: group.data?.name, left };
   }
-  return { me, people, ready: !w.friendIds.length || !!friends.data || onExpense.length > 0, defaultCurrency: me.defaultCurrency };
+  const ready = !w.friendIds.length || !!friends.data || onExpense.length > 0;
+  const failed = !ready && friends.error ? { error: friends.error, retry: () => void friends.refetch() } : undefined;
+  return { me, people, ready, failed, defaultCurrency: me.defaultCurrency };
 }
