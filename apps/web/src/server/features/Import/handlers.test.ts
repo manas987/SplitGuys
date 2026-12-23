@@ -111,3 +111,13 @@ test("not a Splitwise file → 400 with a readable message; unauthenticated → 
   expect((await r.json()).error.message).toMatch(/Splitwise/);
   expect((await call(previewRoute, { body: { csv: CSV } })).status).toBe(401);
 });
+
+test("hunt #71: the same export downloaded again (only the totals row's date changes) is still 'already imported'", async () => {
+  const { ben, as } = await setup();
+  const people = [{ kind: "me" }, { kind: "user", userId: ben.id }, { kind: "email", email: "c@example.com", name: "Chen" }];
+  const first = await (await call(importRoute, { body: { csv: CSV, groupName: "Trip", people }, as })).json();
+  const later = CSV.replace("2026-12-13,Total balance", "2026-12-20,Total balance");
+  expect(later).not.toBe(CSV);
+  expect(await errCode(await call(importRoute, { body: { csv: later, groupName: "Trip", people }, as }))).toBe("ALREADY_IMPORTED");
+  expect((await (await call(previewRoute, { body: { csv: later }, as })).json()).alreadyImported).toBe(first.groupId);
+});

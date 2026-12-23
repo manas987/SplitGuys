@@ -16,7 +16,16 @@ import { writeExpense } from "../Expenses/expenseWrite";
 
 type Person = z.output<typeof ImportPerson>;
 const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ");
-const hashOf = (csv: string) => createHash("sha256").update(csv.replace(/\r\n/g, "\n").trim()).digest("hex");
+const sha = (s: string) => createHash("sha256").update(s).digest("hex");
+/**
+ * The file's fingerprints: [content, legacy]. Content leaves out the "Total balance" rows, which carry the export
+ * date, so downloading the same export again is still a duplicate (hunt #71). Legacy = the whole-file hash that
+ * imports before this change were stored under; new imports store the content one.
+ */
+const hashesOf = (csv: string, f: SwFile): [string, string] => [
+  sha(JSON.stringify({ people: f.people, rows: f.rows }, (_, v) => (typeof v === "bigint" ? String(v) : v))),
+  sha(csv.replace(/\r\n/g, "\n").trim()),
+];
 
 function parse(csv: string): SwFile {
   try {
@@ -26,11 +35,12 @@ function parse(csv: string): SwFile {
   }
 }
 
-async function existingImport(db: Db, me: string, hash: string): Promise<string | null> {
+async function existingImport(db: Db, me: string, hashes: string[]): Promise<string | null> {
   const { rows } = await db.query<{ groupId: string }>(
     `SELECT i.group_id AS "groupId" FROM imports i JOIN groups g ON g.id = i.group_id
-     WHERE i.user_id = $1 AND i.file_hash = $2 AND g.deleted_at IS NULL`,
-    [me, hash],
+     WHERE i.user_id = $1 AND i.file_hash = ANY($2::text[]) AND g.deleted_at IS NULL
+       AND EXISTS (SELECT 1 FROM group_members m WHERE m.group_id = g.id AND m.user_id = $1)`, // not a group I left (hunt #71)
+    [me, hashes],
   );
   return rows[0]?.groupId ?? null;
 }
@@ -55,7 +65,7 @@ export async function previewSplitwise(db: Db, me: string, csv: string): Promise
     totals: [...f.totals].map(([currencyCode, a]) => ({ currencyCode, amounts: a.map(String) })),
     // Only "exactly" when nothing with money in it was skipped (e.g. a currency we don't support).
     totalsMatch: checkTotals(f).length === 0 && !f.droppedMoney,
-    alreadyImported: await existingImport(db, me, hashOf(csv)),
+    alreadyImported: await existingImport(db, me, hashesOf(csv, f)),
   };
 }
 
@@ -84,8 +94,9 @@ export async function importSplitwise(db: Db, me: string, i: z.output<typeof Imp
   const f = parse(i.csv);
   if (i.people.length !== f.people.length) throw badRequest(`The file has ${f.people.length} people; match each of them`);
   if (!f.rows.length) throw badRequest("Nothing to import in this file");
-  const hash = hashOf(i.csv);
-  if (await existingImport(db, me, hash)) throw conflict("ALREADY_IMPORTED", "You've already imported this file");
+  const hashes = hashesOf(i.csv, f);
+  const hash = hashes[0];
+  if (await existingImport(db, me, hashes)) throw conflict("ALREADY_IMPORTED", "You've already imported this file");
   const counts = new Map<string, number>();
   for (const r of f.rows) counts.set(r.currencyCode, (counts.get(r.currencyCode) ?? 0) + 1);
   const currency = [...counts].sort((a, b) => b[1] - a[1])[0]![0];
@@ -95,7 +106,7 @@ export async function importSplitwise(db: Db, me: string, i: z.output<typeof Imp
   const groupId = await withTx(async (c) => {
     // Same person + same file waits here, then sees the first import (a double submit makes one group).
     await c.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`import:${me}:${hash}`]);
-    if (await existingImport(c, me, hash)) throw conflict("ALREADY_IMPORTED", "You've already imported this file");
+    if (await existingImport(c, me, hashes)) throw conflict("ALREADY_IMPORTED", "You've already imported this file");
     const ids = await resolve(c, me, i.people, invited);
     await lockActiveUsers(c, ids); // a picked friend deleting their account meanwhile wins (hunt #71)
     const { rows } = await c.query<{ id: string }>(
