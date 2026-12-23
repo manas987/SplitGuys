@@ -55,6 +55,8 @@ export function DashboardRail() {
         </div>
         {activity.isPending || !me ? (
           <div className="space-y-3 pt-1"><Skeleton className="h-4 w-full" /><Skeleton className="h-4 w-2/3" /><Skeleton className="h-4 w-3/4" /></div>
+        ) : activity.error && !activity.data ? (
+          <p className="text-[14px] text-danger">Couldn&apos;t load recent activity.</p>
         ) : recent.length === 0 ? (
           <p className="text-[14px] text-muted">Nothing yet.</p>
         ) : (

@@ -18,7 +18,8 @@ export function activityText(a: ActivityLike, meId: string, groupName?: string, 
   const theGroup = str("name") || gName || "a group";
   const uid = str("userId");
   const member = str("memberName") || str("userName") || (uid === meId ? "you" : uid && userName?.(uid)) || "someone";
-  const excerpt = str("content").length > 60 ? `${str("content").slice(0, 57)}…` : str("content");
+  const chars = [...str("content")]; // by code point: slicing UTF-16 cut emoji in half (hunt #95)
+  const excerpt = chars.length > 60 ? `${chars.slice(0, 57).join("")}…` : str("content");
   switch (a.type) {
     case "expense_created": return `${who} added ${desc}${inGroup}`;
     case "expense_updated": return `${who} updated ${desc}${inGroup}`;

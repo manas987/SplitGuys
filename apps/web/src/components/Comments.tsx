@@ -11,7 +11,7 @@ import { useConfirm } from "./ConfirmDialog";
 
 /** `readOnly`: deleted expense or gone group: the thread shows, writing is refused (hunt #64). */
 export function Comments({ expenseId, meId, readOnly }: { expenseId: string; meId: string; readOnly?: boolean }) {
-  const { data, isLoading } = useComments(expenseId);
+  const { data, isLoading, error } = useComments(expenseId);
   const create = useCreateComment();
   const remove = useDeleteComment();
   const [text, setText] = useState("");
@@ -22,14 +22,19 @@ export function Comments({ expenseId, meId, readOnly }: { expenseId: string; meI
 
   const submit = () => {
     const content = text.trim();
-    if (!content) return;
-    create.mutate({ expenseId, input: { content } }, { onSuccess: (c) => (setText(""), toast(c ? "Comment posted" : "Comment saved offline")), onError: () => toast("Couldn't post the comment. Try again.") });
+    if (!content || create.isPending) return; // Enter twice posted it twice (hunt #95)
+    setText(""); // now, so text typed while it sends isn't erased when it lands
+    create.mutate({ expenseId, input: { content } }, {
+      onSuccess: (c) => toast(c ? "Comment posted" : "Comment saved offline"),
+      onError: () => { setText((t) => t || content); toast("Couldn't post the comment. Try again."); },
+    });
   };
 
   return (
     <section>
       <h3 className="micro mb-3 text-muted">Comments</h3>
       {isLoading && <p className="text-[13px] text-muted">Loading…</p>}
+      {!data && error && <p className="text-[13px] text-danger">Couldn&apos;t load comments.</p>}
       {data?.length === 0 && <p className="text-[13px] text-muted">No comments yet.</p>}
       <ul className="space-y-3">
         {data?.map((c) => {
@@ -50,7 +55,7 @@ export function Comments({ expenseId, meId, readOnly }: { expenseId: string; meI
                 <p className="whitespace-pre-wrap break-words text-[14px] leading-5">{c.content}</p>
               </div>
               {mine && !readOnly && (
-                <button aria-label="Delete comment" data-testid="comment-delete" onClick={() => del(c.id)} className="invisible rounded-full p-1 text-muted hover:text-danger group-hover:visible group-focus-within:visible focus:visible [@media(hover:none)]:visible">
+                <button aria-label="Delete comment" data-testid="comment-delete" onClick={() => del(c.id)} className="rounded-full p-1 text-muted opacity-0 hover:text-danger focus:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100">
                   <X className="size-3.5" />
                 </button>
               )}

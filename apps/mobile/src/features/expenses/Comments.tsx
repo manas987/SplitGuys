@@ -17,7 +17,8 @@ export function Comments({ expenseId, me }: { expenseId: string; me: string }) {
   return (
     <View style={{ gap: 12 }}>
       <Text variant="micro" color="textMuted">Comments</Text>
-      {!items.length && !q.isPending ? <Text color="textMuted">No comments yet.</Text> : null}
+      {!items.length && q.error ? <Text color="danger">{errorMessage(q.error) ?? "Couldn't load comments."}</Text>
+        : !items.length && !q.isPending ? <Text color="textMuted">No comments yet.</Text> : null}
       {items.map((m) => {
         const askDelete = (id: string) => ask({ title: "Delete comment?", confirmLabel: "Delete", onConfirm: () => del.mutate(id) });
         const mine = m.user?.id === me;
@@ -51,8 +52,14 @@ export function CommentComposer({ expenseId }: { expenseId: string }) {
   const c = useColors();
   const create = useCreateComment();
   const [text, setText] = useState("");
-  // Comments aren't queued offline: say so instead of a send button that spins until reconnect.
-  const send = () => !onlineManager.isOnline() ? toast("Comments need a connection. Try again when you're back online.") : create.mutate({ expenseId, input: { content: text.trim() } }, { onSuccess: () => setText("") });
+  // Comments are queued offline like expenses (hunt #36). Clear now: text typed while one sends stays (hunt #95).
+  const send = () => {
+    const content = text.trim();
+    if (!content || create.isPending) return;
+    setText("");
+    if (!onlineManager.isOnline()) toast("Comment saved offline. It posts when you're back online.");
+    create.mutate({ expenseId, input: { content } }, { onError: () => { setText((t) => t || content); toast("Couldn't post the comment."); } });
+  };
   const can = !!text.trim() && !create.isPending;
   return (
     <View style={{ gap: 6 }}>

@@ -15,3 +15,9 @@ test("hunt #73: being added as a friend reads 'added you'", () => {
   expect(activityText({ type: "friend_added", actor: al, payload: { userId: me, name: "Me Myself" } }, me)).toBe("Al added you as a friend");
   expect(activityText({ type: "friend_added", actor: { id: me, name: "Me" }, payload: { userId: "al", name: "Al" } }, me)).toBe("You added Al as a friend");
 });
+
+test("hunt #95: a long comment excerpt never cuts an emoji in half", () => {
+  const t = activityText({ type: "comment_created", actor: { id: "al", name: "Al" }, payload: { description: "Lunch", content: "a".repeat(56) + "😀😀😀😀😀" } }, "me");
+  expect(t).toContain("a".repeat(56) + "😀…");
+  expect(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/.test(t)).toBe(false);
+});

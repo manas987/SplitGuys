@@ -102,6 +102,7 @@
 | B-92 | open | (hunt #81, D3) · Report/block users: after launch. Content is visible only to people you share a group/expense with | `docs/ops/play-store.md` |
 | B-93 | open | (hunt #56) · `assetlinks.json` lacks Play's app-signing SHA-256, so App Links fail for Play installs. Needs the fingerprint from Play Console → App integrity | `apps/web/public/.well-known/assetlinks.json` |
 | B-94 | ✅ | **Fixed** (hunt #49–#54) · Sign-in: editing the email while a code was sending attached the code to the new address (the code step keeps the address it went to); a resend during sign-in dropped it; web gave no feedback for a resend; a pasted "123 456" lost digits (`maxLength` cut before filtering); waits read "1440 minutes"/"1 minutes" (core `waitText`); Android Back on the code step left the app; invisible-only names were accepted (validator `Name`); `/signup` and a signed-in `/login?next=` dropped the target | web `AuthForm.tsx`, `DeleteAccountDialog.tsx`, `signup/page.tsx`, `proxy.ts`; mobile `AuthForm.tsx`, `DeleteAccountScreen.tsx`, `dates.ts`; core `dates.ts`; validator `common.ts` |
+| B-95 | ✅ | **Fixed** (hunt #95, #36, #75) · Comments: text typed while one was sending got erased, Enter twice posted twice, the feed excerpt cut emoji in half, the web delete button wasn't keyboard-reachable (`invisible`); mobile refused comments offline though they queue; load errors read "No comments yet" / "Nothing yet" | web `Comments.tsx`, `DashboardRail.tsx`; mobile `Comments.tsx`; core `activity.ts` |
 
 ## U: UX and UI
 
