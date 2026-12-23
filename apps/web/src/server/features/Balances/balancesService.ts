@@ -13,7 +13,8 @@ export async function getBalances(db: Db, me: string): Promise<Balances> {
   const known = new Set(friends.map((f) => f.user.id));
   const others = await publicUsers(db, [...bal.keys()].filter((id) => !known.has(id)));
   const all = [...friends, ...others.map((user) => ({ user, balances: (bal.get(user.id) ?? []).map(money) }))].sort(
-    (a, b) => (a.user.name < b.user.name ? -1 : a.user.name > b.user.name ? 1 : a.user.id < b.user.id ? -1 : 1),
+    // Collation-style order like the friends list's ORDER BY name ("bob" next to "Bob"), not code points (hunt #10).
+    (a, b) => a.user.name.localeCompare(b.user.name) || (a.user.id < b.user.id ? -1 : 1),
   );
   return {
     totals: totals(bal).map((t) => ({

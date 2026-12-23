@@ -42,3 +42,12 @@ test("hunt #19: a newer version of the expense rebuilds an untouched form; a tou
   const typed = { ...a, form: { ...a.form, description: "Lunch" } };
   expect(formForWho(typed, { ...who, expense: newer }).form.description).toBe("Lunch"); // the server's 409 explains
 });
+
+test("hunt #9: moving a typed amount to another group keeps its currency (500 INR must not become 500 USD)", () => {
+  const a = formForWho(null, { ...base, expense: { ...expense, currencyCode: "INR" }, key: "g1|", groupId: "g1", people: ["me", "bob"] });
+  const b = formForWho(a, { ...base, key: "g2|", groupId: "g2", people: ["me", "zed"], defaultCurrency: "USD" });
+  expect(b.form.currencyCode).toBe("INR");
+  const blank = formForWho(null, { ...base, expense: undefined, key: "|", groupId: null, people: ["me"] });
+  const picked = formForWho(blank, { ...base, expense: undefined, key: "g2|", groupId: "g2", people: ["me", "zed"], defaultCurrency: "EUR" });
+  expect(picked.form.currencyCode).toBe("EUR"); // nothing typed yet: the group's currency
+});

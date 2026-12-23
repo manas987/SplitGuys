@@ -229,3 +229,11 @@ test("hunt #23: a non-group split the server refuses is blocked in the form (me 
   expect(buildExpenseInput(onlyMe, A)).toMatchObject({ ok: false, code: "NO_ONE_ELSE" });
   expect(buildExpenseInput({ ...onlyMe, groupId: "g1" }, A).ok).toBe(true); // groups have no such rule
 });
+
+test("hunt #8: percent accepts '.5', adjustment accepts '+5'", () => {
+  expect(parsePercent(".5")).toBe(50);
+  expect(parsePercent(".")).toBe(null);
+  const f = { ...newForm({ me: A, people: [A, B], currencyCode: "USD", groupId: "g1", date: "2026-12-01" }), description: "x", amount: "10",
+    splitType: "adjustment" as const, values: { [A]: "+5", [B]: "" } };
+  expect(buildExpenseInput(f).ok).toBe(true);
+});

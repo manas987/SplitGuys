@@ -30,8 +30,8 @@ test("effectText", () => {
   expect(e(usd("-220300"), "payment_created")).toEqual({ text: "You received $2,203.00", tone: "settled" });
   expect(e(usd("30000"), "payment_created")).toEqual({ text: "You paid $300.00", tone: "settled" });
   // Edits show how much they moved me.
-  expect(e(usd("-300"), "expense_updated")).toEqual({ text: "You owe $3.00 more", tone: "owe" });
-  expect(e(usd("300"), "expense_updated")).toEqual({ text: "You get back $3.00 more", tone: "owed" });
+  expect(e(usd("-300"), "expense_updated")).toEqual({ text: "−$3.00 to your balance", tone: "owe" }); // hunt #11
+  expect(e(usd("300"), "expense_updated")).toEqual({ text: "+$3.00 to your balance", tone: "owed" });
   // Comments carry no money.
   expect(e(usd("600000"), "comment_created")).toBeNull();
 });

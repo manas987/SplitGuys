@@ -42,13 +42,17 @@ export function activityText(a: ActivityLike, meId: string, groupName?: string, 
   }
 }
 
-/** Activity money line: payments read paid/received (+ = I paid); edits carry the change ("more"); comments carry none. */
+/**
+ * Activity money line: payments read paid/received (+ = I paid). Edits and deletes move the balance, so they say so:
+ * "You get back $5" for a deleted debt, or "You owe $3 more" when you're owed less, were false (hunt #11).
+ */
 export function activityEffect(type: string, amountMinor: string): { tone: "owed" | "owe"; word: string; after?: string } | null {
   const v = BigInt(amountMinor);
   if (v === 0n || type === "comment_created") return null;
+  const tone = v > 0n ? "owed" : "owe";
+  if (type === "expense_updated" || type === "expense_deleted") return { tone, word: v > 0n ? "+" : "−", after: " to your balance" };
   const pay = type === "payment_created";
-  const more = type === "expense_updated" ? { after: " more" } : {};
-  return v > 0n ? { tone: "owed", word: pay ? "You paid " : "You get back ", ...more } : { tone: "owe", word: pay ? "You received " : "You owe ", ...more };
+  return v > 0n ? { tone, word: pay ? "You paid " : "You get back " } : { tone, word: pay ? "You received " : "You owe " };
 }
 
 /** Feed rows (newest first) that should offer Restore: the newest delete/restore of each expense, if it is a delete. */

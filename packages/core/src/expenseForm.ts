@@ -85,7 +85,7 @@ const fail = (code: FormErrorCode): never => {
 /** "33.33" → 3333 basis points; "" → 0; "33." → 3300 (mid-typing); null when invalid or > 100. */
 export function parsePercent(s: string): number | null {
   if (s.trim() === "") return 0;
-  const m = /^(\d{1,3})(?:\.(\d{0,2}))?$/.exec(s.trim());
+  const m = /^(?=\.?\d)(\d{0,3})(?:\.(\d{0,2}))?$/.exec(s.trim()); // ".5" is 0.5% (hunt #8)
   const bp = m ? Number(m[1]) * 100 + Number((m[2] ?? "").padEnd(2, "0")) : NaN;
   return bp <= 10000 ? bp : null;
 }
@@ -104,7 +104,7 @@ const money = (s: string, code: string) => {
 };
 // A leading "-" negates a plain number only: "-5+2" would otherwise read as -(5+2).
 const signedMoney = (s: string, code: string) => {
-  const t = s.trim();
+  const t = s.trim().replace(/^\+\s*/, ""); // "+5" (the field's own placeholder shape) is 5 (hunt #8)
   if (!t.startsWith("-")) return money(t, code);
   return /^-\s*\d*\.?\d*$/.test(t) ? -money(t.slice(1), code) : fail("INVALID_NUMBER");
 };

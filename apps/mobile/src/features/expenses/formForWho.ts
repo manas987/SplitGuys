@@ -25,8 +25,9 @@ export function formForWho(prev: Built | null, w: Who): Built {
     const base = formFromExpense(w.expense, w.people);
     return { form: { ...base, ...typed }, builtFor: w.key, base };
   }
-  // A picked group brings its own currency (as on web); picking friends keeps what's set.
-  const currencyCode = (w.groupId ? w.defaultCurrency : f?.currencyCode) ?? w.defaultCurrency;
+  // A picked group brings its own currency (as on web); picking friends keeps what's set. A typed amount keeps
+  // its currency: 500 INR moved to a USD group must not silently become 500 USD (hunt #9).
+  const currencyCode = (f?.amount.trim() ? f.currencyCode : w.groupId ? w.defaultCurrency : f?.currencyCode) ?? w.defaultCurrency;
   const fresh = newForm({ me: w.me, people: w.people, currencyCode, groupId: w.groupId, date: f?.date ?? todayIso() });
   if (!f) return { form: fresh, builtFor: w.key, base: fresh };
   return { form: { ...fresh, ...typed, baseUpdatedAt: f.baseUpdatedAt }, builtFor: w.key };

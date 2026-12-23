@@ -2,6 +2,7 @@
 // Balance hero + Friends | Groups list, Add expense + Settle up; right rail with settle shortcuts and activity (≥lg).
 import { useBalances, useFx, useGroups, useMe } from "@repo/api-client/react";
 import type { Money } from "@repo/validator/responses";
+import { convertMinor, type Rates } from "@repo/core";
 import Link from "next/link";
 import { ChevronDown, Plus } from "lucide-react";
 import { useState } from "react";
@@ -24,11 +25,16 @@ import { useQueryParams } from "../lib/useQueryParam";
 
 type Row = { id: string; href: string; name: string; balances: Money[]; lead: React.ReactNode };
 const lead = (b: Money[]) => b.find((x) => x.amountMinor !== "0")?.amountMinor ?? "0";
+/** How much a row is worth in my currency, for ordering: raw minor units across currencies made ¥1000 outrank $500 (hunt #10). */
+const weight = (b: Money[], cur?: string, rates?: Rates) => b.reduce((s, x) => {
+  const v = BigInt(x.amountMinor) < 0n ? -BigInt(x.amountMinor) : BigInt(x.amountMinor);
+  return s + ((cur && rates ? convertMinor(v, x.currencyCode, cur, rates) : null) ?? v);
+}, 0n);
 
-function RowList({ rows, kind }: { rows: Row[]; kind: "friends" | "groups" }) {
+function RowList({ rows, kind, cur, rates }: { rows: Row[]; kind: "friends" | "groups"; cur?: string; rates?: Rates }) {
   const [showSettled, setShowSettled] = useState(false);
   const [adding, setAdding] = useState(false);
-  const open = sortBalances(rows.filter((r) => lead(r.balances) !== "0"), (r) => lead(r.balances));
+  const open = sortBalances(rows.filter((r) => lead(r.balances) !== "0"), (r) => weight(r.balances, cur, rates));
   const settled = rows.filter((r) => lead(r.balances) === "0");
   if (rows.length === 0)
     return (
@@ -101,7 +107,7 @@ export function DashboardView() {
           <div className="mb-3 mt-10 flex items-center justify-between">
             <Segmented value={tab} onChange={setTab} testIdPrefix="dashboard-tab" options={[{ value: "friends", label: "Friends" }, { value: "groups", label: "Groups" }]} />
           </div>
-          {q.isPending ? <ListSkeleton /> : q.data && <RowList key={tab} rows={rows} kind={tab} />}
+          {q.isPending ? <ListSkeleton /> : q.data && <RowList key={tab} rows={rows} kind={tab} cur={me?.defaultCurrency} rates={fx.data?.rates} />}
         </div>
         <DashboardRail />
       </div>

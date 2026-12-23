@@ -68,7 +68,9 @@ test("activityText: expense in group, payment, comment, groups, members, friends
 test("activityEffect: payments read paid/received, edits say 'more', comments and zero say nothing", () => {
   expect(activityEffect("payment_created", "220300")).toEqual({ tone: "owed", word: "You paid " });
   expect(activityEffect("payment_created", "-1")).toEqual({ tone: "owe", word: "You received " });
-  expect(activityEffect("expense_updated", "-300")).toEqual({ tone: "owe", word: "You owe ", after: " more" });
+  // hunt #11: an edit or delete moves the balance; "You owe $3 more" was false when you're still owed, just less.
+  expect(activityEffect("expense_updated", "-300")).toEqual({ tone: "owe", word: "−", after: " to your balance" });
+  expect(activityEffect("expense_deleted", "500")).toEqual({ tone: "owed", word: "+", after: " to your balance" });
   expect(activityEffect("expense_created", "300")).toEqual({ tone: "owed", word: "You get back " });
   expect(activityEffect("comment_created", "300")).toBeNull();
   expect(activityEffect("expense_created", "0")).toBeNull();

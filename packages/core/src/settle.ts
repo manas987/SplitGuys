@@ -25,8 +25,10 @@ export function settleAmount(input: string, owed: Minor, code: string): SettleRe
  * thousands separator and is dropped, so "1,000" never means 1.000.
  */
 export function sanitizeAmountInput(next: string, prev: string, code?: string): string {
+  // 0/3-decimal currencies: a comma before exactly 3 digits is a (pasted) thousands group; any other is the
+  // decimal key of a comma keyboard ("1,5" KWD is 1.5, not 15: hunt #8).
   const thousands = code !== undefined && getCurrency(code).decimals !== 2;
-  const v = next.replace(/,/g, thousands ? "" : ".");
+  const v = (thousands ? next.replace(/,(?=\d{3}(?!\d))/g, "") : next).replace(/,/g, ".");
   return /^[\d.+\-*/()x×÷ ]*$/i.test(v) && v.split(/[^\d.]/).every((n) => /^\d*\.?\d*$/.test(n)) ? v : prev;
 }
 

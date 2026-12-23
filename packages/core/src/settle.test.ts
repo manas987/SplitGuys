@@ -50,3 +50,11 @@ test("hunt #6: payments still waiting to sync come off their debt; a fully cover
   expect(minusPending([d("al", "1000"), d("bo", "900"), d("cy", "100")], pending)).toEqual([d("al", "600"), d("cy", "100")]);
   expect(minusPending([d("al", "1000")], [{ ...pending[0]!, currencyCode: "EUR" }])).toEqual([d("al", "1000")]); // other currency
 });
+
+test("hunt #8: a typed comma is a decimal in 0/3-decimal currencies; a pasted thousands group still is one", () => {
+  expect(sanitizeAmountInput("1,5", "1", "KWD")).toBe("1.5"); // was "15": 10× the money
+  expect(sanitizeAmountInput("1,500", "", "JPY")).toBe("1500"); // pasted grouping
+  expect(sanitizeAmountInput("12,345,678", "", "JPY")).toBe("12345678");
+  expect(sanitizeAmountInput("1,", "1", "KWD")).toBe("1.");
+  expect(sanitizeAmountInput("1,50", "1,5", "USD")).toBe("1.50"); // 2-decimal currencies unchanged
+});

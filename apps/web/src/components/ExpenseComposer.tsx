@@ -68,7 +68,9 @@ export function ExpenseComposer(p: Props) {
     const g = p.groups.find((x) => x.id === groupId);
     const ids = g ? g.members.map((m) => m.id) : [me.id, ...friendIds];
     // Through switchSplit, so Shares mode gets its default 1 each instead of blank rows.
-    setForm(switchSplit({ ...form, groupId, people: ids, included: ids, payer: me.id, currencyCode: g?.defaultCurrency ?? form.currencyCode }, form.splitType));
+    setForm(switchSplit({ ...form, groupId, people: ids, included: ids, payer: me.id,
+      // A typed amount keeps its currency: 500 INR moved to a USD group must not become 500 USD (hunt #9).
+      currencyCode: form.amount.trim() ? form.currencyCode : g?.defaultCurrency ?? form.currencyCode }, form.splitType));
   };
   // Functional updates, deciding on/off from the current state: an "Add person" that lands later calls this from
   // an older render, and must not undo a chip tapped meanwhile (hunt #14: hidden but still charged).
